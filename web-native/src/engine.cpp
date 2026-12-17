@@ -973,6 +973,26 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_scenario_opening_stage() noexc
   return g_application.story().scenario_opening_stage();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_chapter_banner_active() noexcept {
+  return g_application.story().chapter_banner_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_chapter_banner_phase() noexcept {
+  return g_application.story().chapter_banner_phase();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_story_chapter_banner_label() noexcept {
+  return g_application.story().chapter_banner_label();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_story_chapter_banner_text() noexcept {
+  return g_application.story().chapter_banner_text();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_chapter_banner_text_size() noexcept {
+  return g_application.story().chapter_banner_text_size();
+}
+
 std::int32_t cc_engine_story_battle_camera_x() noexcept {
   return g_application.story().battle_camera_x();
 }

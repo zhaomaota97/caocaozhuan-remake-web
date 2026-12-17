@@ -222,6 +222,26 @@ class StoryRuntime {
   bool dialogue_visible() const noexcept { return dialogue_visible_; }
   bool choice_visible() const noexcept { return choice_visible_; }
   bool complete() const noexcept { return complete_; }
+  std::int32_t script_status() const noexcept { return script_status_; }
+  std::int32_t ui_media_mode() const noexcept { return ui_media_mode_; }
+  bool ui_media_active() const noexcept { return ui_media_mode_ >= 0; }
+  void finish_ui_media() noexcept;
+  bool chapter_banner_active() const noexcept {
+    return chapter_banner_phase_ >= 0;
+  }
+  std::int32_t chapter_banner_phase() const noexcept {
+    return chapter_banner_phase_;
+  }
+  std::int32_t chapter_banner_style() const noexcept {
+    return chapter_banner_style_;
+  }
+  const char* chapter_banner_label() const noexcept;
+  const char* chapter_banner_text() const noexcept {
+    return chapter_banner_text_.c_str();
+  }
+  std::int32_t chapter_banner_text_size() const noexcept {
+    return static_cast<std::int32_t>(chapter_banner_text_.size());
+  }
   std::int32_t unsupported_opcode() const noexcept { return unsupported_opcode_; }
 
   std::int32_t map_resource() const noexcept { return map_resource_; }
@@ -519,6 +539,8 @@ class StoryRuntime {
   struct ExecutionFrame {
     const std::vector<Node>* nodes{nullptr};
     std::size_t pc{0};
+    bool has_previous_condition{false};
+    bool previous_condition_matched{false};
   };
 
   class Cursor {
@@ -552,8 +574,9 @@ class StoryRuntime {
   static const std::vector<std::uint16_t>* formats_for(std::uint16_t opcode) noexcept;
 
   void run_until_block() noexcept;
+  void update_chapter_banner(std::uint32_t now_ms) noexcept;
   bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
-  bool enter_conditional(const Node& node) noexcept;
+  bool enter_conditional(const Node& node, ExecutionFrame* frame) noexcept;
   bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
   void apply_victory_reward(const Instruction& instruction) noexcept;
@@ -619,6 +642,9 @@ class StoryRuntime {
   void finish_battle_removal() noexcept;
   void retire_battle_actor(std::int32_t slot) noexcept;
   void finish_battle_action(std::int32_t acted_slot) noexcept;
+  bool execute_scenario_battle_outcome() noexcept;
+  bool s00_battle_outcome(std::int32_t* branch) const noexcept;
+  void heal_all_script_actors() noexcept;
   std::uint32_t battle_random_draw() noexcept;
   bool battle_random_chance(std::uint32_t percent) noexcept;
   std::uint32_t battle_attack_chance(std::int32_t attacker_slot,
@@ -683,6 +709,15 @@ class StoryRuntime {
   bool continuation_start_{false};
   bool started_{false};
   bool complete_{false};
+  std::int32_t script_status_{0};
+  std::int32_t ui_media_mode_{-1};
+  std::int32_t chapter_banner_phase_{-1};
+  std::int32_t chapter_banner_style_{0};
+  std::uint32_t chapter_banner_deadline_ms_{0};
+  std::string chapter_banner_text_;
+  std::int32_t chapter_phase_{0};
+  std::int32_t battle_outcome_{0};
+  bool battle_outcome_resolved_{false};
   bool scene_ready_{false};
   bool dialogue_visible_{false};
   bool dialogue_left_pane_{false};

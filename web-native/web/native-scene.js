@@ -2274,6 +2274,40 @@ export async function loadNativeScene(engine) {
     setBattleEntryTitlePending(value) {
       battleEntryTitlePending = Boolean(value);
     },
+    drawChapterBanner(context, engine, clientX, clientY) {
+      if (!engine._cc_engine_story_chapter_banner_active()) return false;
+      const phase = engine._cc_engine_story_chapter_banner_phase();
+      let text;
+      if (phase === 0) {
+        text = engine.UTF8ToString(engine._cc_engine_story_chapter_banner_label());
+      } else {
+        const pointer = engine._cc_engine_story_chapter_banner_text();
+        const size = engine._cc_engine_story_chapter_banner_text_size();
+        text = new TextDecoder('gbk').decode(
+          engine.HEAPU8.subarray(pointer, pointer + size),
+        );
+      }
+      if (!text) return false;
+      const mask = makeBattlePhaseTextMask(
+        text, 0x40, phaseFonts, titleFont, phaseGbkCodes,
+      );
+      const x = clientX + Math.trunc((640 - mask.width) / 2);
+      const y = clientY + Math.trunc((40 + 440 - mask.height) / 2);
+      // 0x40B940 draws the same 64-pixel mask with native palette entries
+      // 0x18/0x15/0x12 at offsets 2/1/0. NativePaletteRgb retains the exact
+      // Pmpalet order instead of approximating the banner colours in CSS.
+      for (const [paletteIndex, offset] of [[0x18, 2], [0x15, 1], [0x12, 0]]) {
+        const color = nativePaletteRgb(activePalette, paletteIndex);
+        context.drawImage(
+          battlePhaseMaskCanvas(
+            mask, `rgb(${color[0]},${color[1]},${color[2]})`,
+          ),
+          x + offset,
+          y + offset,
+        );
+      }
+      return true;
+    },
     prepareBattleEntryTitle,
     get actionMenu() {
       return actionMenu;
@@ -3992,4 +4026,11 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.battleActionMenuReady = scene.actionMenu ? '1' : '0';
   drawDialogue(context, engine, scene, clientX, clientY);
   drawChoice(context, engine, scene, clientX, clientY);
+  if (scene.drawChapterBanner(context, engine, clientX, clientY)) {
+    context.canvas.dataset.chapterBanner = String(
+      engine._cc_engine_story_chapter_banner_phase(),
+    );
+  } else {
+    delete context.canvas.dataset.chapterBanner;
+  }
 }

@@ -96,14 +96,32 @@ assert.equal(engine._cc_engine_story_inventory_item_id(0), 0);
 assert.equal(engine._cc_engine_story_victory_reward_serial(), 1);
 assert.equal(engine._cc_engine_story_victory_reward_visible(), 1);
 
-const v2State = Buffer.from(state.subarray(0, state.length - 750));
-v2State.writeUInt16LE(2, 4);
-const v2Pointer = engine._malloc(v2State.length);
-engine.HEAPU8.set(v2State, v2Pointer);
-assert.equal(engine._cc_engine_story_load_state(v2Pointer, v2State.length), 1,
+const legacyState = (() => {
+  const view = new DataView(state.buffer, state.byteOffset, state.byteLength);
+  const titleLength = view.getUint16(14, true);
+  const battleNameLength = view.getUint16(16, true);
+  const rawSizeOffset = 18 + titleLength + battleNameLength;
+  const rawSize = view.getUint32(rawSizeOffset, true);
+  let cursor = rawSizeOffset + 4 + rawSize;
+  cursor += 7 + 4 + 5 * 4 + 4 + 512 * 4;
+  const frameCount = view.getUint32(cursor, true);
+  cursor += 4;
+  const chunks = [state.subarray(0, cursor)];
+  for (let index = 0; index < frameCount; index += 1) {
+    chunks.push(state.subarray(cursor, cursor + 8));
+    cursor += 10;
+  }
+  chunks.push(state.subarray(cursor, state.length - 756));
+  const output = Buffer.concat(chunks);
+  output.writeUInt16LE(2, 4);
+  return output;
+})();
+const v2Pointer = engine._malloc(legacyState.length);
+engine.HEAPU8.set(legacyState, v2Pointer);
+assert.equal(engine._cc_engine_story_load_state(v2Pointer, legacyState.length), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
 engine._free(v2Pointer);
 assert.equal(engine._cc_engine_story_money(), 0);
 assert.equal(engine._cc_engine_story_inventory_item_id(0), 0xff);
 
-console.log('PASS: native opcode 89 victory reward state and v3 save round-trip');
+console.log('PASS: native opcode 89 victory reward state and v4 save round-trip');

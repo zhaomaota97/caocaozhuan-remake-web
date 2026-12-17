@@ -126,6 +126,8 @@ constexpr TopMenuItemDefinition kIntelligenceMenuItems[] = {
 
 constexpr const char* kPressVideoAsset = "assets/video/Press.webm";
 constexpr const char* kLogoVideoAsset = "assets/video/Logo.webm";
+constexpr const char* kOpenVideoAsset = "assets/video/Open.webm";
+constexpr const char* kEndVideoAsset = "assets/video/End.webm";
 constexpr const char* kThirdWaveAsset = "assets/native/logo12.png";
 constexpr const char* kApplicationClientAsset = "assets/native/native-startup-client.png";
 constexpr const char* kApplicationMenuActiveAsset = "assets/native/native-main-menu-window.png";
@@ -253,7 +255,10 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
     // opening continues through side passes and returns to player command while
     // scene mode remains 3. Only non-battle story programs may advance the
     // R_xx/S_xx queue from interpreter completion.
-    if (story_.complete() && story_.scene_mode() != 3) queue_completed_story();
+    if (story_.complete() &&
+        (story_.scene_mode() != 3 || story_.script_status() == 7)) {
+      queue_completed_story();
+    }
   }
 }
 
@@ -262,6 +267,12 @@ void StartupApplication::media_finished(std::int32_t media, std::uint32_t now_ms
     enter_third_wave(now_ms);
   } else if (media == 1 && stage_ == Stage::logo_video) {
     enter_application_menu();
+  } else if (media >= 2 && media <= 5 &&
+             story_.ui_media_mode() == media - 2) {
+    // 0x42F754 maps UI modes 0..3 to LOGO, OPEN, END and PRESS. Media ids
+    // 0/1 remain the startup PRESS/LOGO boundaries, so UI modes start at 2.
+    story_.update(now_ms);
+    story_.finish_ui_media();
   }
 }
 
@@ -1369,6 +1380,20 @@ const char* StartupApplication::active_video_asset() const noexcept {
   if (stage_ == Stage::logo_video) {
     return kLogoVideoAsset;
   }
+  if (story_.ui_media_active()) {
+    switch (story_.ui_media_mode()) {
+      case 0:
+        return kLogoVideoAsset;
+      case 1:
+        return kOpenVideoAsset;
+      case 2:
+        return kEndVideoAsset;
+      case 3:
+        return kPressVideoAsset;
+      default:
+        return nullptr;
+    }
+  }
   return nullptr;
 }
 
@@ -1377,6 +1402,10 @@ Rect StartupApplication::active_video_rect() const noexcept {
     return {64, 28, 512, 384};
   }
   if (stage_ == Stage::logo_video) {
+    return {160, 100, 320, 240};
+  }
+  if (story_.ui_media_active() && story_.ui_media_mode() >= 0 &&
+      story_.ui_media_mode() < 4) {
     return {160, 100, 320, 240};
   }
   return {};

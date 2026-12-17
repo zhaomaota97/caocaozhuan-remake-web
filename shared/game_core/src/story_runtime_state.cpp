@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 3;
+constexpr std::uint16_t kStateVersion = 4;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -212,6 +212,8 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   for (const auto& frame : execution_frames_) {
     writer.u32(reference_for_list(frame.nodes));
     writer.u32(static_cast<std::uint32_t>(frame.pc));
+    writer.flag(frame.has_previous_condition);
+    writer.flag(frame.previous_condition_matched);
   }
 
   writer.flag(motion_.active);
@@ -471,6 +473,9 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   }
   writer.bytes(consumable_stock_.data(), consumable_stock_.size());
   writer.bytes(item_discovered_.data(), item_discovered_.size());
+  writer.u32(static_cast<std::uint32_t>(script_status_));
+  writer.u8(static_cast<std::uint8_t>(battle_outcome_));
+  writer.flag(battle_outcome_resolved_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -492,7 +497,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   std::uint16_t battle_name_size = 0;
   if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
       !reader.u16(&version) ||
-      (version != 1 && version != 2 && version != kStateVersion)) {
+      (version != 1 && version != 2 && version != 3 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -600,7 +605,14 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       if (error != nullptr) *error = "invalid execution frame";
       return false;
     }
-    staged.execution_frames_.push_back({node_lists[reference], pc});
+    StoryRuntime::ExecutionFrame frame{node_lists[reference], pc};
+    if (version >= 4 &&
+        (!reader.flag(&frame.has_previous_condition) ||
+         !reader.flag(&frame.previous_condition_matched))) {
+      if (error != nullptr) *error = "truncated conditional execution frame";
+      return false;
+    }
+    staged.execution_frames_.push_back(frame);
   }
   if (!reader.flag(&staged.motion_.active) ||
       !reader.u16(&staged.motion_.unit_id) || !reader.u32(&value_u32) ||
@@ -960,6 +972,13 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
                       staged.consumable_stock_.size()) ||
         !reader.bytes(staged.item_discovered_.data(),
                       staged.item_discovered_.size())) return false;
+  }
+  if (version >= 4) {
+    if (!reader.u32(&value_u32) || value_u32 > 0x7fffffffu ||
+        !reader.u8(&value_u8) || value_u8 > 2 ||
+        !reader.flag(&staged.battle_outcome_resolved_)) return false;
+    staged.script_status_ = static_cast<std::int32_t>(value_u32);
+    staged.battle_outcome_ = static_cast<std::int32_t>(value_u8);
   }
   if (!reader.done()) {
     if (error != nullptr) *error = "trailing or truncated save state";

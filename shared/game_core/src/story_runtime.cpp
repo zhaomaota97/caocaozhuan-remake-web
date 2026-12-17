@@ -13,6 +13,9 @@ constexpr std::uint16_t kTagFlagCount = 0x35;
 constexpr std::uint16_t kTagDword = 0x04;
 constexpr std::uint16_t kTagString = 0x05;
 constexpr std::size_t kMaxMotionPath = 0x3ff;
+constexpr std::uint32_t kChapterLabelTicks = 20;
+constexpr std::uint32_t kChapterTitleTicks = 40;
+constexpr std::uint32_t kNativeTickMs = 20;
 
 bool is_ascii_digit(char value) noexcept { return value >= '0' && value <= '9'; }
 
@@ -1852,6 +1855,7 @@ std::vector<std::uint8_t> StoryRuntime::battle_ai_action_order(
 bool StoryRuntime::can_end_player_turn() const noexcept {
   return scene_mode_ == 3 && !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
+         !ui_media_active() && !chapter_banner_active() &&
          battle_phase_ >= 0 && battle_phase_ <= 4;
 }
 
@@ -1875,7 +1879,8 @@ bool StoryRuntime::battle_slot_is_next_actionable(
 bool StoryRuntime::has_unacted_friendly() const noexcept {
   if (scene_mode_ != 3 || scenario_opening_active_ || battle_ai_active_ ||
       dialogue_visible_ ||
-      choice_visible_ || unsupported_opcode_ >= 0) {
+      choice_visible_ || unsupported_opcode_ >= 0 || ui_media_active() ||
+      chapter_banner_active()) {
     return false;
   }
   for (std::int32_t slot = 0; slot < 0x23; ++slot) {
@@ -3190,6 +3195,78 @@ void StoryRuntime::retire_battle_actor(std::int32_t slot) noexcept {
   if (battle_hover_slot_ == slot) battle_hover_slot_ = -1;
 }
 
+bool StoryRuntime::s00_battle_outcome(std::int32_t* branch) const noexcept {
+  if (branch == nullptr || combat_scenario_ != 0) return false;
+  const auto find_unit = [this](std::uint16_t unit_id)
+      -> const StoryBattleActorState* {
+    for (const auto& actor : battle_actors_) {
+      if (actor.unit_id == unit_id) return &actor;
+    }
+    return nullptr;
+  };
+
+  // S_00's authored victory and defeat rows are 1/9 and 1/17. The recovered
+  // native controller selects row 9 only after both Zhang Bao (146) and
+  // Zhang Liang (147) have left the active actor table; row 17 is selected
+  // when Cao Cao (0) has retired. A still-unspawned leader is not a defeat.
+  const auto* leader = find_unit(0);
+  if (leader != nullptr && leader->status_class != 1 && leader->hp == 0) {
+    *branch = 17;
+    return true;
+  }
+  const auto* zhang_bao = find_unit(146);
+  const auto* zhang_liang = find_unit(147);
+  if (zhang_bao != nullptr && zhang_liang != nullptr &&
+      zhang_bao->status_class != 1 && zhang_liang->status_class != 1 &&
+      !(zhang_bao->status_class == 2 && zhang_bao->hp > 0) &&
+      !(zhang_liang->status_class == 2 && zhang_liang->hp > 0)) {
+    *branch = 9;
+    return true;
+  }
+  return false;
+}
+
+bool StoryRuntime::execute_scenario_battle_outcome() noexcept {
+  if (battle_outcome_resolved_ || scene_mode_ != 3 ||
+      dialogue_visible_ || choice_visible_ || victory_reward_visible_ ||
+      unsupported_opcode_ >= 0 || ui_media_active() ||
+      chapter_banner_active()) {
+    return false;
+  }
+  std::int32_t branch = -1;
+  if (!s00_battle_outcome(&branch)) return false;
+  battle_outcome_ = branch == 9 ? 1 : 2;
+  battle_outcome_resolved_ = true;
+  battle_ai_active_ = false;
+  scenario_opening_active_ = false;
+  scenario_opening_stage_ = 0;
+  reset_battle_interaction();
+  if (!execute_segment_branch(1, branch)) {
+    battle_outcome_ = 0;
+    battle_outcome_resolved_ = false;
+    return false;
+  }
+  return true;
+}
+
+void StoryRuntime::heal_all_script_actors() noexcept {
+  // 0x41626A iterates the live 0x73-slot actor table. Only status class 2 is
+  // touched; flags 2/4 and status mask 0x1E are cleared before HP is clamped
+  // to the equipment-aware native maximum.
+  for (auto& actor : battle_actors_) {
+    if (actor.status_class != 2) continue;
+    actor.bytes[0x0d] &= static_cast<std::uint8_t>(~0x06);
+    actor.flags = actor.bytes[0x0d];
+    actor.bytes[0x1e] = 0;
+    actor.status_flags = 0;
+    actor.hp = actor.max_hp;
+    for (std::size_t index = 0; index < 4; ++index) {
+      actor.bytes[0x10 + index] =
+          static_cast<std::uint8_t>(actor.max_hp >> (index * 8));
+    }
+  }
+}
+
 void StoryRuntime::finish_battle_action(std::int32_t acted_slot) noexcept {
   reset_battle_interaction();
   if (acted_slot >= 0 &&
@@ -3197,6 +3274,7 @@ void StoryRuntime::finish_battle_action(std::int32_t acted_slot) noexcept {
     battle_actors_[acted_slot].bytes[0x0d] |= 2;
     battle_actors_[acted_slot].flags = battle_actors_[acted_slot].bytes[0x0d];
   }
+  if (execute_scenario_battle_outcome()) return;
   if (battle_ai_active_) {
     finish_battle_ai_actor(acted_slot);
     return;
@@ -3292,6 +3370,15 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   const auto reward_serial = victory_reward_serial_;
   started_ = false;
   complete_ = false;
+  script_status_ = 0;
+  ui_media_mode_ = -1;
+  chapter_banner_phase_ = -1;
+  chapter_banner_style_ = 0;
+  chapter_banner_deadline_ms_ = 0;
+  chapter_banner_text_.clear();
+  chapter_phase_ = 0;
+  battle_outcome_ = 0;
+  battle_outcome_resolved_ = false;
   scene_ready_ = false;
   dialogue_visible_ = false;
   dialogue_left_pane_ = false;
@@ -3383,10 +3470,38 @@ void StoryRuntime::begin_scenario_opening() noexcept {
 }
 
 bool StoryRuntime::player_command_ready() const noexcept {
-  return scene_mode_ == 3 && !scenario_opening_active_ && !battle_ai_active_ &&
+  return scene_mode_ == 3 && script_status_ == 0 && battle_outcome_ == 0 &&
+         !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
-         !victory_reward_visible_ &&
+         !victory_reward_visible_ && !ui_media_active() &&
+         !chapter_banner_active() &&
          (scenario_opening_stage_ == 0 || scenario_opening_stage_ == 7);
+}
+
+void StoryRuntime::finish_ui_media() noexcept {
+  if (!ui_media_active()) return;
+  ui_media_mode_ = -1;
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0 &&
+      !victory_reward_visible_ && !motion_.active) {
+    run_until_block();
+  }
+}
+
+void StoryRuntime::update_chapter_banner(std::uint32_t now_ms) noexcept {
+  if (!chapter_banner_active()) return;
+  if (static_cast<std::int32_t>(now_ms - chapter_banner_deadline_ms_) < 0) return;
+  if (chapter_banner_phase_ == 0) {
+    chapter_banner_phase_ = 1;
+    chapter_banner_deadline_ms_ = now_ms + kChapterTitleTicks * kNativeTickMs;
+    return;
+  }
+  chapter_banner_phase_ = -1;
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0 &&
+      !victory_reward_visible_ && !motion_.active && !ui_media_active()) {
+    run_until_block();
+  }
 }
 
 bool StoryRuntime::execute_segment_branch(std::int32_t segment,
@@ -3406,10 +3521,15 @@ bool StoryRuntime::execute_segment_branch(std::int32_t segment,
 
 void StoryRuntime::update_scenario_opening() noexcept {
   if (!scenario_opening_active_) return;
+  if (battle_outcome_resolved_) {
+    scenario_opening_active_ = false;
+    scenario_opening_stage_ = 0;
+    return;
+  }
   switch (scenario_opening_stage_) {
     case 1:
       if (!complete_ || dialogue_visible_ || choice_visible_ || motion_.active ||
-          unsupported_opcode_ >= 0) {
+          unsupported_opcode_ >= 0 || ui_media_active()) {
         return;
       }
       if (!execute_segment_branch(1, 0)) {
@@ -3421,7 +3541,7 @@ void StoryRuntime::update_scenario_opening() noexcept {
       return;
     case 2:
       if (!complete_ || dialogue_visible_ || choice_visible_ || motion_.active ||
-          unsupported_opcode_ >= 0) {
+          unsupported_opcode_ >= 0 || ui_media_active()) {
         return;
       }
       begin_friendly_turn();
@@ -3432,7 +3552,7 @@ void StoryRuntime::update_scenario_opening() noexcept {
       return;
     case 4:
       if (!complete_ || dialogue_visible_ || choice_visible_ || motion_.active ||
-          unsupported_opcode_ >= 0) {
+          unsupported_opcode_ >= 0 || ui_media_active()) {
         return;
       }
       if (!execute_segment_branch(1, 1)) {
@@ -3444,7 +3564,7 @@ void StoryRuntime::update_scenario_opening() noexcept {
       return;
     case 5:
       if (!complete_ || dialogue_visible_ || choice_visible_ || motion_.active ||
-          unsupported_opcode_ >= 0) {
+          unsupported_opcode_ >= 0 || ui_media_active()) {
         return;
       }
       begin_enemy_turn(true);
@@ -3465,6 +3585,11 @@ void StoryRuntime::update_scenario_opening() noexcept {
 
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
+  if (ui_media_active()) return;
+  if (chapter_banner_active()) {
+    update_chapter_banner(now_ms);
+    return;
+  }
   if (victory_reward_visible_) {
     if (victory_reward_elapsed_ms() < victory_reward_duration_ms_) return;
     victory_reward_visible_ = false;
@@ -3475,7 +3600,7 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     return;
   }
   update_scenario_opening();
-  if (scene_mode_ == 3) {
+  if (scene_mode_ == 3 && !battle_outcome_resolved_) {
     update_battle_interaction();
     if (battle_phase_ == 2 || battle_phase_ == 5 || battle_phase_ == 6 ||
         battle_phase_ == 7) {
@@ -3509,7 +3634,7 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
   // 0x4262A2 clamps unset cursor requests to the system arrow. Battlefield
   // transactions replace it with the native hand/edge resources below.
   cursor_mode_ = 0x0c;
-  if (victory_reward_visible_) {
+  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) {
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
     battle_hover_slot_ = -1;
@@ -3603,7 +3728,7 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
   if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
       battle_ai_active_ || battle_action_menu_visible_ ||
       battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7 ||
-      victory_reward_visible_) {
+      victory_reward_visible_ || ui_media_active() || chapter_banner_active()) {
     return false;
   }
   const auto old_x = battle_camera_x_;
@@ -3616,7 +3741,7 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
 }
 
 void StoryRuntime::pointer_down() noexcept {
-  if (victory_reward_visible_) return;
+  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
@@ -3630,7 +3755,7 @@ void StoryRuntime::pointer_down() noexcept {
 }
 
 void StoryRuntime::pointer_up() noexcept {
-  if (victory_reward_visible_) return;
+  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
@@ -3945,7 +4070,7 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 }
 
 void StoryRuntime::run_until_block() noexcept {
-  if (victory_reward_visible_) return;
+  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) return;
   while (!execution_frames_.empty()) {
     auto& frame = execution_frames_.back();
     if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
@@ -3962,42 +4087,57 @@ void StoryRuntime::run_until_block() noexcept {
       continue;
     }
     if (node.conditional) {
-      if (!enter_conditional(node) || choice_visible_) return;
+      if (!enter_conditional(node, &frame) || choice_visible_) return;
       continue;
     }
     execute_instruction(node.instruction);
     if (dialogue_visible_ || complete_ || party_selection_pending_ ||
-        victory_reward_visible_ ||
+        victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
         unsupported_opcode_ >= 0 || motion_.active) {
       return;
     }
   }
 }
 
-bool StoryRuntime::enter_conditional(const Node& node) noexcept {
+bool StoryRuntime::enter_conditional(const Node& node,
+                                     ExecutionFrame* frame) noexcept {
+  if (frame == nullptr) return false;
+  if (node.condition.opcode == 3) {
+    // 0x4109EF treats condition opcode 3 as the else arm of the immediately
+    // preceding conditional in the same node list. The native evaluator keeps
+    // that matched bit local to the active list.
+    const auto matched = frame->has_previous_condition &&
+                         !frame->previous_condition_matched;
+    frame->has_previous_condition = false;
+    frame->previous_condition_matched = false;
+    if (matched) execution_frames_.push_back({&node.body, 0});
+    return true;
+  }
+
+  bool matched = false;
   switch (node.condition.opcode) {
     case 2:
       // 0x411FDC treats the tag-5 branch marker as an unconditional label.
-      execution_frames_.push_back({&node.body, 0});
-      return true;
+      matched = true;
+      break;
     case 5:
-      if (condition_true(node.condition)) {
-        execution_frames_.push_back({&node.body, 0});
-      }
-      return true;
+      matched = condition_true(node.condition);
+      break;
     case 18:
       choice_node_ = &node;
       begin_choice(node.condition);
       return true;
     case 19:
-      if (condition_true(node.condition)) {
-        execution_frames_.push_back({&node.body, 0});
-      }
-      return true;
+      matched = condition_true(node.condition);
+      break;
     default:
       unsupported_opcode_ = node.condition.opcode;
       return false;
   }
+  frame->has_previous_condition = true;
+  frame->previous_condition_matched = matched;
+  if (matched) execution_frames_.push_back({&node.body, 0});
+  return true;
 }
 
 bool StoryRuntime::branch_matches(const std::vector<Instruction>& predicates) noexcept {
@@ -4591,9 +4731,53 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       if (text != nullptr) begin_dialogue(*text);
       return;
     }
+    case 22: {
+      // 0x413A5A is the fixed-position narrative message path. It copies the
+      // tag-5 text and calls 0x42D5F1 with speaker 0xFFFF and message style
+      // 0x20 instead of resolving a character portrait.
+      const auto* text = argument_string(instruction);
+      if (text != nullptr) begin_dialogue(*text);
+      return;
+    }
     case 25: {
       const auto* text = argument_string(instruction);
       if (text != nullptr) scenario_text_ = *text;
+      return;
+    }
+    case 34: {
+      // 0x4121ED writes the UI parameter and calls 0x42F754. The recovered
+      // handler tears down the active effect presentation and requests one of
+      // the four native AVI modes; script execution stays blocked until the
+      // host reports decoder completion.
+      const auto mode = argument_word(instruction, 0x1b);
+      if ((mode & 0xffffu) == 0x8000u || (mode & 0xffffu) >= 4) {
+        unsupported_opcode_ = 34;
+        return;
+      }
+      ui_media_mode_ = static_cast<std::int32_t>(mode & 0xffffu);
+      reset_battle_interaction();
+      return;
+    }
+    case 103: {
+      // 0x413B3D stores max((index & 0xff) - 1, 0) in the common chapter
+      // phase byte and passes the title to 0x40B940. That banner renders a
+      // 64-pixel centred label for 0x14 native ticks, then the supplied title
+      // for 0x28 ticks before script execution resumes.
+      const auto phase_argument = argument_word(instruction, kTagDword);
+      const auto* text = argument_string(instruction);
+      if ((phase_argument & 0xffffu) == 0x8000u || text == nullptr) {
+        unsupported_opcode_ = 103;
+        return;
+      }
+      chapter_phase_ = static_cast<std::int32_t>(
+          std::max<std::uint32_t>(1, phase_argument & 0xffu) - 1u);
+      if (chapter_phase_ >= 5) return;
+      chapter_banner_style_ = chapter_phase_;
+      chapter_banner_text_ = *text;
+      chapter_banner_phase_ = 0;
+      chapter_banner_deadline_ms_ =
+          update_ms_ + kChapterLabelTicks * kNativeTickMs;
+      reset_battle_interaction();
       return;
     }
     case 39: {
@@ -4675,7 +4859,6 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     }
     case 8:
     case 9:
-    case 13:
     case 28:
     case 29:
     case 30:
@@ -4686,6 +4869,13 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 52:
     case 59:
     case 62:
+      return;
+    case 13:
+      // 0x4143AE writes the common terminator and returns status 7. The queue
+      // owner consumes that status after the current EEX body is exhausted.
+      script_status_ = 7;
+      complete_ = true;
+      reset_battle_interaction();
       return;
     case 68: {
       // 0x412230: clear all 0x100 script flags and reset actor/setup rows,
@@ -4727,8 +4917,16 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 77:
       apply_effect_77(instruction);
       return;
+    case 81:
+      heal_all_script_actors();
+      return;
     case 80:
       apply_actor_action_80(instruction);
+      return;
+    case 73:
+      // 0x415795 requests native battle state 2 before the terminating opcode.
+      // The outcome owner already selected and queued the authored branch.
+      reset_battle_interaction();
       return;
     case 89:
       apply_victory_reward(instruction);
@@ -5537,6 +5735,21 @@ std::int32_t StoryRuntime::choice_text_size(std::int32_t index) const noexcept {
   return index >= 0 && index < static_cast<std::int32_t>(choice_options_.size())
              ? static_cast<std::int32_t>(choice_options_[index].size())
              : 0;
+}
+
+const char* StoryRuntime::chapter_banner_label() const noexcept {
+  switch (chapter_banner_style_) {
+    case 0:
+      return "\u5e8f\u7ae0";
+    case 1:
+      return "\u7b2c\u4e00\u7ae0";
+    case 2:
+      return "\u7b2c\u4e8c\u7ae0";
+    case 3:
+      return "\u7b2c\u4e09\u7ae0";
+    default:
+      return "\u7ec8\u7ae0";
+  }
 }
 
 }  // namespace caocao::game

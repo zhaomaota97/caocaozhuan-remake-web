@@ -105,7 +105,8 @@ function loadImage(path) {
 }
 
 function loadVideo(path, mediaId, engine) {
-  if (!videos.has(path)) {
+  const key = `${mediaId}:${path}`;
+  if (!videos.has(key)) {
     const video = document.createElement("video");
     video.preload = "auto";
     video.playsInline = true;
@@ -121,9 +122,9 @@ function loadVideo(path, mediaId, engine) {
         canvas.dataset.videoReady = "1";
       }
     });
-    videos.set(path, video);
+    videos.set(key, video);
   }
-  return videos.get(path);
+  return videos.get(key);
 }
 
 function beginVideo(engine, path) {
@@ -134,7 +135,16 @@ function beginVideo(engine, path) {
     activeVideo.pause();
   }
   activeVideoAsset = path;
-  activeVideo = loadVideo(path, path.endsWith("Press.webm") ? 0 : 1, engine);
+  const mediaId = path.endsWith("Press.webm") && engine._cc_engine_stage() === 0
+    ? 0
+    : path.endsWith("Logo.webm") && engine._cc_engine_stage() === 2
+      ? 1
+      : path.endsWith("Logo.webm")
+        ? 2
+        : path.endsWith("Open.webm")
+          ? 3
+          : 4;
+  activeVideo = loadVideo(path, mediaId ?? 1, engine);
   activeVideo.playbackRate = nativePlaybackRate();
   activeVideo.currentTime = 0;
   canvas.dataset.video = path;
@@ -269,7 +279,7 @@ function decodeSaveHeader(bytes) {
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = view.getUint16(4, true);
-  if (version !== 1 && version !== 2 && version !== 3) return null;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4) return null;
   const titleLength = view.getUint16(14, true);
   const battleNameLength = view.getUint16(16, true);
   const battleNameOffset = 18 + titleLength;
