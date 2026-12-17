@@ -672,6 +672,7 @@ export async function loadNativeScene(engine) {
       checkboxUnchecked: settingsCheckboxUnchecked,
     },
     moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
+    flashHatch: checkerHatch(paletteRgb(palette, 0x28)),
     attackCursor: indexedTile(mark, 0x0cc0, 48, 48, palette, 0),
     hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, palette, 0),
     toolbar: {
@@ -2053,6 +2054,21 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   const battlePhase = engine._cc_engine_story_battle_phase();
   const battleWidth = engine._cc_engine_story_battle_width();
   const battleHeight = engine._cc_engine_story_battle_height();
+  if (engine._cc_engine_story_battle_range_flash_visible() !== 0) {
+    const left = engine._cc_engine_story_battle_range_flash_left();
+    const top = engine._cc_engine_story_battle_range_flash_top();
+    const right = engine._cc_engine_story_battle_range_flash_right();
+    const bottom = engine._cc_engine_story_battle_range_flash_bottom();
+    for (let y = top; y <= bottom; y += 1) {
+      for (let x = left; x <= right; x += 1) {
+        context.drawImage(
+          scene.flashHatch,
+          clientX + x * BATTLE_TILE - camera.x,
+          clientY + 40 + y * BATTLE_TILE - camera.y,
+        );
+      }
+    }
+  }
   if (battlePhase === 1) {
     for (let y = 0; y < battleHeight; y += 1) {
       for (let x = 0; x < battleWidth; x += 1) {
@@ -2375,6 +2391,15 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.battleCameraY = String(engine._cc_engine_story_battle_camera_y());
   context.canvas.dataset.battleCameraRectangleActive = String(
     engine._cc_engine_story_battle_camera_rectangle_active(),
+  );
+  context.canvas.dataset.battleRangeFlashActive = String(
+    engine._cc_engine_story_battle_range_flash_active(),
+  );
+  context.canvas.dataset.battleRangeFlashVisible = String(
+    engine._cc_engine_story_battle_range_flash_visible(),
+  );
+  context.canvas.dataset.battleRangeFlashPhase = String(
+    engine._cc_engine_story_battle_range_flash_phase(),
   );
   context.canvas.dataset.battleHoverX = String(engine._cc_engine_story_battle_hover_x());
   context.canvas.dataset.battleHoverY = String(engine._cc_engine_story_battle_hover_y());

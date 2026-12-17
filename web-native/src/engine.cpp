@@ -643,6 +643,47 @@ std::int32_t cc_engine_story_battle_camera_rectangle_active() noexcept {
   return g_application.story().battle_camera_rectangle_active() ? 1 : 0;
 }
 
+std::int32_t cc_engine_story_apply_camera_rectangle(
+    std::int32_t left, std::int32_t top, std::int32_t right,
+    std::int32_t bottom, std::int32_t mode) noexcept {
+  return g_application.story().apply_native_camera_rectangle(
+             static_cast<std::uint16_t>(left),
+             static_cast<std::uint16_t>(top),
+             static_cast<std::uint16_t>(right),
+             static_cast<std::uint16_t>(bottom),
+             static_cast<std::uint16_t>(mode))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_range_flash_active() noexcept {
+  return g_application.story().battle_range_flash_active() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_range_flash_visible() noexcept {
+  return g_application.story().battle_range_flash_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_range_flash_phase() noexcept {
+  return g_application.story().battle_range_flash_phase();
+}
+
+std::int32_t cc_engine_story_battle_range_flash_left() noexcept {
+  return g_application.story().battle_range_flash_left();
+}
+
+std::int32_t cc_engine_story_battle_range_flash_top() noexcept {
+  return g_application.story().battle_range_flash_top();
+}
+
+std::int32_t cc_engine_story_battle_range_flash_right() noexcept {
+  return g_application.story().battle_range_flash_right();
+}
+
+std::int32_t cc_engine_story_battle_range_flash_bottom() noexcept {
+  return g_application.story().battle_range_flash_bottom();
+}
+
 std::int32_t cc_engine_story_battle_move_cell(std::int32_t index) noexcept {
   return g_application.story().battle_move_cell(index);
 }

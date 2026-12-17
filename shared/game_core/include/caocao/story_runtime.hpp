@@ -175,7 +175,32 @@ class StoryRuntime {
   bool battle_camera_rectangle_active() const noexcept {
     return battle_camera_rectangle_active_;
   }
-  bool center_battle_camera_rectangle(bool force) noexcept;
+  bool center_battle_camera_rectangle(std::uint16_t native_parameter) noexcept;
+  bool apply_native_camera_rectangle(std::uint16_t left, std::uint16_t top,
+                                     std::uint16_t right,
+                                     std::uint16_t bottom,
+                                     std::uint16_t mode) noexcept;
+  bool battle_range_flash_active() const noexcept {
+    return battle_range_flash_active_;
+  }
+  bool battle_range_flash_visible() const noexcept {
+    return battle_range_flash_active_ && (battle_range_flash_phase_ & 1) == 0;
+  }
+  std::int32_t battle_range_flash_phase() const noexcept {
+    return battle_range_flash_phase_;
+  }
+  std::int32_t battle_range_flash_left() const noexcept {
+    return battle_range_flash_left_;
+  }
+  std::int32_t battle_range_flash_top() const noexcept {
+    return battle_range_flash_top_;
+  }
+  std::int32_t battle_range_flash_right() const noexcept {
+    return battle_range_flash_right_;
+  }
+  std::int32_t battle_range_flash_bottom() const noexcept {
+    return battle_range_flash_bottom_;
+  }
   std::int32_t battle_move_cell(std::int32_t index) const noexcept;
   std::int32_t battle_attack_cell(std::int32_t index) const noexcept;
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
@@ -325,6 +350,10 @@ class StoryRuntime {
   void execute_instruction(const Instruction& instruction) noexcept;
   void rebuild_battle_actors() noexcept;
   void reset_battle_interaction() noexcept;
+  void begin_battle_range_flash(std::int32_t left, std::int32_t top,
+                                std::int32_t right,
+                                std::int32_t bottom) noexcept;
+  void update_battle_range_flash() noexcept;
   void initialize_battle_camera() noexcept;
   void update_battle_camera(std::uint8_t direction) noexcept;
   void apply_camera_rectangle_91(const Instruction& instruction) noexcept;
@@ -447,6 +476,13 @@ class StoryRuntime {
   std::uint8_t battle_camera_rectangle_top_{0};
   std::uint8_t battle_camera_rectangle_right_{0};
   std::uint8_t battle_camera_rectangle_bottom_{0};
+  bool battle_range_flash_active_{false};
+  std::int32_t battle_range_flash_phase_{0};
+  std::int32_t battle_range_flash_left_{0};
+  std::int32_t battle_range_flash_top_{0};
+  std::int32_t battle_range_flash_right_{0};
+  std::int32_t battle_range_flash_bottom_{0};
+  std::uint32_t battle_range_flash_next_tick_ms_{0};
   std::int32_t battle_origin_x_{0};
   std::int32_t battle_origin_y_{0};
   std::uint8_t battle_origin_direction_{2};

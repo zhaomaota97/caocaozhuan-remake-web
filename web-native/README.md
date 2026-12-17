@@ -55,8 +55,10 @@ than merely drawing resource `339`. While the modal is open the shared scenario
 clock is frozen and the caption's maximize/minimize controls are disabled;
 confirming restores mode 3 and evaluates the `0x45A0CE(0)` camera rectangle.
 EEX opcode `91` now follows `0x416CBB` and no longer stops S_00 as an unsupported
-instruction. The six-phase `drawRange` flash itself remains a documented host
-boundary for the next render-parity slice.
+instruction. `0x45A0CE` now owns all six range-flash phases in the shared core:
+three visible/hidden iterations at the native ten-tick cadence (500 ms per
+phase). The Canvas renderer consumes that phase and paints the native `0x28`
+checker hatch over the clamped EEX rectangle.
 
 ## Build and verify
 
@@ -65,6 +67,7 @@ boundary for the next render-parity slice.
 node .\web-native\tests\engine_smoke.mjs
 node .\web-native\tests\browser_smoke.mjs
 node .\web-native\tests\settings_browser.mjs
+node .\web-native\tests\range_flash_browser.mjs
 ```
 
 The browser test requires this server:

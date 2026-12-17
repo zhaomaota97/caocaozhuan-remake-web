@@ -1082,6 +1082,48 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_action_menu_y_ = 0;
   battle_action_menu_hovered_ = -1;
   battle_action_menu_pressed_ = -1;
+  battle_range_flash_active_ = false;
+  battle_range_flash_phase_ = 0;
+  battle_range_flash_left_ = 0;
+  battle_range_flash_top_ = 0;
+  battle_range_flash_right_ = 0;
+  battle_range_flash_bottom_ = 0;
+  battle_range_flash_next_tick_ms_ = 0;
+}
+
+void StoryRuntime::begin_battle_range_flash(std::int32_t left,
+                                            std::int32_t top,
+                                            std::int32_t right,
+                                            std::int32_t bottom) noexcept {
+  // 0x45A0CE runs three hide/show iterations. Each 0x403340(..., 10) wait is
+  // ten native 50 ms ticks, so the six visible phases are 500 ms apart.
+  battle_range_flash_left_ = std::max(0, left);
+  battle_range_flash_top_ = std::max(0, top);
+  battle_range_flash_right_ =
+      std::min<std::int32_t>(battle_width_ - 1, right);
+  battle_range_flash_bottom_ =
+      std::min<std::int32_t>(battle_height_ - 1, bottom);
+  if (battle_range_flash_left_ > battle_range_flash_right_ ||
+      battle_range_flash_top_ > battle_range_flash_bottom_) {
+    return;
+  }
+  battle_range_flash_active_ = true;
+  battle_range_flash_phase_ = 0;
+  battle_range_flash_next_tick_ms_ = update_ms_ + 500;
+}
+
+void StoryRuntime::update_battle_range_flash() noexcept {
+  if (!battle_range_flash_active_) return;
+  while (static_cast<std::int32_t>(update_ms_ - battle_range_flash_next_tick_ms_) >= 0) {
+    ++battle_range_flash_phase_;
+    if (battle_range_flash_phase_ >= 6) {
+      battle_range_flash_active_ = false;
+      battle_range_flash_phase_ = 6;
+      battle_range_flash_next_tick_ms_ = 0;
+      return;
+    }
+    battle_range_flash_next_tick_ms_ += 500;
+  }
 }
 
 void StoryRuntime::initialize_battle_camera() noexcept {
@@ -1127,10 +1169,10 @@ void StoryRuntime::update_battle_camera(std::uint8_t direction) noexcept {
   battle_camera_y_ = std::clamp(battle_camera_y_ + delta[1] * kTileSize, 0, max_y);
 }
 
-bool StoryRuntime::center_battle_camera_rectangle(bool force) noexcept {
-  // 0x45A0CE only centers when the rectangle command marked the live camera
-  // rectangle active, unless a caller explicitly forces the path.
-  if (!battle_camera_rectangle_active_ && !force) return false;
+bool StoryRuntime::center_battle_camera_rectangle(
+    std::uint16_t native_parameter) noexcept {
+  // 0x45A0CE enters when DAT_004B3D10 is set or its parameter is non-zero.
+  if (!battle_camera_rectangle_active_ && native_parameter == 0) return false;
   if (battle_width_ == 0 || battle_height_ == 0) return false;
 
   const auto clamp_tile = [](std::uint8_t value, std::uint8_t size) {
@@ -1173,7 +1215,27 @@ bool StoryRuntime::center_battle_camera_rectangle(bool force) noexcept {
   const bool changed = battle_camera_x_ != next_x || battle_camera_y_ != next_y;
   battle_camera_x_ = next_x;
   battle_camera_y_ = next_y;
+  begin_battle_range_flash(left, top, right, bottom);
   return changed;
+}
+
+bool StoryRuntime::apply_native_camera_rectangle(
+    std::uint16_t left, std::uint16_t top, std::uint16_t right,
+    std::uint16_t bottom, std::uint16_t mode) noexcept {
+  // 0x416CBB consumes five tagged values. Any 0x8000 sentinel terminates with
+  // status 5 without changing the camera rectangle; 0xFFFF normalizes to zero.
+  if (scene_mode_ != 3) return false;
+  for (const auto value : {left, top, right, bottom, mode}) {
+    if (value == 0x8000) return false;
+  }
+  if (mode == 0xffff) mode = 0;
+  battle_camera_rectangle_left_ = static_cast<std::uint8_t>(left);
+  battle_camera_rectangle_top_ = static_cast<std::uint8_t>(top);
+  battle_camera_rectangle_right_ = static_cast<std::uint8_t>(right);
+  battle_camera_rectangle_bottom_ = static_cast<std::uint8_t>(bottom);
+  battle_camera_rectangle_active_ = mode == 0;
+  (void)center_battle_camera_rectangle(mode);
+  return true;
 }
 
 void StoryRuntime::apply_camera_rectangle_91(
@@ -1189,18 +1251,11 @@ void StoryRuntime::apply_camera_rectangle_91(
   }
   auto mode = static_cast<std::uint16_t>(instruction.arguments[4].value);
   if (mode == 0xffff) mode = 0;
-  battle_camera_rectangle_left_ =
-      static_cast<std::uint8_t>(instruction.arguments[0].value);
-  battle_camera_rectangle_top_ =
-      static_cast<std::uint8_t>(instruction.arguments[1].value);
-  battle_camera_rectangle_right_ =
-      static_cast<std::uint8_t>(instruction.arguments[2].value);
-  battle_camera_rectangle_bottom_ =
-      static_cast<std::uint8_t>(instruction.arguments[3].value);
-  battle_camera_rectangle_active_ = mode == 0;
-  if (battle_camera_rectangle_active_) {
-    (void)center_battle_camera_rectangle(false);
-  }
+  (void)apply_native_camera_rectangle(
+      static_cast<std::uint16_t>(instruction.arguments[0].value),
+      static_cast<std::uint16_t>(instruction.arguments[1].value),
+      static_cast<std::uint16_t>(instruction.arguments[2].value),
+      static_cast<std::uint16_t>(instruction.arguments[3].value), mode);
 }
 
 bool StoryRuntime::battle_actor_has_equipment_category(
@@ -1670,6 +1725,10 @@ void StoryRuntime::start() noexcept {
 
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
+  if (battle_range_flash_active_) {
+    update_battle_range_flash();
+    return;
+  }
   if (scene_mode_ == 3) {
     update_battle_interaction();
     if (battle_phase_ == 2) return;
@@ -1698,6 +1757,13 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
 }
 
 void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  if (battle_range_flash_active_ && scene_mode_ == 3) {
+    battle_hover_x_ = -1;
+    battle_hover_y_ = -1;
+    battle_hover_slot_ = -1;
+    battle_action_menu_hovered_ = -1;
+    return;
+  }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_) {
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
@@ -1750,6 +1816,7 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
 }
 
 void StoryRuntime::pointer_down() noexcept {
+  if (battle_range_flash_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
     const auto hovered = battle_action_menu_hovered_;
@@ -1762,6 +1829,7 @@ void StoryRuntime::pointer_down() noexcept {
 }
 
 void StoryRuntime::pointer_up() noexcept {
+  if (battle_range_flash_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
     const auto pressed = battle_action_menu_pressed_;
@@ -1821,6 +1889,7 @@ void StoryRuntime::pointer_up() noexcept {
 }
 
 void StoryRuntime::pointer_secondary() noexcept {
+  if (battle_range_flash_active_) return;
   if (scene_mode_ != 3) return;
   if (battle_phase_ == 4) {
     battle_phase_ = 3;
@@ -1872,7 +1941,8 @@ void StoryRuntime::run_until_block() noexcept {
     }
     execute_instruction(node.instruction);
     if (dialogue_visible_ || complete_ || party_selection_pending_ ||
-        unsupported_opcode_ >= 0 || motion_.active) {
+        unsupported_opcode_ >= 0 || motion_.active ||
+        battle_range_flash_active_) {
       return;
     }
   }
