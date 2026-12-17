@@ -36,6 +36,11 @@ try {
   });
   await page.waitForFunction(() =>
     document.querySelector('#game-window')?.dataset.stage === 'application_menu');
+  const startupPartyRequests = await page.evaluate(() =>
+    performance.getEntriesByType('resource')
+      .map((entry) => entry.name)
+      .filter((name) => name.includes('/party-setup/')));
+  assert.deepEqual(startupPartyRequests, []);
 
   const clickCanvasPoint = async (x, y) => {
     const canvas = page.locator('#game-window');
@@ -104,6 +109,8 @@ try {
   });
   await page.waitForFunction(() =>
     document.querySelector('#game-window')?.dataset.partySetup === '1');
+  await page.waitForFunction(() =>
+    document.querySelector('#game-window')?.dataset.partySetupAssets === '1');
 
   const geometry = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
@@ -139,6 +146,22 @@ try {
   });
 
   // Resource-236 owner-draw rows invoke the shared native class/level sorters.
+  await moveCanvasPoint(350, 310);
+  await page.mouse.down();
+  await page.waitForFunction(() => {
+    const { engine } = window.caocaoWebTarget;
+    return engine._cc_engine_story_party_sort_captured() === 1 &&
+      engine._cc_engine_story_party_sort_row() === 1;
+  });
+  await moveCanvasPoint(61, 78);
+  await page.waitForFunction(() =>
+    window.caocaoWebTarget.engine._cc_engine_story_party_sort_row() === -1);
+  await page.mouse.up();
+  await page.waitForFunction(() => {
+    const { engine } = window.caocaoWebTarget;
+    return engine._cc_engine_story_party_sort_captured() === 0 &&
+      engine._cc_engine_story_party_sort_selector() === 1;
+  });
   await clickCanvasPoint(350, 310);
   await page.waitForFunction(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_sort_selector() === 2);
@@ -166,9 +189,15 @@ try {
   );
   assert.equal(await page.evaluate(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_selected_count()), 1);
+  const removalSoundResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/assets/audio/native/se01.wav'));
   await clickCanvasPoint(61, 78);
+  assert.equal((await removalSoundResponse).status(), 200);
   await page.waitForFunction(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_selected_count() === 0);
+  await page.waitForFunction(() =>
+    document.querySelector('#game-window')?.dataset.lastPartySelectionSound
+      ?.startsWith('1:'));
 
   // Clicking outside the modal must not advance the story or reach battlefield input.
   await clickCanvasPoint(2, 2);
@@ -182,9 +211,15 @@ try {
   assert.equal(await page.evaluate(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_selection_pending()), 1);
 
+  const selectionSoundResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/assets/audio/native/se15.wav'));
   await clickCanvasPoint(117, 78);
+  assert.equal((await selectionSoundResponse).status(), 200);
   await page.waitForFunction(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_selected_count() === 1);
+  await page.waitForFunction(() =>
+    document.querySelector('#game-window')?.dataset.lastPartySelectionSound
+      ?.startsWith('15:'));
   await clickCanvasPoint(173, 78);
   await page.waitForFunction(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_selected_count() === 2);

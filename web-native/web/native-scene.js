@@ -2041,6 +2041,24 @@ export async function loadNativeScene(engine) {
     JSON.parse(new TextDecoder().decode(await loadBytes('terrain-names.json')))
       .map((row) => [row.terrain, hexBytes(row.rawHex)]),
   );
+  // Resource 236 opens only when a story opcode requests party selection.
+  // Keep its controls and E5 resources out of startup and battle loading.
+  let partySetupTemplate = PARTY_SETUP_DEFAULT_TEMPLATE;
+  let partySetupLoaded = false;
+  let partySetupLoadPromise = null;
+  let partySetupDialogFontData = null;
+  let partySetupFont = null;
+  let partyRosterBytes = null;
+  let partySelectedBytes = null;
+  let partySlotBytes = new Map();
+  let partyMovementContainer = null;
+  let partyCardBytes = new Map();
+  let partyClassNamesByRaw = new Map();
+  let partyEquipmentById = new Map();
+  let partyClassMovementById = new Map();
+  let partyProgressBrushesByOffset = new Map();
+  let partyProgressBrushWidth = 8;
+  let partyProgressBrushHeight = 8;
   const partySetupAssetNames = [
     'party-setup/u-select-roster.bin',
     'party-setup/u-select-selected.bin',
@@ -2052,42 +2070,61 @@ export async function loadNativeScene(engine) {
       Array.from({ length: 7 }, (__, column) =>
         `party-setup/u-select-card-${row}-${column}.bin`)).flat(),
   ];
-  const [
-    partySetupTemplate,
-    partyClassNames,
-    partyEquipmentAttributes,
-    partyClassMovement,
-    partyDialogFontData,
-    partyProgressBrushes,
-    ...partySetupAssets
-  ] = await Promise.all([
-    loadJsonAsset('party-setup/template.json'),
-    loadJsonAsset('party-setup/class-names.json'),
-    loadJsonAsset('party-setup/equipment-attributes.json'),
-    loadJsonAsset('party-setup/class-movement.json'),
-    loadJsonAsset('party-setup/dialog-gdi-glyphs.json'),
-    loadJsonAsset('party-setup/progress-brushes.json'),
-    ...partySetupAssetNames.map(loadBytes),
-  ]);
-  const partyRosterBytes = partySetupAssets[0];
-  const partySelectedBytes = partySetupAssets[1];
-  const partySlotBytes = new Map(partySetupAssets.slice(2, 5).map((bytes, index) => [index, bytes]));
-  const partyMovementContainer = openE5Container(partySetupAssets[5]);
-  const partyCardBytes = new Map(partySetupAssets.slice(6).map((bytes, index) => [index, bytes]));
-  const partyClassNamesByRaw = new Map(
-    partyClassNames.rows.map((row) => [row.classId, hexBytes(row.rawHex)]),
-  );
-  const partyEquipmentById = new Map(
-    partyEquipmentAttributes.map((row) => [row.id, row]),
-  );
-  const partyClassMovementById = new Map(
-    partyClassMovement.map((row) => [row.id, row.baseMove]),
-  );
-  const partyProgressBrushesByOffset = new Map(
-    Object.entries(partyProgressBrushes.brushes).map(
-      ([offset, encoded]) => [Number(offset), base64Bytes(encoded)],
-    ),
-  );
+  const ensurePartySetup = () => {
+    if (partySetupLoaded) return Promise.resolve();
+    if (partySetupLoadPromise) return partySetupLoadPromise;
+    partySetupLoadPromise = Promise.all([
+      loadJsonAsset('party-setup/template.json'),
+      loadJsonAsset('party-setup/class-names.json'),
+      loadJsonAsset('party-setup/equipment-attributes.json'),
+      loadJsonAsset('party-setup/class-movement.json'),
+      loadJsonAsset('party-setup/dialog-gdi-glyphs.json'),
+      loadJsonAsset('party-setup/progress-brushes.json'),
+      ...partySetupAssetNames.map(loadBytes),
+    ]).then(([
+      template,
+      partyClassNames,
+      partyEquipmentAttributes,
+      partyClassMovement,
+      dialogFontData,
+      partyProgressBrushes,
+      ...partySetupAssets
+    ]) => {
+      partySetupTemplate = template;
+      partyRosterBytes = partySetupAssets[0];
+      partySelectedBytes = partySetupAssets[1];
+      partySlotBytes = new Map(
+        partySetupAssets.slice(2, 5).map((bytes, index) => [index, bytes]),
+      );
+      partyMovementContainer = openE5Container(partySetupAssets[5]);
+      partyCardBytes = new Map(
+        partySetupAssets.slice(6).map((bytes, index) => [index, bytes]),
+      );
+      partyClassNamesByRaw = new Map(
+        partyClassNames.rows.map((row) => [row.classId, hexBytes(row.rawHex)]),
+      );
+      partyEquipmentById = new Map(
+        partyEquipmentAttributes.map((row) => [row.id, row]),
+      );
+      partyClassMovementById = new Map(
+        partyClassMovement.map((row) => [row.id, row.baseMove]),
+      );
+      partyProgressBrushesByOffset = new Map(
+        Object.entries(partyProgressBrushes.brushes).map(
+          ([offset, encoded]) => [Number(offset), base64Bytes(encoded)],
+        ),
+      );
+      partyProgressBrushWidth = partyProgressBrushes.width;
+      partyProgressBrushHeight = partyProgressBrushes.height;
+      partySetupDialogFontData = dialogFontData;
+      partySetupFont = makeGlyphFont(dialogFontData);
+      partySetupLoaded = true;
+    }).catch((error) => {
+      partySetupLoadPromise = null;
+      throw error;
+    });
+    return partySetupLoadPromise;
+  };
   const [
     phaseGlyph48,
     phaseGlyph64,
@@ -2345,8 +2382,8 @@ export async function loadNativeScene(engine) {
     const source = partySetupCanvas(
       `progress-source:${offset}`,
       bytes,
-      partyProgressBrushes.width,
-      partyProgressBrushes.height,
+      partyProgressBrushWidth,
+      partyProgressBrushHeight,
       -1,
     );
     const canvas = document.createElement('canvas');
@@ -2938,11 +2975,25 @@ export async function loadNativeScene(engine) {
     dialogFont: makeGlyphFont(dialogGlyphs),
     nameFont: makeGlyphFont(nameGlyphs),
     partySetup: {
-      template: partySetupTemplate,
-      font: makeGlyphFont(partyDialogFontData),
-      classNames: partyClassNamesByRaw,
-      equipment: partyEquipmentById,
-      classMovement: partyClassMovementById,
+      ensure: ensurePartySetup,
+      ready() {
+        return partySetupLoaded;
+      },
+      get template() {
+        return partySetupTemplate;
+      },
+      get font() {
+        return partySetupFont;
+      },
+      get classNames() {
+        return partyClassNamesByRaw;
+      },
+      get equipment() {
+        return partyEquipmentById;
+      },
+      get classMovement() {
+        return partyClassMovementById;
+      },
       roster() {
         return partySetupCanvas('roster', partyRosterBytes, 400, 296, -1);
       },
@@ -4684,6 +4735,8 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     return false;
   }
   const assets = scene.partySetup;
+  context.canvas.dataset.partySetupAssets = assets.ready() ? '1' : '0';
+  if (!assets.ready()) return false;
   const layout = nativePartySetupGeometry(
     engine._cc_engine_client_width(),
     engine._cc_engine_client_height(),

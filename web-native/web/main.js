@@ -333,6 +333,19 @@ function pollAudio(engine) {
 let lastBattleAttackSoundSerial = 0;
 let lastBattleRemovalSoundSerial = 0;
 let lastBattleVictoryRewardSerial = 0;
+let lastPartySelectionSoundSerial = 0;
+
+function pollPartySelectionSound(engine) {
+  const serial = engine._cc_engine_story_party_sound_serial();
+  if (serial <= lastPartySelectionSoundSerial) return;
+  lastPartySelectionSoundSerial = serial;
+  const id = engine._cc_engine_story_party_sound_id();
+  if (id < 0) return;
+  if (engine._cc_engine_environment_sound_enabled() === 0) return;
+  const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
+  playSound(path);
+  canvas.dataset.lastPartySelectionSound = `${id}:${path}`;
+}
 
 function pollBattleAttackSound(engine) {
   const serial = engine._cc_engine_story_battle_attack_sound_serial();
@@ -754,6 +767,8 @@ async function start() {
   let renderedWindowWidth = 0;
   let renderedWindowHeight = 0;
   let queuedStoryLoad = null;
+  let partySetupAssetLoad = null;
+  let partySetupAssetError = false;
   const syncStoryQueue = () => {
     const selector = engine._cc_engine_queued_story_selector();
     if (selector < 0 || queuedStoryLoad !== null) return;
@@ -765,6 +780,29 @@ async function start() {
       })
       .finally(() => {
         queuedStoryLoad = null;
+      });
+  };
+  const syncPartySetupAssets = () => {
+    const pending = engine._cc_engine_story_party_selection_pending() !== 0;
+    if (!pending) {
+      partySetupAssetError = false;
+      return;
+    }
+    if (nativeScene.partySetup.ready() || partySetupAssetLoad || partySetupAssetError) {
+      return;
+    }
+    canvas.dataset.partySetupAssets = 'loading';
+    partySetupAssetLoad = nativeScene.partySetup.ensure()
+      .then(() => {
+        canvas.dataset.partySetupAssets = '1';
+      })
+      .catch((error) => {
+        partySetupAssetError = true;
+        canvas.dataset.partySetupAssets = 'error';
+        canvas.dataset.partySetupAssetError = String(error);
+      })
+      .finally(() => {
+        partySetupAssetLoad = null;
       });
   };
   const fitCanvas = () => {
@@ -804,6 +842,7 @@ async function start() {
     pollBattleAttackSound(engine);
     pollBattleRemovalSound(engine);
     pollBattleVictoryRewardMusic(engine);
+    pollPartySelectionSound(engine);
     drawWindowFrame(engine, loadedImages);
     drawPresentation(engine, loadedImages, nativeScene);
     drawNativeApplicationMenu(
@@ -829,6 +868,12 @@ async function start() {
     );
     canvas.dataset.topMenuHoveredRoot = String(
       engine._cc_engine_top_menu_hovered_root(),
+    );
+    canvas.dataset.partySetupSortRow = String(
+      engine._cc_engine_story_party_sort_row(),
+    );
+    canvas.dataset.partySetupSortCaptured = String(
+      engine._cc_engine_story_party_sort_captured(),
     );
     canvas.dataset.topMenuHoveredItem = String(
       engine._cc_engine_top_menu_hovered_item(),
@@ -878,6 +923,7 @@ async function start() {
     const hit = partySetupHit(point);
     engine._cc_engine_set_pointer(-1, -1);
     engine._cc_engine_story_party_set_hovered(hit.candidate);
+    engine._cc_engine_story_party_hover_sort_row(hit.sort);
     canvas.dataset.partySetupHoverHit = String(hit.candidate);
     canvas.dataset.partySetupSortHit = String(hit.sort);
     return hit;
@@ -1044,6 +1090,7 @@ async function start() {
       }
     }
     syncStoryQueue();
+    syncPartySetupAssets();
     render();
     requestAnimationFrame(frame);
   };
@@ -1099,7 +1146,12 @@ async function start() {
       partySetupPointerDown = {
         candidate, confirm: hit.confirm, cancel: hit.cancel, sort: hit.sort,
       };
-      engine._cc_engine_story_party_set_pressed(candidate);
+      if (hit.sort >= 0) {
+        engine._cc_engine_story_party_press_sort_row(hit.sort);
+        engine._cc_engine_story_party_set_pressed(-1);
+      } else {
+        engine._cc_engine_story_party_set_pressed(candidate);
+      }
       canvas.setPointerCapture(event.pointerId);
       render();
       return;
@@ -1137,10 +1189,8 @@ async function start() {
       const hit = syncPartySetupHover(point);
       const pressed = partySetupPointerDown ?? {};
       let changed = false;
-      if (hit.sort >= 0 && pressed.sort === hit.sort) {
-        changed = engine._cc_engine_story_party_set_sort_selector(
-          hit.sort + 1,
-        ) !== 0;
+      if (pressed.sort >= 0) {
+        changed = engine._cc_engine_story_party_release_sort_row(hit.sort) !== 0;
       } else if (hit.candidate >= 0 && pressed.candidate === hit.candidate) {
         changed = engine._cc_engine_story_party_toggle(hit.candidate) !== 0;
       } else if (hit.selectedCandidate >= 0) {
@@ -1187,6 +1237,7 @@ async function start() {
     partySetupPointerDown = null;
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
       engine._cc_engine_story_party_set_pressed(-1);
+      engine._cc_engine_story_party_cancel_sort_capture();
     }
     engine._cc_engine_cancel_pointer();
   });
@@ -1197,7 +1248,10 @@ async function start() {
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
       engine._cc_engine_story_party_set_hovered(-1);
       engine._cc_engine_story_party_set_pressed(-1);
-      partySetupPointerDown = null;
+      engine._cc_engine_story_party_hover_sort_row(-1);
+      if (engine._cc_engine_story_party_sort_captured() === 0) {
+        partySetupPointerDown = null;
+      }
     }
     if (engine._cc_engine_pressed_menu() < 0) {
       engine._cc_engine_set_pointer(-1, -1);
@@ -1206,6 +1260,7 @@ async function start() {
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      engine._cc_engine_story_party_cancel_sort_capture();
       engine._cc_engine_story_party_cancel();
       render();
       return;

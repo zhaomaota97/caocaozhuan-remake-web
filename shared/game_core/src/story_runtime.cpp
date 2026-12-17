@@ -4515,6 +4515,9 @@ void StoryRuntime::clear_party_selection_ui() noexcept {
   party_selection_hovered_ = -1;
   party_selection_pressed_ = -1;
   party_selection_sort_selector_ = 1;
+  party_selection_sort_secondary_ = 2;
+  party_selection_sort_row_ = -1;
+  party_selection_sort_captured_ = false;
   party_selection_required_ = 0;
   party_selection_limit_ = 0;
   party_selected_count_ = 0;
@@ -4867,6 +4870,47 @@ bool StoryRuntime::set_party_selection_sort_selector(
   return true;
 }
 
+bool StoryRuntime::press_party_selection_sort_row(std::int32_t row) noexcept {
+  if (!party_selection_pending_ || row < 0 || row > 1) return false;
+  party_selection_sort_captured_ = true;
+  party_selection_sort_row_ = row;
+  return true;
+}
+
+bool StoryRuntime::hover_party_selection_sort_row(std::int32_t row) noexcept {
+  if (!party_selection_pending_) return false;
+  const auto hit = party_selection_sort_captured_ && row >= 0 && row <= 1
+      ? row
+      : -1;
+  if (row >= 2) return false;
+  if (party_selection_sort_row_ != hit) party_selection_sort_row_ = hit;
+  return true;
+}
+
+bool StoryRuntime::release_party_selection_sort_row(
+    std::int32_t row) noexcept {
+  if (!party_selection_pending_ || !party_selection_sort_captured_) return false;
+  party_selection_sort_captured_ = false;
+  if (row < 0 || row > 1) {
+    if (party_selection_sort_row_ >= 0) party_selection_sort_row_ = -1;
+    return true;
+  }
+  party_selection_sort_row_ = -1;
+  if (row == 1 && party_selection_sort_selector_ > 1 &&
+      party_selection_sort_selector_ < 6) {
+    auto next = party_selection_sort_selector_ + 1;
+    if (next > 5) next = 2;
+    party_selection_sort_secondary_ = next;
+  }
+  set_party_selection_sort_selector(row + 1);
+  return true;
+}
+
+void StoryRuntime::cancel_party_selection_sort_capture() noexcept {
+  party_selection_sort_captured_ = false;
+  party_selection_sort_row_ = -1;
+}
+
 bool StoryRuntime::toggle_party_selection_candidate(
     std::int32_t candidate) noexcept {
   if (!party_selection_pending_ || candidate < 0 ||
@@ -4883,6 +4927,8 @@ bool StoryRuntime::toggle_party_selection_candidate(
     *found = static_cast<std::uint16_t>(candidate);
     party_candidate_states_[index] = 1;
     ++party_selected_count_;
+    party_selection_sound_id_ = 0x0f;
+    ++party_selection_sound_serial_;
   } else {
     const auto slot = party_selected_candidate_slot(candidate);
     if (slot < 0) return false;
@@ -4894,6 +4940,8 @@ bool StoryRuntime::toggle_party_selection_candidate(
     party_selected_candidate_indexes_.back() = 0xffff;
     party_candidate_states_[index] = 0;
     --party_selected_count_;
+    party_selection_sound_id_ = 1;
+    ++party_selection_sound_serial_;
   }
   return true;
 }

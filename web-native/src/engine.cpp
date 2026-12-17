@@ -662,6 +662,45 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_set_sort_selector(
       : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_sort_secondary() noexcept {
+  return g_application.story().party_selection_sort_secondary();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_sort_row() noexcept {
+  return g_application.story().party_selection_sort_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_sort_captured() noexcept {
+  return g_application.story().party_selection_sort_captured() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_press_sort_row(
+    std::int32_t row) noexcept {
+  return g_application.story().press_party_selection_sort_row(row) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_hover_sort_row(
+    std::int32_t row) noexcept {
+  return g_application.story().hover_party_selection_sort_row(row) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_release_sort_row(
+    std::int32_t row) noexcept {
+  return g_application.story().release_party_selection_sort_row(row) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_story_party_cancel_sort_capture() noexcept {
+  g_application.story().cancel_party_selection_sort_capture();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_sound_serial() noexcept {
+  return g_application.story().party_selection_sound_serial();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_sound_id() noexcept {
+  return g_application.story().party_selection_sound_id();
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_confirm_enabled() noexcept {
   return g_application.story().party_selection_confirmation_enabled() ? 1 : 0;
 }

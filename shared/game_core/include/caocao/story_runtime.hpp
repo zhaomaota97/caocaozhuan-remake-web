@@ -548,10 +548,29 @@ class StoryRuntime {
   std::int32_t party_selection_sort_selector() const noexcept {
     return party_selection_sort_selector_;
   }
+  std::int32_t party_selection_sort_secondary() const noexcept {
+    return party_selection_sort_secondary_;
+  }
+  std::int32_t party_selection_sort_row() const noexcept {
+    return party_selection_sort_row_;
+  }
+  bool party_selection_sort_captured() const noexcept {
+    return party_selection_sort_captured_;
+  }
+  std::int32_t party_selection_sound_serial() const noexcept {
+    return party_selection_sound_serial_;
+  }
+  std::int32_t party_selection_sound_id() const noexcept {
+    return party_selection_sound_id_;
+  }
   bool party_selection_confirmation_enabled() const noexcept;
   bool set_party_selection_hovered(std::int32_t candidate) noexcept;
   bool set_party_selection_pressed(std::int32_t candidate) noexcept;
   bool set_party_selection_sort_selector(std::int32_t selector) noexcept;
+  bool press_party_selection_sort_row(std::int32_t row) noexcept;
+  bool hover_party_selection_sort_row(std::int32_t row) noexcept;
+  bool release_party_selection_sort_row(std::int32_t row) noexcept;
+  void cancel_party_selection_sort_capture() noexcept;
   bool toggle_party_selection_candidate(std::int32_t candidate) noexcept;
   bool confirm_party_selection() noexcept;
   bool cancel_party_selection() noexcept;
@@ -1042,6 +1061,11 @@ class StoryRuntime {
   std::int32_t party_selection_hovered_{-1};
   std::int32_t party_selection_pressed_{-1};
   std::int32_t party_selection_sort_selector_{1};
+  std::int32_t party_selection_sort_secondary_{2};
+  std::int32_t party_selection_sort_row_{-1};
+  bool party_selection_sort_captured_{false};
+  std::int32_t party_selection_sound_serial_{0};
+  std::int32_t party_selection_sound_id_{-1};
   std::int32_t party_selection_required_{0};
   std::int32_t party_selection_limit_{1};
   std::int32_t party_selected_count_{0};

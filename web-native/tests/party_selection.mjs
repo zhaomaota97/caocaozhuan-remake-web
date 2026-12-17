@@ -115,6 +115,8 @@ assert.equal(
   engine._cc_engine_story_party_toggle(displayOrder.indexOf(1)),
   1,
 );
+assert.equal(engine._cc_engine_story_party_sound_id(), 0x0f);
+assert.equal(engine._cc_engine_story_party_sound_serial(), 1);
 assert.equal(engine._cc_engine_story_party_confirm_enabled(), 1);
 assert.equal(
   engine._cc_engine_story_party_toggle(displayOrder.indexOf(4)),
@@ -126,13 +128,28 @@ assert.equal(engine._cc_engine_story_party_confirm_enabled(), 1);
 assert.equal(engine._cc_engine_story_party_sort_selector(), 1);
 const selectedBeforeSort = [0, 1, 2].map((slot) =>
   engine._cc_engine_story_party_selected_identity(slot));
-assert.equal(engine._cc_engine_story_party_set_sort_selector(2), 1);
+assert.equal(engine._cc_engine_story_party_press_sort_row(0), 1);
+assert.equal(engine._cc_engine_story_party_sort_row(), 0);
+assert.equal(engine._cc_engine_story_party_sort_captured(), 1);
+assert.equal(engine._cc_engine_story_party_hover_sort_row(-1), 1);
+assert.equal(engine._cc_engine_story_party_sort_row(), -1);
+assert.equal(engine._cc_engine_story_party_release_sort_row(-1), 1);
+assert.equal(engine._cc_engine_story_party_sort_captured(), 0);
+assert.equal(engine._cc_engine_story_party_sort_selector(), 1);
+assert.equal(engine._cc_engine_story_party_press_sort_row(1), 1);
+assert.equal(engine._cc_engine_story_party_release_sort_row(1), 1);
 assert.equal(engine._cc_engine_story_party_sort_selector(), 2);
+assert.equal(engine._cc_engine_story_party_sort_secondary(), 2);
 assert.deepEqual(
   [0, 1, 2].map((slot) => engine._cc_engine_story_party_selected_identity(slot)),
   selectedBeforeSort,
 );
-assert.equal(engine._cc_engine_story_party_set_sort_selector(1), 1);
+assert.equal(engine._cc_engine_story_party_press_sort_row(1), 1);
+assert.equal(engine._cc_engine_story_party_release_sort_row(1), 1);
+assert.equal(engine._cc_engine_story_party_sort_selector(), 2);
+assert.equal(engine._cc_engine_story_party_sort_secondary(), 3);
+assert.equal(engine._cc_engine_story_party_press_sort_row(0), 1);
+assert.equal(engine._cc_engine_story_party_release_sort_row(0), 1);
 assert.equal(engine._cc_engine_story_party_sort_selector(), 1);
 assert.equal(engine._cc_engine_story_party_confirm(), 1);
 assert.equal(engine._cc_engine_story_party_selection_pending(), 0);
