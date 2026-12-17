@@ -175,6 +175,8 @@ try {
       const flags = engine._cc_engine_story_battle_actor_flags(slot);
       actors.push({
         slot,
+        unit: engine._cc_engine_story_battle_actor_unit(slot),
+        classId: engine._cc_engine_story_battle_actor_class(slot),
         flags,
         action: engine._cc_engine_story_battle_actor_action(slot),
         renderMode: engine._cc_engine_story_battle_actor_render_mode(slot),
@@ -183,10 +185,11 @@ try {
         x: engine._cc_engine_story_battle_actor_x(slot),
         y: engine._cc_engine_story_battle_actor_y(slot),
       });
-      const unit = engine._cc_engine_story_battle_actor_unit(slot);
-      if (slot < 0x23 && [0, 3, 32, 33].includes(unit)) {
-        controllable.push(slot);
-      }
+      // S_00 starts with the authored government detachment already deployed
+      // in slots 0x12..0x18. Principal-character slots remain reserved until
+      // later appearances, so gameplay capability cannot be inferred from the
+      // Cao Cao roster identities alone.
+      if (slot < 0x23) controllable.push(slot);
     }
     return {
       sceneMode: engine._cc_engine_story_scene_mode(),
