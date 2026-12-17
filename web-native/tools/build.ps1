@@ -32,6 +32,8 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-unit-inf
   -Destination (Join-Path $dist 'assets\native-scene\native-unit-info-group-faces.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-unit-info-messages.json') `
   -Destination (Join-Path $dist 'assets\native-scene\native-unit-info-messages.json') -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-progress-brushes.json') `
+  -Destination (Join-Path $dist 'assets\native-scene\native-progress-brushes.json') -Force
 
 & (Join-Path (Split-Path $emcc -Parent) 'em++.exe') `
   '-Wl,--export=cc_engine_treasure_catalog_hovered_index' `

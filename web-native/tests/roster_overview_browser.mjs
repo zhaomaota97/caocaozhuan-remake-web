@@ -173,6 +173,9 @@ try {
       datasetPageResource: canvas.dataset.unitInfoPageResource,
     };
   });
+  if (pageErrors.length > 0) {
+    throw new Error(`Browser errors before unit info assertion:\n${pageErrors.join('\n')}`);
+  }
   assert.deepEqual(unitInfoOpened, {
     resource: 166,
     row: 0,

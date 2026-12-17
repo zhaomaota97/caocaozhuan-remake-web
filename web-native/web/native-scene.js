@@ -2425,6 +2425,9 @@ function nativeRosterRow(engine, scene, index) {
     defense: engine._cc_engine_story_battle_actor_defense(slot) & 0xffff,
     agility: engine._cc_engine_story_battle_actor_agility(slot) & 0xffff,
     luck: engine._cc_engine_story_battle_actor_luck(slot) & 0xffff,
+    gaugeTypes: [0x18, 0x1a, 0x19, 0x1b, 0x1c].map(
+      (offset) => engine._cc_engine_story_battle_actor_native_byte(slot, offset) & 0xff,
+    ),
     actorFlags: engine._cc_engine_roster_overview_row_actor_byte(index, 0x1e),
     attackTier: engine._cc_engine_roster_overview_row_actor_byte(index, 0x18),
     defenseTier: engine._cc_engine_roster_overview_row_actor_byte(index, 0x19),
@@ -2544,6 +2547,20 @@ function nativeUnitInfoSnapshot(engine, scene) {
       effectText: item?.categoryLabel ?? '',
     };
   });
+  const characterRecord = new Uint8Array(0x48);
+  for (let offset = 0; offset < characterRecord.length; offset += 1) {
+    characterRecord[offset] = characterByte(offset) & 0xff;
+  }
+  const equipmentById = new Map(
+    equipment.filter((entry) => entry.item)
+      .map((entry) => [entry.itemId, entry.item]),
+  );
+  const equipmentMaximum = (attribute, cap) => Math.min(
+    cap,
+    characterRecord[
+      [0x15, 0x16, 0x17, 0x18, 0x19][attribute]
+    ] + partySetupEquipmentTotal(characterRecord, equipmentById, attribute),
+  );
   const rank = (index) => {
     const value = characterByte(0x21 + index) & 0xff;
     return value < 0x80 ? value * 2 : ((value - 0x100) * 2) & 0xff;
@@ -2585,6 +2602,16 @@ function nativeUnitInfoSnapshot(engine, scene) {
     defense: engine._cc_engine_story_battle_actor_defense(slot) & 0xffff,
     agility: engine._cc_engine_story_battle_actor_agility(slot) & 0xffff,
     luck: engine._cc_engine_story_battle_actor_luck(slot) & 0xffff,
+    gaugeMaximums: [
+      equipmentMaximum(0, 400),
+      equipmentMaximum(2, 400),
+      equipmentMaximum(1, 400),
+      equipmentMaximum(3, 300),
+      equipmentMaximum(4, 300),
+    ],
+    gaugeTypes: [0x18, 0x1a, 0x19, 0x1b, 0x1c].map(
+      (offset) => engine._cc_engine_story_battle_actor_native_byte(slot, offset) & 0xff,
+    ),
     baseStats: [rank(0), rank(2), rank(1), rank(3), rank(4)],
     affiliation: engine._cc_engine_story_battle_actor_affiliation(slot) & 0xff,
     statusText: nativeUnitInfoStatusText(engine, slot),
@@ -2652,29 +2679,312 @@ function nativeUnitInfoDrawWrapped(
   });
 }
 
-function nativeUnitInfoDrawGauge(
-  context, scene, x, y, width, height, current, maximum, label,
-) {
-  context.fillStyle = '#f0f0f0';
-  context.fillRect(x, y, width, height);
-  context.fillStyle = '#696969';
-  context.fillRect(x, y, width - 1, 1);
-  context.fillRect(x, y, 1, height - 1);
-  context.fillStyle = '#ffffff';
-  context.fillRect(x, y + height - 1, width, 1);
-  context.fillRect(x + width - 1, y, 1, height);
-  const ratio = maximum > 0 ? Math.max(0, Math.min(1, current / maximum)) : 0;
-  for (let barY = y + 1; barY < y + height - 1; barY += 2) {
-    context.fillStyle = (barY & 2) === 0 ? '#3f7fc4' : '#77a9dd';
-    context.fillRect(x + 1, barY, Math.trunc((width - 2) * ratio), 1);
+function nativeProgressCssColor(value) {
+  const color = Number(value) >>> 0;
+  return `rgb(${color & 0xff},${(color >>> 8) & 0xff},${(color >>> 16) & 0xff})`;
+}
+
+function nativeUnitInfoProgressPattern(scene, offset, width, height) {
+  const assets = scene.nativeDialogs.unitInfo;
+  const cache = assets.progressPatternCache;
+  if (assets.progressPatternPalette !== scene.palette) {
+    cache.clear();
+    assets.progressPatternPalette = scene.palette;
   }
-  const bytes = nativeUnitInfoBytes(label);
+  const key = `${offset >>> 0}:${width}:${height}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const encoded = assets.progressBrushes.brushes[String(offset >>> 0)];
+  if (!encoded || width <= 0 || height <= 0) return null;
+  const source = base64Bytes(encoded);
+  const sourceWidth = assets.progressBrushes.width;
+  const sourceHeight = assets.progressBrushes.height;
+  if (source.length !== sourceWidth * sourceHeight) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const patternContext = canvas.getContext('2d');
+  const image = patternContext.createImageData(width, height);
+  for (let y = 0; y < height; y += 1) {
+    const sourceY = height === 1 ? 0 : Math.min(
+      sourceHeight - 1, Math.round(y * sourceHeight / height),
+    );
+    for (let x = 0; x < width; x += 1) {
+      const sourceX = width === 1 ? 0 : Math.min(
+        sourceWidth - 1, Math.round(x * sourceWidth / width),
+      );
+      const [red, green, blue] = nativePaletteRgb(
+        scene.palette, source[sourceY * sourceWidth + sourceX],
+      );
+      const target = (y * width + x) * 4;
+      image.data[target] = red;
+      image.data[target + 1] = green;
+      image.data[target + 2] = blue;
+      image.data[target + 3] = 255;
+    }
+  }
+  patternContext.putImageData(image, 0, 0);
+  cache.set(key, canvas);
+  return canvas;
+}
+
+function nativeProgressText(record, mode) {
+  const numerator = record[0] >>> 0;
+  const current = record[1] >>> 0;
+  if (mode === 5 && numerator === 0xff) return 'MAX ';
+  if (current === 0) return `${String(numerator).padStart(3, ' ')} `;
+  return `${String(numerator).padStart(3, ' ')}/${String(current).padStart(3, ' ')} `;
+}
+
+function nativeUnitInfoDrawProgressText(
+  context, scene, text, bounds, flags, color, originX, originY, controlId,
+) {
+  const bytes = nativeUnitInfoBytes(text);
   const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  const anchor = flags & 2
+    ? originX + bounds.right
+    : flags & 1
+      ? originX + Math.trunc((bounds.left + bounds.right) / 2)
+      : originX + bounds.left;
+  const textX = anchor + 1 + (controlId === 1381 ? -3 : 0) - textWidth;
+  const textY = originY + Math.trunc(
+    (bounds.top + bounds.bottom - scene.dialogFont.height) / 2,
+  );
   nativeUnitInfoDrawText(
-    context, scene, bytes,
-    x + Math.max(1, Math.trunc((width - textWidth) / 2)),
-    y + Math.trunc((height - scene.dialogFont.height) / 2),
-    width - 2, '#ffff00',
+    context, scene, bytes, textX, textY,
+    Math.max(1, bounds.right - bounds.left), color,
+  );
+}
+
+function nativeUnitInfoDrawProgressBar(
+  context, scene, x, y, width, height, record, mode, options = {},
+) {
+  const { controlId = -1, partialBar = false, ability = false } = options;
+  const config = {
+    1: { foreground: 0x80, pattern: -1, text: 0x000000 },
+    2: { foreground: 0x140, pattern: -1, text: 0x000000 },
+    3: { foreground: 0x40, pattern: -1, text: 0x000000 },
+    4: { foreground: 0x140, pattern: -1, text: 0x000000 },
+    5: { foreground: 0x140, pattern: -1, text: 0x000000 },
+    6: { foreground: 0xc0, pattern: -1, text: 0x000000 },
+    7: { foreground: 0xc0, pattern: 0, text: 0x0200ffff },
+    8: { foreground: 0xc0, pattern: 0x100, text: 0x02000080 },
+    9: { foreground: 0x40, pattern: 0, text: 0x0200ffff },
+  }[mode];
+  if (!config) return false;
+  const bounds = { left: 1, top: 1, right: width - 1, bottom: height - 1 };
+  const drawFrame = () => {
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(x, y, width - 1, 1);
+    context.fillRect(x, y + 1, 1, height - 2);
+    context.fillStyle = '#ffffff';
+    context.fillRect(x, y + height - 1, width, 1);
+    context.fillRect(x + width - 1, y, 1, height);
+  };
+  if (ability) drawFrame();
+  fillNativePattern(
+    context, saveListSurface(scene, 'dialogFace'), x + bounds.left,
+    y + bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+    x + bounds.left, y + bounds.top,
+  );
+  const numerator = record[0] >>> 0;
+  const current = record[1] >>> 0;
+  const denominator = record[2] >>> 0;
+  const backgroundEnd = { ...bounds };
+  if (denominator !== 0) {
+    backgroundEnd.right = Math.trunc(
+      bounds.left + (bounds.right - bounds.left) * current / denominator,
+    );
+  }
+  let previousGaugePattern;
+  const drawPattern = (offset, left, top, right, bottom) => {
+    const patternWidth = right - left;
+    const patternHeight = bottom - top;
+    if (offset < 0 || patternWidth <= 0 || patternHeight <= 0) return;
+    const image = nativeUnitInfoProgressPattern(
+      scene, offset, patternWidth, patternHeight,
+    );
+    if (!image) return;
+    if (ability && previousGaugePattern &&
+        previousGaugePattern.offset === 0x100 && offset === 0xc0 &&
+        right > previousGaugePattern.right) {
+      const luck = controlId === 1386;
+      const split = previousGaugePattern.right + (luck ? 1 : 0);
+      const trailingExtra = controlId === 1385 ? 3 : luck ? 4 : 2;
+      const trailingRight = Math.min(width - 1, right + trailingExtra);
+      context.drawImage(
+        image, x + left, y + top, split - left, patternHeight,
+      );
+      context.drawImage(
+        previousGaugePattern.image, x + split, y + top,
+        trailingRight - split, patternHeight,
+      );
+    } else {
+      context.drawImage(image, x + left, y + top);
+      if (ability && right < width - 1) {
+        const extended = nativeUnitInfoProgressPattern(
+          scene, offset, patternWidth + 1, patternHeight,
+        );
+        if (extended) context.drawImage(
+          extended, patternWidth, 0, 1, patternHeight,
+          x + left + patternWidth, y + top, 1, patternHeight,
+        );
+      }
+    }
+    previousGaugePattern = { offset, right, image };
+  };
+  if (config.pattern >= 0) {
+    drawPattern(
+      config.pattern, bounds.left, bounds.top,
+      backgroundEnd.right, bounds.bottom,
+    );
+  }
+  const foreground = { ...bounds };
+  if (current === 0) {
+    foreground.right = denominator === 0 ? bounds.right : Math.trunc(
+      bounds.left + (bounds.right - bounds.left) * numerator / denominator,
+    );
+  } else {
+    foreground.right = Math.trunc(
+      backgroundEnd.left + (backgroundEnd.right - backgroundEnd.left) *
+        numerator / current,
+    );
+  }
+  let foregroundRight = foreground.right;
+  if (controlId === 1380 || controlId === 1381) {
+    foregroundRight = Math.min(width - 1, foregroundRight + 2);
+  }
+  drawPattern(
+    config.foreground, foreground.left, foreground.top,
+    foregroundRight, foreground.bottom,
+  );
+  const text = nativeProgressText(record, mode);
+  const flags = 0x26;
+  const passes = [
+    [backgroundEnd.right, bounds.right, 0x000000],
+    [foreground.right, backgroundEnd.right, config.text],
+    [foreground.left, foreground.right, 0x02ff0000],
+  ];
+  let excludedMiddleClip;
+  let applyExcludedMiddleClip = false;
+  for (const [passLeft, passRight, color] of passes) {
+    let selected = {
+      left: passLeft, top: bounds.top,
+      right: passRight, bottom: bounds.bottom,
+    };
+    if (partialBar) {
+      if (selected.left === 1 && selected.right < width - 1) {
+        selected.right += 2;
+      } else if (selected.right === width - 1 && selected.left > 1) {
+        selected.left += 2;
+      }
+    }
+    if (selected.right < selected.left || selected.bottom < selected.top) {
+      excludedMiddleClip = {
+        left: Math.min(selected.left, selected.right),
+        top: Math.min(selected.top, selected.bottom),
+        right: Math.max(selected.left, selected.right) + (ability ? 2 : 0),
+        bottom: Math.max(selected.top, selected.bottom),
+      };
+      selected = { ...excludedMiddleClip };
+      applyExcludedMiddleClip = false;
+    } else {
+      applyExcludedMiddleClip = excludedMiddleClip !== undefined;
+    }
+    context.save();
+    context.beginPath();
+    context.rect(
+      x + selected.left, y + selected.top,
+      selected.right - selected.left, selected.bottom - selected.top,
+    );
+    if (applyExcludedMiddleClip && excludedMiddleClip) {
+      const holeLeft = Math.max(selected.left, excludedMiddleClip.left);
+      const holeTop = Math.max(selected.top, excludedMiddleClip.top);
+      const holeRight = Math.min(selected.right, excludedMiddleClip.right);
+      const holeBottom = Math.min(selected.bottom, excludedMiddleClip.bottom);
+      if (holeLeft < holeRight && holeTop < holeBottom) {
+        context.rect(
+          x + holeLeft, y + holeTop,
+          holeRight - holeLeft, holeBottom - holeTop,
+        );
+      }
+      context.clip('evenodd');
+    } else {
+      context.clip();
+    }
+    nativeUnitInfoDrawProgressText(
+      context, scene, text, bounds, flags, nativeProgressCssColor(color),
+      x, y, controlId,
+    );
+    if (applyExcludedMiddleClip) excludedMiddleClip = undefined;
+    context.restore();
+  }
+  if (!ability) drawFrame();
+  return true;
+}
+
+function nativeUnitInfoDrawCharacterGauge(
+  context, scene, engine, view, x, y, width, height, id,
+) {
+  const record = id === 1376
+    ? [view.hp, view.maxHp, view.maxHp]
+    : id === 1380
+      ? [view.mp, view.maxMp, view.maxMp]
+      : [view.experience, 100, 100];
+  let mode = id === 1376 ? 1 : id === 1380 ? 3 : 5;
+  const stateMask = engine._cc_engine_story_battle_actor_native_byte(
+    view.slot, 0x1e,
+  ) & 0xff;
+  if (id === 1376 && (stateMask & 0x10) !== 0) mode = 2;
+  if (id === 1380 && (stateMask & 0x04) !== 0) mode = 4;
+  nativeUnitInfoDrawProgressBar(
+    context, scene, x, y, width, height, record, mode,
+    {
+      controlId: id,
+      partialBar: id === 1380 ? view.mp < view.maxMp :
+        id === 1381 ? view.experience < 100 : false,
+    },
+  );
+  if (id === 1376 && view.hp >= view.maxHp) {
+    const transform = context.getTransform();
+    const pixels = context.getImageData(
+      x + width - 4 + transform.e, y + 1 + transform.f, 1, height - 2,
+    ).data;
+    for (let row = 0; row < height - 2; row += 1) {
+      const offset = row * 4;
+      context.fillStyle = `rgb(${pixels[offset]},${pixels[offset + 1]},${pixels[offset + 2]})`;
+      context.fillRect(x + width - 3, y + 1 + row, 2, 1);
+    }
+  }
+}
+
+function nativeUnitInfoDrawAbilityGauge(
+  context, scene, view, x, y, width, height, id,
+) {
+  const index = [1382, 1383, 1384, 1385, 1386].indexOf(id);
+  if (index < 0) return;
+  const values = [
+    view.attack, view.spirit, view.defense, view.agility, view.luck,
+  ];
+  let value = values[index];
+  let maximum = view.gaugeMaximums[index];
+  const type = view.gaugeTypes[index];
+  let mode;
+  if (type < 3) {
+    const old = value;
+    value = maximum;
+    maximum = old;
+    mode = 7;
+  } else if (type < 4) {
+    maximum = 0;
+    mode = 6;
+  } else {
+    mode = 8;
+  }
+  nativeUnitInfoDrawProgressBar(
+    context, scene, x, y, width, height,
+    [value >>> 0, maximum >>> 0, 400], mode,
+    { controlId: id, ability: true },
   );
 }
 
@@ -2819,13 +3129,9 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
         typeof control.text !== 'string') continue;
     if (resource === 178 && control.id >= 1382 && control.id <= 1386) {
       const rect = control.nativeRectPixels;
-      const current = value;
-      const attribute = [0, 2, 1, 3, 4][control.id - 1382];
-      const base = Math.max(1, engineClassGrowthBase(engine, view.classId, attribute));
-      const maximum = Math.min(400, Math.max(current, base * Math.max(1, view.level)));
-      nativeUnitInfoDrawGauge(
-        context, scene, x + rect[0], y + rect[1], rect[2], rect[3],
-        current, maximum, current,
+      nativeUnitInfoDrawAbilityGauge(
+        context, scene, view,
+        x + rect[0], y + rect[1], rect[2], rect[3], control.id,
       );
       continue;
     }
@@ -2841,10 +3147,6 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
       value === undefined ? '#000000' : '#000000',
     );
   }
-}
-
-function engineClassGrowthBase(engine, classId, attribute) {
-  return engine._cc_engine_story_class_growth_byte(classId, 2 + attribute) ?? 1;
 }
 
 function drawNativeUnitInfoDialog(context, engine, scene) {
@@ -2922,16 +3224,11 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
     if ([1002, 1015, 1016, 1017, 1381, 1323, 1074].includes(control.id)) continue;
     nativeUnitInfoControlText(context, scene, control, clientX, clientY);
   }
-  const gaugeValues = [
-    [1376, view.hp, view.maxHp, `${view.hp}/${view.maxHp}`],
-    [1380, view.mp, view.maxMp, `${view.mp}/${view.maxMp}`],
-    [1381, view.experience, 100, `${view.experience}/100`],
-  ];
-  for (const [id, current, maximum, label] of gaugeValues) {
+  for (const id of [1376, 1380, 1381]) {
     const rect = template.controls.find((control) => control.id === id)?.nativeRectPixels;
-    if (rect) nativeUnitInfoDrawGauge(
-      context, scene, clientX + rect[0], clientY + rect[1], rect[2], rect[3],
-      current, maximum, label,
+    if (rect) nativeUnitInfoDrawCharacterGauge(
+      context, scene, engine, view,
+      clientX + rect[0], clientY + rect[1], rect[2], rect[3], id,
     );
   }
   const tab = template.controls.find((control) => control.id === 1029);
@@ -4006,6 +4303,7 @@ export async function loadNativeScene(engine) {
       Promise.all([
         loadJsonAsset('native-unit-info-group-faces.json'),
         loadJsonAsset('native-unit-info-messages.json'),
+        loadJsonAsset('native-progress-brushes.json'),
         loadImageAsset('../ui/unit-info/page-background.png'),
         loadImageAsset('../ui/unit-info/movement-background-48x48.png'),
         loadImageAsset('../ui/unit-info/strategy-header.png'),
@@ -4021,13 +4319,15 @@ export async function loadNativeScene(engine) {
         Promise.all([3, 4].map((index) =>
           loadImageAsset(`../ui/unit-info/static-1446-background-${index}.png`))),
       ]).then(([
-        groupFaces, messages, pageBackground, movementBackground,
+        groupFaces, messages, progressBrushes, pageBackground, movementBackground,
         strategyHeader, tabStrips, tabFrames, groups, rootGroups,
         additionalGroup, staticBackgrounds,
       ]) => ({
-        groupFaces, messages, pageBackground, movementBackground,
+        groupFaces, messages, progressBrushes, pageBackground, movementBackground,
         strategyHeader, tabStrips, tabFrames, groups, rootGroups,
         additionalGroup, staticBackgrounds,
+        progressPatternCache: new Map(),
+        progressPatternPalette: null,
       })),
     ]);
   const nativeUiTemplates = JSON.parse(
