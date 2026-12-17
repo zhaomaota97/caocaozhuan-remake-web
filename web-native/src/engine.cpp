@@ -1838,6 +1838,33 @@ std::int32_t cc_engine_story_battle_round() noexcept {
   return g_application.story().battle_round();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_outcome() noexcept {
+  return g_application.story().battle_outcome();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_battle_outcome_resolved() noexcept {
+  return g_application.story().battle_outcome_resolved() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_last_executed_opcode() noexcept {
+  return g_application.story().last_executed_opcode();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_recent_executed_opcode(std::int32_t index) noexcept {
+  return g_application.story().recent_executed_opcode(index);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_flag(std::int32_t index) noexcept {
+  return g_application.story().story_flag(index);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_test_set_flag(std::int32_t index, std::uint32_t value) noexcept {
+  return g_application.story().set_story_flag_for_testing(index, value) ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_victory_target_active() noexcept {
   return g_application.story().battle_victory_target_active() ? 1 : 0;
 }

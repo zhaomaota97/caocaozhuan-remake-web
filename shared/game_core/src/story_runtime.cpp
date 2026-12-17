@@ -6174,6 +6174,7 @@ void StoryRuntime::begin_scenario_opening() noexcept {
 
 bool StoryRuntime::player_command_ready() const noexcept {
   return scene_mode_ == 3 && script_status_ == 0 && battle_outcome_ == 0 &&
+         !battle_outcome_resolved_ &&
          battle_phase_ >= 0 && battle_phase_ <= 4 &&
          !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
@@ -7768,6 +7769,11 @@ void StoryRuntime::run_until_block() noexcept {
       if (!enter_conditional(node, &frame) || choice_visible_) return;
       continue;
     }
+    last_executed_opcode_ = node.instruction.opcode;
+    recent_opcodes_[static_cast<std::size_t>(recent_opcode_count_ %
+                                              static_cast<std::int32_t>(recent_opcodes_.size()))] =
+        last_executed_opcode_;
+    ++recent_opcode_count_;
     execute_instruction(node.instruction);
     if (dialogue_visible_ || complete_ || party_selection_pending_ ||
         victory_reward_visible_ || ui_media_active() || presentation_overlay_active() ||

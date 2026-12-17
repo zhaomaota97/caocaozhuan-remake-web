@@ -40,6 +40,12 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\rules\class-attack-range
   -Destination (Join-Path $dist 'assets\native-scene\class-attack-ranges.json') -Force
 
 & (Join-Path (Split-Path $emcc -Parent) 'em++.exe') `
+  '-Wl,--export=cc_engine_story_battle_outcome' `
+  '-Wl,--export=cc_engine_story_battle_outcome_resolved' `
+  '-Wl,--export=cc_engine_story_last_executed_opcode' `
+  '-Wl,--export=cc_engine_story_recent_executed_opcode' `
+  '-Wl,--export=cc_engine_story_flag' `
+  '-Wl,--export=cc_engine_story_test_set_flag' `
   '-Wl,--export=cc_engine_treasure_catalog_hovered_index' `
   '-Wl,--export=cc_engine_treasure_catalog_scroll_row' `
   '-Wl,--export=cc_engine_treasure_catalog_detail_index' `

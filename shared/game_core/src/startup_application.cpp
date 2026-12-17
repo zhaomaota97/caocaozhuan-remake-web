@@ -510,7 +510,8 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
     // scene mode remains 3. Only non-battle story programs may advance the
     // R_xx/S_xx queue from interpreter completion.
     if (story_.complete() &&
-        (story_.scene_mode() != 3 || story_.script_status() == 7)) {
+        (story_.scene_mode() != 3 || story_.script_status() == 7 ||
+         story_.battle_outcome_resolved())) {
       queue_completed_story();
     }
   }

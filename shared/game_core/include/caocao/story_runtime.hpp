@@ -647,6 +647,38 @@ class StoryRuntime {
     return battle_ai_active_ && !battle_ai_friendly_ ? 1 : 0;
   }
   std::int32_t battle_round() const noexcept { return battle_round_; }
+  bool battle_outcome_resolved() const noexcept {
+    return battle_outcome_resolved_;
+  }
+  std::int32_t battle_outcome() const noexcept { return battle_outcome_; }
+  std::int32_t last_executed_opcode() const noexcept {
+    return last_executed_opcode_;
+  }
+  std::int32_t recent_executed_opcode(std::int32_t index) const noexcept {
+    const auto size = static_cast<std::int32_t>(recent_opcodes_.size());
+    const auto available = std::min(recent_opcode_count_, size);
+    if (index < 0 || index >= available) {
+      return -1;
+    }
+    const auto slot = recent_opcode_count_ >= size
+                          ? (recent_opcode_count_ + index) % size
+                          : index;
+    return recent_opcodes_[static_cast<std::size_t>(slot)];
+  }
+  std::int32_t story_flag(std::int32_t index) const noexcept {
+    if (index < 0 || index >= static_cast<std::int32_t>(flags_.size())) {
+      return -1;
+    }
+    return static_cast<std::int32_t>(flags_[static_cast<std::size_t>(index)]);
+  }
+  bool set_story_flag_for_testing(std::int32_t index,
+                                  std::uint32_t value) noexcept {
+    if (index < 0 || index >= static_cast<std::int32_t>(flags_.size())) {
+      return false;
+    }
+    flags_[static_cast<std::size_t>(index)] = value;
+    return true;
+  }
   bool battle_victory_target_active() const noexcept {
     return battle_outcome_enemy_active_;
   }
@@ -1626,6 +1658,9 @@ class StoryRuntime {
   std::uint32_t script_battle_rectangle_started_ms_{0};
   std::int32_t battle_outcome_{0};
   bool battle_outcome_resolved_{false};
+  std::int32_t last_executed_opcode_{-1};
+  std::array<std::int32_t, 16> recent_opcodes_{};
+  std::int32_t recent_opcode_count_{0};
   std::uint8_t battle_state_byte_{0};
   bool battle_outcome_enemy_active_{false};
   std::uint16_t battle_outcome_enemy_unit_{0xffff};

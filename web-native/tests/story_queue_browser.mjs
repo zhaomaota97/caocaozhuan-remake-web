@@ -9,9 +9,11 @@ const scenarioLinks = JSON.parse(await readFile(
 const s01Link = scenarioLinks.find((entry) => entry.script === 'S_01.eex');
 const s02Link = scenarioLinks.find((entry) => entry.script === 'S_02.eex');
 const s03Link = scenarioLinks.find((entry) => entry.script === 'S_03.eex');
+const s04Link = scenarioLinks.find((entry) => entry.script === 'S_04.eex');
 assert.ok(s01Link);
 assert.ok(s02Link);
 assert.ok(s03Link);
+assert.ok(s04Link);
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -58,6 +60,12 @@ try {
     record();
 
     const engine = window.caocaoWebTarget.engine;
+    window.__caocaoSetFlag = (index, value) => {
+      if (engine._cc_engine_story_test_set_flag(index, value) !== 1 ||
+          engine._cc_engine_story_flag(index) !== value) {
+        throw new Error(`could not set story flag ${index} to ${value}`);
+      }
+    };
     window.__caocaoConfirmParty = () => {
       const required = engine._cc_engine_story_party_selection_required();
       const candidateCount = engine._cc_engine_story_party_candidate_count();
@@ -121,7 +129,32 @@ try {
         time += 50;
         engine._cc_engine_update(time);
       }
-      throw new Error(`${label} did not reach ${mode}`);
+      throw new Error(`${label} did not reach ${mode}: ${JSON.stringify({
+        unsupported: engine._cc_engine_story_unsupported_opcode(),
+        complete: engine._cc_engine_story_complete(),
+        outcome: engine._cc_engine_story_battle_outcome(),
+        outcomeResolved: engine._cc_engine_story_battle_outcome_resolved(),
+        lastOpcode: engine._cc_engine_story_last_executed_opcode(),
+        recentOpcodes: Array.from({ length: 16 }, (_, index) =>
+          engine._cc_engine_story_recent_executed_opcode(index)),
+        flags100to101: [
+          engine._cc_engine_story_flag(100),
+          engine._cc_engine_story_flag(101),
+        ],
+        scriptStatus: engine._cc_engine_story_script_status(),
+        sceneMode: engine._cc_engine_story_scene_mode(),
+        round: engine._cc_engine_story_battle_round(),
+        phase: engine._cc_engine_story_battle_phase(),
+        ai: engine._cc_engine_story_battle_ai_active(),
+        ready: engine._cc_engine_story_player_command_ready(),
+        dialogue: engine._cc_engine_story_dialogue_visible(),
+        choice: engine._cc_engine_story_choice_visible(),
+        reward: engine._cc_engine_story_victory_reward_visible(),
+        rewardSerial: engine._cc_engine_story_victory_reward_serial(),
+        condition: engine._cc_engine_story_battle_condition_visible(),
+        queued: engine._cc_engine_queued_story_selector(),
+        selector: engine._cc_engine_story_selector(),
+      })}`);
     };
 
     window.__caocaoRemoveHostiles = (label) => {
@@ -182,6 +215,10 @@ try {
       }
       return {
         ready: engine._cc_engine_story_player_command_ready(),
+        flags100to101: [
+          engine._cc_engine_story_flag(100),
+          engine._cc_engine_story_flag(101),
+        ],
         unsupported: engine._cc_engine_story_unsupported_opcode(),
         sceneMode: engine._cc_engine_story_scene_mode(),
         pmapId: engine._cc_engine_story_pmap_resource(),
@@ -861,8 +898,74 @@ try {
     actor.y === 6));
   assert.ok(s03Entry.live.some((actor) => actor.affiliation === 2));
 
+  const s03Victory = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    // Direct actor removal bypasses the native event path that persists these
+    // chapter flags. Supply the exact S_03 victory-branch state as a fixture;
+    // the production resolver still evaluates opcode 66 and flag group 5.
+    window.__caocaoSetFlag(100, 1);
+    window.__caocaoSetFlag(101, 1);
+    const removed = window.__caocaoRemoveHostiles('S_03');
+    window.__caocaoDriveStory('queue', 'S_03 victory');
+    return {
+      removed,
+      rewardSerial: engine._cc_engine_story_victory_reward_serial(),
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.ok(s03Victory.removed.length > 0);
+  assert.ok(s03Victory.rewardSerial > 0);
+  assert.equal(s03Victory.selector, 8);
+  assert.equal(s03Victory.asset, 'R_04.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'R_04.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 8;
+  }, null, { timeout: 15000 });
+
+  const r04Transition = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    window.__caocaoDriveStory('queue', 'R_04');
+    return {
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.equal(r04Transition.selector, 9);
+  assert.equal(r04Transition.asset, 'S_04.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine, scene } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'S_04.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 9 &&
+      engine._cc_engine_story_pmap_resource() === 4 &&
+      scene.battleMapId === 4 &&
+      canvas.dataset.battleMapReady === '1';
+  }, null, { timeout: 15000 });
+
+  const s04Entry = await page.evaluate(() => {
+    window.__caocaoDriveStory('player', 'S_04');
+    return window.__caocaoBattleState('S_04');
+  });
+  assert.equal(s04Entry.ready, 1);
+  assert.equal(s04Entry.unsupported, -1);
+  assert.equal(s04Entry.sceneMode, 3);
+  assert.equal(s04Entry.pmapId, 4);
+  assert.equal(s04Entry.width, s04Link.width);
+  assert.equal(s04Entry.height, s04Link.height);
+  assert.equal(s04Entry.turnSide, 0);
+  assert.ok(s04Entry.round >= 1);
+  assert.ok(s04Entry.live.some((actor) => actor.affiliation < 2));
+  assert.ok(s04Entry.live.some((actor) => actor.affiliation === 2));
+
   const battleEntryEvents = await page.evaluate(() => window.__battleEntryEvents);
-  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2], [7, 3]]) {
+  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2], [7, 3], [9, 4]]) {
     const active = battleEntryEvents.find((event) =>
       event.selector === selector &&
       event.active === '1' &&
@@ -892,10 +995,12 @@ try {
     's_02.eex',
     'r_03.eex',
     's_03.eex',
+    'r_04.eex',
+    's_04.eex',
   ]);
   assert.deepEqual(pageErrors, []);
   console.log(
-    'PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02 -> R_03 -> S_03 ' +
+    'PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02 -> R_03 -> S_03 -> R_04 -> S_04 ' +
     'with persistent party state and intact battle occupancy',
   );
 } finally {
