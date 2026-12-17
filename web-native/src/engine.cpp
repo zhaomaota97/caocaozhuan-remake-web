@@ -932,6 +932,12 @@ std::int32_t cc_engine_story_battle_actor_experience(std::int32_t slot) noexcept
   return g_application.story().battle_actor_experience(slot);
 }
 
+std::int32_t cc_engine_story_battle_actor_equipment_experience(
+    std::int32_t slot, std::int32_t equipment_slot) noexcept {
+  return g_application.story().battle_actor_equipment_experience(
+      slot, equipment_slot);
+}
+
 std::int32_t cc_engine_story_battle_attack_step() noexcept {
   return g_application.story().battle_attack_step();
 }

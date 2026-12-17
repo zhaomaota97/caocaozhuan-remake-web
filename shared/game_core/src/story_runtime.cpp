@@ -5232,6 +5232,18 @@ std::int32_t StoryRuntime::battle_actor_experience(
   return unit_id < characters_.size() ? characters_[unit_id][0x2d] : -1;
 }
 
+std::int32_t StoryRuntime::battle_actor_equipment_experience(
+    std::int32_t slot, std::int32_t equipment_slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      equipment_slot < 0 || equipment_slot > 2) {
+    return -1;
+  }
+  const auto unit_id = battle_actors_[slot].unit_id;
+  if (unit_id >= characters_.size()) return -1;
+  return characters_[unit_id]
+                    [0x30 + static_cast<std::size_t>(equipment_slot) * 3];
+}
+
 std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const noexcept {
   if (index < 0 || index >= static_cast<std::int32_t>(scenario_records_.size())) {
     return 0xffffffffu;

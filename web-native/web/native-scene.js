@@ -2600,7 +2600,11 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
       null,
     );
   } else {
-    drawText(name, textX, headerY);
+    const renderMode = engine._cc_engine_story_battle_actor_render_mode(targetSlot);
+    const nameOutline = renderMode === 0
+      ? 0x2a
+      : renderMode === 1 ? 0xad : 0xac;
+    drawText(name, textX, headerY, foreground, paletteColor(scene, nameOutline));
     drawText(asciiBytes(`Lv${level}`), textX + 9 * 8, headerY);
     drawText(className, textX + 14 * 8, headerY);
   }
@@ -2646,8 +2650,26 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
     const itemY = panelY + 0x70;
     const first = engine._cc_engine_story_battle_actor_equipment(targetSlot, 0);
     const second = engine._cc_engine_story_battle_actor_equipment(targetSlot, 1);
-    if (first !== 0xff) drawTargetPanelIcon(context, scene, { itemSlot: 0 }, textX + 0x10, itemY);
-    if (second !== 0xff) drawTargetPanelIcon(context, scene, { itemSlot: 1 }, textX + 0x68, itemY);
+    if (first !== 0xff) {
+      drawTargetPanelIcon(context, scene, { itemSlot: 0 }, textX + 0x10, itemY);
+      const experience = engine._cc_engine_story_battle_actor_equipment_experience(
+        targetSlot, 0,
+      );
+      drawText(
+        asciiBytes(experience < 0 || experience === 0xff ? '--' : String(experience)),
+        textX + 6 * 8, itemY + 8, foreground, null,
+      );
+    }
+    if (second !== 0xff) {
+      drawTargetPanelIcon(context, scene, { itemSlot: 1 }, textX + 0x68, itemY);
+      const experience = engine._cc_engine_story_battle_actor_equipment_experience(
+        targetSlot, 1,
+      );
+      drawText(
+        asciiBytes(experience < 0 || experience === 0xff ? '--' : String(experience)),
+        textX + 0x11 * 8, itemY + 8, foreground, null,
+      );
+    }
   }
   if (defaultInfo) {
     const footerY = frameY + 0x4b;

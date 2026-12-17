@@ -261,6 +261,8 @@ class StoryRuntime {
   std::uint8_t battle_actor_affiliation(std::int32_t slot) const noexcept;
   std::uint8_t battle_actor_terrain(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_experience(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_equipment_experience(
+      std::int32_t slot, std::int32_t equipment_slot) const noexcept;
   std::uint8_t battle_actor_terrain_adaptation(std::int32_t slot) const noexcept;
   std::int32_t battle_attack_target_slot() const noexcept {
     return battle_attack_target_slot_;

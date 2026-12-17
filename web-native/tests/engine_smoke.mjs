@@ -357,6 +357,12 @@ for (const expected of expectedUnits.units) {
       engine._cc_engine_story_battle_actor_equipment(expected.slot, index)),
     expected.equipment.map((slot) => slot[0]),
   );
+  assert.deepEqual(
+    Array.from({ length: 3 }, (_, index) =>
+      engine._cc_engine_story_battle_actor_equipment_experience(expected.slot, index)),
+    Array.from({ length: 3 }, (_, index) =>
+      engine._cc_engine_story_battle_test_actor_equipment_experience(expected.slot, index)),
+  );
 }
 assert.equal(engine._cc_engine_story_effect_count(), 3);
 assert.deepEqual(
