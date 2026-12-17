@@ -38,6 +38,12 @@ const CLASS_EDITOR_RESTORE_BYTES = hexBytes('bbd6b8b4cbf9d1a1');
 const CLASS_EDITOR_RESTORE_ALL_BYTES = hexBytes('bbd6b8b4c8abb2bf');
 const CLASS_EDITOR_CLOSE_BYTES = hexBytes('b9d8b1d5');
 const CLASS_EDITOR_RANGE_BYTES = hexBytes('b5b1c7b0b7b6cea7');
+const SETTINGS_CHECKBOX_CONTROLS = [1036, 1037, 1038, 1005, 1006];
+const SETTINGS_MESSAGE_SPEED_CONTROLS = [1035, 1043, 1033];
+const SETTINGS_MOVEMENT_SPEED_CONTROLS = [1034, 1044, 1040];
+const SETTINGS_DIALOGUE_PATTERNS = [
+  '花色１', '花色２', '花色３', '花色４', '无',
+];
 const ITEM_OVERVIEW_TAB_BYTES = [
   hexBytes('cee4c6f7d2bbc0c0'),
   hexBytes('b5c0bedfd2bbc0c0'),
@@ -484,7 +490,8 @@ export async function loadNativeScene(engine) {
   ])));
   const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
     rosterDialog, itemDialog, treasureDialog, terrainDialog, confirmDialog,
-    victoryDialog, versionDialog] =
+    victoryDialog, versionDialog, settingsFrame, settingsClient,
+    settingsCheckboxChecked, settingsCheckboxUnchecked] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
       loadImageAsset('strip.png'),
@@ -500,6 +507,10 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/339.png'),
       loadImageAsset('native-dialog/345.png'),
       loadImageAsset('native-dialog/348.png'),
+      loadImagePath('assets/native-scene/native-settings/KANKYOU-active.png'),
+      loadImagePath('assets/native-scene/native-settings/client.png'),
+      loadImagePath('assets/native-scene/native-settings/checkbox-checked.png'),
+      loadImagePath('assets/native-scene/native-settings/checkbox-unchecked.png'),
     ]);
   const facePaletteRecord = portraits.palettes.find((row) => row.file === "Pmpalet.e5" && row.index === 0);
   const portraitPalette = hexBytes(facePaletteRecord.nativeBgrBase64);
@@ -646,6 +657,12 @@ export async function loadNativeScene(engine) {
       339: confirmDialog,
       345: victoryDialog,
       348: versionDialog,
+    },
+    settings: {
+      frame: settingsFrame,
+      client: settingsClient,
+      checkboxChecked: settingsCheckboxChecked,
+      checkboxUnchecked: settingsCheckboxUnchecked,
     },
     moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
     attackCursor: indexedTile(mark, 0x0cc0, 48, 48, palette, 0),
@@ -1434,6 +1451,152 @@ export function drawClassEditor(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.classEditorSelected = String(selected);
   context.canvas.dataset.classEditorRange = String(currentRange);
   context.canvas.dataset.classEditorScroll = String(scroll);
+}
+
+export function drawNativeSettings(context, engine, scene, clientX, clientY) {
+  if (!engine._cc_engine_settings_visible()) {
+    delete context.canvas.dataset.settings;
+    return;
+  }
+  const settings = scene.settings;
+  const x = clientX + engine._cc_engine_settings_x();
+  const y = clientY + engine._cc_engine_settings_y();
+  const clientXPosition = clientX + engine._cc_engine_settings_client_x();
+  const clientYPosition = clientY + engine._cc_engine_settings_client_y();
+  const clientWidth = engine._cc_engine_settings_width() - 16;
+  const clientHeight = engine._cc_engine_settings_height() - 39;
+  const controlRect = (control) => ({
+    x: clientX + engine._cc_engine_settings_control_x(control),
+    y: clientY + engine._cc_engine_settings_control_y(control),
+    width: engine._cc_engine_settings_control_width(control),
+    height: engine._cc_engine_settings_control_height(control),
+  });
+
+  context.drawImage(
+    settings.frame, x, y,
+    engine._cc_engine_settings_width(), engine._cc_engine_settings_height(),
+  );
+  context.drawImage(settings.client, clientXPosition, clientYPosition,
+    clientWidth, clientHeight);
+
+  for (const control of SETTINGS_CHECKBOX_CONTROLS) {
+    if (engine._cc_engine_settings_checked(control)) continue;
+    const rect = controlRect(control);
+    if (control === 1036) {
+      context.drawImage(settings.checkboxUnchecked, rect.x, rect.y,
+        rect.width, rect.height);
+    } else {
+      context.drawImage(settings.checkboxUnchecked, 0, 0, 13, 13,
+        rect.x, rect.y, 13, 13);
+    }
+  }
+
+  const unselectedRadioSourceX = 44;
+  const unselectedRadioSourceY = 185;
+  if (engine._cc_engine_settings_message_speed() !== 1) {
+    for (const control of SETTINGS_MESSAGE_SPEED_CONTROLS) {
+      const rect = controlRect(control);
+      context.drawImage(
+        settings.client,
+        engine._cc_engine_settings_checked(control)
+          ? 104 : unselectedRadioSourceX,
+        engine._cc_engine_settings_checked(control)
+          ? 185 : unselectedRadioSourceY,
+        13, 13, rect.x, rect.y, 13, 13,
+      );
+    }
+  }
+  if (engine._cc_engine_settings_movement_speed() !== 1) {
+    for (const control of SETTINGS_MOVEMENT_SPEED_CONTROLS) {
+      const rect = controlRect(control);
+      context.drawImage(
+        settings.client, engine._cc_engine_settings_checked(control) ? 104 : 44,
+        228, 13, 13, rect.x, rect.y, 13, 13,
+      );
+    }
+  }
+
+  const combo = controlRect(1488);
+  const pattern = engine._cc_engine_settings_dialogue_pattern();
+  if (pattern !== 0) {
+    context.drawImage(
+      settings.client, 92, 261, combo.width, combo.height,
+      combo.x, combo.y, combo.width, combo.height,
+    );
+    context.fillStyle = '#ffffff';
+    context.fillRect(combo.x + 1, combo.y + 1, combo.width - 21, combo.height - 2);
+    drawGlyphBytes(
+      context, scene.dialogFont,
+      nativeTextBytes(scene.dialogFont, SETTINGS_DIALOGUE_PATTERNS[pattern] ?? '花色１'),
+      combo.x + 6, combo.y + 2, '#000000', combo.width - 26, 8, 16,
+    );
+  }
+
+  const pressed = engine._cc_engine_settings_pressed_control();
+  for (const [control, sourceX, sourceY] of [
+    [1, 33, 294], [2, 137, 294],
+  ]) {
+    if (pressed !== control) continue;
+    const rect = controlRect(control);
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(rect.x, rect.y, rect.width, rect.height);
+    context.drawImage(settings.client, sourceX, sourceY,
+      rect.width, rect.height, rect.x + 1, rect.y + 1,
+      rect.width, rect.height);
+  }
+
+  if (engine._cc_engine_settings_combo_open()) {
+    const popupX = combo.x;
+    const popupY = combo.y + combo.height;
+    const popupWidth = combo.width;
+    const popupHeight = 62;
+    const hovered = engine._cc_engine_settings_combo_hovered_row();
+    context.fillStyle = '#808080';
+    context.fillRect(popupX + 2, popupY + 2, popupWidth, popupHeight);
+    context.fillStyle = '#ffffff';
+    context.fillRect(popupX, popupY, popupWidth, popupHeight);
+    context.fillStyle = '#404040';
+    context.fillRect(popupX, popupY, popupWidth, 1);
+    context.fillRect(popupX, popupY, 1, popupHeight);
+    context.fillRect(popupX + popupWidth - 1, popupY, 1, popupHeight);
+    context.fillRect(popupX, popupY + popupHeight - 1, popupWidth, 1);
+    for (let row = 0; row < SETTINGS_DIALOGUE_PATTERNS.length; row += 1) {
+      const rowY = popupY + 1 + row * 12;
+      context.fillStyle = row === hovered ? '#0078d4' : '#ffffff';
+      context.fillRect(popupX + 1, rowY, popupWidth - 2, 12);
+      context.save();
+      context.beginPath();
+      context.rect(popupX + 1, rowY, popupWidth - 2, 12);
+      context.clip();
+      drawGlyphBytes(
+        context, scene.dialogFont,
+        nativeTextBytes(scene.dialogFont, SETTINGS_DIALOGUE_PATTERNS[row]),
+        popupX + 2, rowY - 6, row === hovered ? '#ffffff' : '#000000',
+        popupWidth - 4, 8, 16,
+      );
+      context.restore();
+    }
+  }
+
+  context.canvas.dataset.settings = '1';
+  context.canvas.dataset.settingsHoveredControl = String(
+    engine._cc_engine_settings_hovered_control(),
+  );
+  context.canvas.dataset.settingsPressedControl = String(
+    engine._cc_engine_settings_pressed_control(),
+  );
+  context.canvas.dataset.settingsComboOpen = String(
+    engine._cc_engine_settings_combo_open(),
+  );
+  context.canvas.dataset.settingsMessageSpeed = String(
+    engine._cc_engine_settings_message_speed(),
+  );
+  context.canvas.dataset.settingsMovementSpeed = String(
+    engine._cc_engine_settings_movement_speed(),
+  );
+  context.canvas.dataset.settingsDialoguePattern = String(
+    engine._cc_engine_settings_dialogue_pattern(),
+  );
 }
 
 function drawNativeConfirm339(context, engine, scene, dialogX, dialogY) {

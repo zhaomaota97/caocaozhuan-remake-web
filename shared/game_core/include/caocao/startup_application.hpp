@@ -174,6 +174,32 @@ class StartupApplication {
   void scroll_class_editor(std::int32_t rows) noexcept;
   void close_class_editor() noexcept;
 
+  // KANKYOU is a native modal owned by 0x41BF43. The draft remains separate
+  // from the committed common settings until control 1 invokes 0x41B92D.
+  bool settings_visible() const noexcept { return settings_visible_; }
+  Rect settings_window_rect() const noexcept { return settings_window_rect_; }
+  Rect settings_control_rect(std::int32_t control) const noexcept;
+  bool settings_checked(std::int32_t control) const noexcept;
+  std::int32_t settings_message_speed() const noexcept {
+    return settings_draft_.message_speed;
+  }
+  std::int32_t settings_movement_speed() const noexcept {
+    return settings_draft_.movement_speed;
+  }
+  std::int32_t settings_dialogue_pattern() const noexcept {
+    return settings_draft_.dialogue_pattern;
+  }
+  std::int32_t settings_hovered_control() const noexcept {
+    return settings_hovered_control_;
+  }
+  std::int32_t settings_pressed_control() const noexcept {
+    return settings_pressed_control_;
+  }
+  bool settings_combo_open() const noexcept { return settings_combo_open_; }
+  std::int32_t settings_combo_hovered_row() const noexcept {
+    return settings_combo_hovered_row_;
+  }
+
   const char* window_title() const noexcept;
   const char* presentation_asset() const noexcept;
   const char* menu_asset() const noexcept;
@@ -222,6 +248,25 @@ class StartupApplication {
   void change_class_editor_range(std::int32_t delta) noexcept;
   void restore_class_editor_range() noexcept;
   void restore_all_class_editor_ranges() noexcept;
+  void open_environment_settings() noexcept;
+  void close_environment_settings() noexcept;
+  std::int32_t hit_test_settings_control(std::int32_t x,
+                                         std::int32_t y) const noexcept;
+  std::int32_t hit_test_settings_combo_row(std::int32_t x,
+                                           std::int32_t y) const noexcept;
+  bool click_settings_control(std::int32_t control) noexcept;
+  void apply_environment_settings() noexcept;
+
+  struct EnvironmentSettingsState {
+    bool music{true};
+    bool sound{true};
+    bool auto_maximize{true};
+    bool auto_minimap{true};
+    bool keep_dialogue_open{true};
+    std::int32_t message_speed{1};
+    std::int32_t movement_speed{1};
+    std::int32_t dialogue_pattern{0};
+  };
 
   Stage stage_{Stage::press_video};
   std::uint32_t third_wave_deadline_ms_{0};
@@ -261,6 +306,14 @@ class StartupApplication {
   std::int32_t class_editor_pressed_control_{-1};
   std::array<std::uint8_t, StoryRuntime::kClassCount>
       class_editor_original_ranges_{};
+  bool settings_visible_{false};
+  Rect settings_window_rect_{};
+  std::int32_t settings_hovered_control_{-1};
+  std::int32_t settings_pressed_control_{-1};
+  bool settings_combo_open_{false};
+  std::int32_t settings_combo_hovered_row_{-1};
+  EnvironmentSettingsState settings_state_{};
+  EnvironmentSettingsState settings_draft_{};
   AudioCommand audio_queue_[8]{};
   std::uint8_t audio_head_{0};
   std::uint8_t audio_count_{0};

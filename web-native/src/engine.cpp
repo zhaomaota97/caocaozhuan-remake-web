@@ -919,6 +919,82 @@ void cc_engine_close_class_editor() noexcept {
   g_application.close_class_editor();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_visible() noexcept {
+  return g_application.settings_visible() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_x() noexcept {
+  return g_application.settings_window_rect().x;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_y() noexcept {
+  return g_application.settings_window_rect().y;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_width() noexcept {
+  return g_application.settings_window_rect().width;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_height() noexcept {
+  return g_application.settings_window_rect().height;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_client_x() noexcept {
+  return g_application.settings_window_rect().x + 8;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_client_y() noexcept {
+  return g_application.settings_window_rect().y + 31;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_control_x(std::int32_t control) noexcept {
+  return g_application.settings_control_rect(control).x;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_control_y(std::int32_t control) noexcept {
+  return g_application.settings_control_rect(control).y;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_control_width(std::int32_t control) noexcept {
+  return g_application.settings_control_rect(control).width;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_control_height(std::int32_t control) noexcept {
+  return g_application.settings_control_rect(control).height;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_checked(std::int32_t control) noexcept {
+  return g_application.settings_checked(control) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_message_speed() noexcept {
+  return g_application.settings_message_speed();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_movement_speed() noexcept {
+  return g_application.settings_movement_speed();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_dialogue_pattern() noexcept {
+  return g_application.settings_dialogue_pattern();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_hovered_control() noexcept {
+  return g_application.settings_hovered_control();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_pressed_control() noexcept {
+  return g_application.settings_pressed_control();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_combo_open() noexcept {
+  return g_application.settings_combo_open() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_settings_combo_hovered_row() noexcept {
+  return g_application.settings_combo_hovered_row();
+}
+
 void cc_engine_story_pointer_secondary() noexcept {
   g_application.story().pointer_secondary();
 }

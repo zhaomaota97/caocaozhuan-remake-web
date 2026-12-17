@@ -43,12 +43,20 @@ command, and synchronizes the actor's `+0x0D` acted flag before returning to
 the battlefield. Strategy eligibility is derived from the extracted native
 effect-learning table.
 
+The application-level `KANKYOU` environment-settings modal is now routed
+through `0x41BF43`/`0x41BADD`: its 261x368 window, five native checkboxes, the
+message-speed and movement-speed radio arrays, ComboBox `1488`, and the
+`0x41B92D` confirm commit path are owned by `shared/game_core`. Cancel discards
+the draft; confirm persists it for the next open. The initial 245x329 client is
+pixel-identical to the captured native client.
+
 ## Build and verify
 
 ```powershell
 .\web-native\tools\build.ps1
 node .\web-native\tests\engine_smoke.mjs
 node .\web-native\tests\browser_smoke.mjs
+node .\web-native\tests\settings_browser.mjs
 ```
 
 The browser test requires this server:

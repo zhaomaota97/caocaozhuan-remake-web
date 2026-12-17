@@ -143,6 +143,46 @@ constexpr Rect kClassEditorRestoreRect{292, 217, 144, 28};
 constexpr Rect kClassEditorRestoreAllRect{292, 251, 144, 28};
 constexpr Rect kClassEditorCloseRect{492, 376, 96, 28};
 
+// KANKYOU resource geometry from the native template. Rectangles are relative
+// to its 245x329 client at window offset (8,31).
+constexpr std::int32_t kSettingsWindowWidth = 261;
+constexpr std::int32_t kSettingsWindowHeight = 368;
+constexpr std::int32_t kSettingsClientLeft = 8;
+constexpr std::int32_t kSettingsClientTop = 31;
+constexpr std::int32_t kSettingsClientWidth = 245;
+constexpr std::int32_t kSettingsClientHeight = 329;
+constexpr std::int32_t kSettingsConfirmControl = 1;
+constexpr std::int32_t kSettingsCancelControl = 2;
+constexpr std::int32_t kSettingsComboControl = 1488;
+constexpr std::int32_t kSettingsCloseControl = -2;
+
+struct SettingsControlSpec {
+  std::int32_t id;
+  Rect rect;
+};
+
+constexpr SettingsControlSpec kSettingsControls[] = {
+    {1, {33, 294, 75, 21}},
+    {2, {137, 294, 75, 21}},
+    {1036, {14, 51, 216, 21}},
+    {1037, {14, 74, 216, 21}},
+    {1038, {14, 96, 216, 23}},
+    {1005, {14, 119, 216, 23}},
+    {1006, {14, 141, 216, 23}},
+    {1033, {44, 185, 48, 12}},
+    {1043, {104, 185, 47, 12}},
+    {1035, {164, 185, 48, 12}},
+    {1034, {44, 228, 48, 12}},
+    {1044, {104, 228, 47, 12}},
+    {1040, {164, 228, 48, 12}},
+    {1488, {92, 261, 92, 20}},
+};
+
+constexpr std::int32_t kSettingsMessageSpeedControls[] = {1035, 1043, 1033};
+constexpr std::int32_t kSettingsMovementSpeedControls[] = {1034, 1044, 1040};
+constexpr std::int32_t kSettingsComboRowHeight = 12;
+constexpr std::int32_t kSettingsComboRows = 5;
+
 constexpr const char* kPressVideoAsset = "assets/video/Press.webm";
 constexpr const char* kLogoVideoAsset = "assets/video/Logo.webm";
 constexpr const char* kThirdWaveAsset = "assets/native/logo12.png";
@@ -225,6 +265,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   close_top_menu();
   close_native_dialog();
   close_class_editor();
+  close_environment_settings();
+  settings_state_ = {};
+  settings_draft_ = settings_state_;
   audio_head_ = 0;
   audio_count_ = 0;
   story_.reset();
@@ -398,6 +441,7 @@ void StartupApplication::dispatch_top_menu_command(std::int32_t command) noexcep
   queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
   queued_command_ = command;
   switch (command) {
+    case 107: open_environment_settings(); break;
     case 0x7e80: set_speed_multiplier(1); break;
     case 0x7e81: set_speed_multiplier(2); break;
     case 0x7e82: set_speed_multiplier(3); break;
@@ -435,6 +479,7 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
     default: return;
   }
   close_top_menu();
+  close_environment_settings();
   native_dialog_resource_ = resource;
   native_dialog_rect_ = {
       std::max<std::int32_t>(0, (client_width() - width) / 2),
@@ -519,6 +564,7 @@ void StartupApplication::close_native_dialog() noexcept {
 void StartupApplication::open_class_editor() noexcept {
   close_top_menu();
   close_native_dialog();
+  close_environment_settings();
   class_editor_visible_ = true;
   class_editor_rect_ = kClassEditorWindow;
   class_editor_selected_class_ = 0;
@@ -633,6 +679,154 @@ void StartupApplication::restore_all_class_editor_ranges() noexcept {
   if (changed) {
     queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
   }
+}
+
+Rect StartupApplication::settings_control_rect(std::int32_t control) const noexcept {
+  for (const auto& spec : kSettingsControls) {
+    if (spec.id != control) continue;
+    return {settings_window_rect_.x + kSettingsClientLeft + spec.rect.x,
+            settings_window_rect_.y + kSettingsClientTop + spec.rect.y,
+            spec.rect.width, spec.rect.height};
+  }
+  return {};
+}
+
+bool StartupApplication::settings_checked(std::int32_t control) const noexcept {
+  switch (control) {
+    case 1036: return settings_draft_.music;
+    case 1037: return settings_draft_.sound;
+    case 1038: return settings_draft_.auto_maximize;
+    case 1005: return settings_draft_.auto_minimap;
+    case 1006: return settings_draft_.keep_dialogue_open;
+    case 1035: return settings_draft_.message_speed == 0;
+    case 1043: return settings_draft_.message_speed == 1;
+    case 1033: return settings_draft_.message_speed == 2;
+    case 1034: return settings_draft_.movement_speed == 0;
+    case 1044: return settings_draft_.movement_speed == 1;
+    case 1040: return settings_draft_.movement_speed == 2;
+    default: return false;
+  }
+}
+
+void StartupApplication::open_environment_settings() noexcept {
+  close_top_menu();
+  close_native_dialog();
+  close_class_editor();
+  settings_draft_ = settings_state_;
+  settings_window_rect_ = {
+      std::max<std::int32_t>(0, (client_width() - kSettingsWindowWidth) / 2),
+      std::max<std::int32_t>(0, (client_height() - kSettingsWindowHeight) / 2),
+      kSettingsWindowWidth,
+      kSettingsWindowHeight,
+  };
+  settings_hovered_control_ = -1;
+  settings_pressed_control_ = -1;
+  settings_combo_open_ = false;
+  settings_combo_hovered_row_ = -1;
+  hovered_menu_ = -1;
+  pressed_menu_ = -1;
+  settings_visible_ = true;
+}
+
+void StartupApplication::close_environment_settings() noexcept {
+  settings_visible_ = false;
+  settings_window_rect_ = {};
+  settings_hovered_control_ = -1;
+  settings_pressed_control_ = -1;
+  settings_combo_open_ = false;
+  settings_combo_hovered_row_ = -1;
+}
+
+std::int32_t StartupApplication::hit_test_settings_combo_row(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (!settings_combo_open_) return -1;
+  const auto combo = settings_control_rect(kSettingsComboControl);
+  const auto popup_top = combo.y + combo.height;
+  if (x < combo.x || x >= combo.x + combo.width || y < popup_top ||
+      y >= popup_top + kSettingsComboRows * kSettingsComboRowHeight) {
+    return -1;
+  }
+  return (y - popup_top) / kSettingsComboRowHeight;
+}
+
+std::int32_t StartupApplication::hit_test_settings_control(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (!focused_ || !settings_visible_) return -1;
+  if (x >= settings_window_rect_.x + settings_window_rect_.width - 31 &&
+      x < settings_window_rect_.x + settings_window_rect_.width &&
+      y >= settings_window_rect_.y && y < settings_window_rect_.y + 31) {
+    return kSettingsCloseControl;
+  }
+  if (settings_combo_open_ &&
+      hit_test_settings_combo_row(x, y) >= 0) {
+    return kSettingsComboControl;
+  }
+  for (const auto& spec : kSettingsControls) {
+    const auto rect = settings_control_rect(spec.id);
+    if (contains(rect, x, y)) return spec.id;
+  }
+  return -1;
+}
+
+bool StartupApplication::click_settings_control(std::int32_t control) noexcept {
+  if (!settings_visible_) return false;
+  switch (control) {
+    case kSettingsCloseControl:
+    case kSettingsCancelControl:
+      close_environment_settings();
+      return true;
+    case kSettingsConfirmControl:
+      apply_environment_settings();
+      close_environment_settings();
+      return true;
+    case 1036: settings_draft_.music = !settings_draft_.music; return true;
+    case 1037: settings_draft_.sound = !settings_draft_.sound; return true;
+    case 1038:
+      settings_draft_.auto_maximize = !settings_draft_.auto_maximize;
+      return true;
+    case 1005:
+      settings_draft_.auto_minimap = !settings_draft_.auto_minimap;
+      return true;
+    case 1006:
+      settings_draft_.keep_dialogue_open = !settings_draft_.keep_dialogue_open;
+      return true;
+    case 1035: case 1043: case 1033: {
+      for (std::int32_t index = 0; index < 3; ++index) {
+        if (kSettingsMessageSpeedControls[index] == control) {
+          settings_draft_.message_speed = index;
+          return true;
+        }
+      }
+      return false;
+    }
+    case 1034: case 1044: case 1040:
+      for (std::int32_t index = 0; index < 3; ++index) {
+        if (kSettingsMovementSpeedControls[index] == control) {
+          settings_draft_.movement_speed = index;
+          return true;
+        }
+      }
+      return false;
+    case kSettingsComboControl:
+      if (settings_combo_open_) {
+        const auto row = settings_combo_hovered_row_;
+        settings_combo_open_ = false;
+        settings_combo_hovered_row_ = -1;
+        if (row >= 0 && row < kSettingsComboRows) {
+          settings_draft_.dialogue_pattern = row;
+        }
+      } else {
+        settings_combo_open_ = true;
+        settings_combo_hovered_row_ = settings_draft_.dialogue_pattern;
+      }
+      return true;
+    default:
+      return false;
+  }
+}
+
+void StartupApplication::apply_environment_settings() noexcept {
+  settings_state_ = settings_draft_;
 }
 
 void StartupApplication::rebuild_native_dialog_rows() noexcept {
@@ -904,6 +1098,19 @@ bool StartupApplication::click_native_dialog_control(std::int32_t control) noexc
 }
 
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  if (settings_visible_) {
+    hovered_menu_ = -1;
+    pressed_menu_ = -1;
+    settings_hovered_control_ = hit_test_settings_control(client_x, client_y);
+    settings_combo_hovered_row_ =
+        hit_test_settings_combo_row(client_x, client_y);
+    if (settings_pressed_control_ != -1 &&
+        settings_pressed_control_ != settings_hovered_control_) {
+      settings_pressed_control_ = -1;
+    }
+    if (stage_ == Stage::opening_scene) story_.set_pointer(-1, -1);
+    return;
+  }
   hovered_menu_ = hit_test_menu(client_x, client_y);
   if (pressed_menu_ >= 0 && pressed_menu_ != hovered_menu_) {
     pressed_menu_ = -1;
@@ -963,6 +1170,18 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
 }
 
 void StartupApplication::pointer_down() noexcept {
+  if (settings_visible_) {
+    pointer_consumed_ = true;
+    if (settings_combo_open_ &&
+        settings_hovered_control_ != kSettingsComboControl) {
+      settings_combo_open_ = false;
+      settings_combo_hovered_row_ = -1;
+      settings_pressed_control_ = -1;
+      return;
+    }
+    settings_pressed_control_ = settings_hovered_control_;
+    return;
+  }
   if (class_editor_visible_) {
     pointer_consumed_ = true;
     class_editor_pressed_control_ = class_editor_hovered_control_;
@@ -1003,6 +1222,19 @@ void StartupApplication::pointer_down() noexcept {
 }
 
 void StartupApplication::pointer_up() noexcept {
+  if (settings_visible_) {
+    pointer_consumed_ = true;
+    const auto pressed = settings_pressed_control_;
+    settings_pressed_control_ = -1;
+    if (pressed != -1 && pressed == settings_hovered_control_) {
+      click_settings_control(pressed);
+    } else if (settings_combo_open_ && pressed == -1 &&
+               settings_hovered_control_ == -1) {
+      settings_combo_open_ = false;
+      settings_combo_hovered_row_ = -1;
+    }
+    return;
+  }
   if (class_editor_visible_) {
     pointer_consumed_ = true;
     const auto pressed = class_editor_pressed_control_;
@@ -1074,6 +1306,8 @@ void StartupApplication::pointer_up() noexcept {
     hovered_menu_ = -1;
     stage_ = Stage::opening_scene;
     story_.start();
+  } else if (queued_command_ == 1058) {
+    open_environment_settings();
   }
 }
 
@@ -1082,6 +1316,7 @@ void StartupApplication::cancel_pointer() noexcept {
   top_menu_pressed_item_ = -1;
   native_dialog_pressed_control_ = -1;
   class_editor_pressed_control_ = -1;
+  settings_pressed_control_ = -1;
 }
 
 std::int32_t StartupApplication::take_command() noexcept {

@@ -3,6 +3,7 @@ import {
   drawClassEditor,
   drawNativeDialog,
   drawNativeScene,
+  drawNativeSettings,
   drawNativeTopMenu,
   loadNativeScene,
 } from "./native-scene.js";
@@ -439,6 +440,13 @@ async function start() {
       engine._cc_engine_client_origin_y(),
     );
     drawNativeDialog(
+      context,
+      engine,
+      nativeScene,
+      engine._cc_engine_client_origin_x(),
+      engine._cc_engine_client_origin_y(),
+    );
+    drawNativeSettings(
       context,
       engine,
       nativeScene,
