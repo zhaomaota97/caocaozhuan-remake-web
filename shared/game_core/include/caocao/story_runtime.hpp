@@ -327,6 +327,9 @@ class StoryRuntime {
   bool execute_effect_50_for_testing(
       std::uint32_t unit, std::uint32_t x, std::uint32_t y,
       std::uint32_t direction) noexcept;
+  bool execute_mcall_107_for_testing(
+      std::uint32_t x, std::uint32_t y, std::uint32_t dispatch,
+      std::uint32_t focus) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -746,6 +749,19 @@ class StoryRuntime {
   std::int32_t battle_stat_settlement_equipment1_experience_before() const noexcept {
     return battle_stat_settlement_equipment1_experience_before_;
   }
+  std::int32_t mcall_request_serial() const noexcept {
+    return mcall_request_serial_;
+  }
+  std::int32_t mcall_request_kind() const noexcept {
+    return mcall_request_kind_;
+  }
+  std::int32_t mcall_request_index() const noexcept {
+    return mcall_request_index_;
+  }
+  std::int32_t mcall_request_x() const noexcept { return mcall_request_x_; }
+  std::int32_t mcall_request_y() const noexcept { return mcall_request_y_; }
+  bool mcall_request_focus() const noexcept { return mcall_request_focus_; }
+  bool acknowledge_mcall_request(std::int32_t serial) noexcept;
   std::int32_t battle_removal_mode() const noexcept {
     return battle_removal_mode_;
   }
@@ -1162,7 +1178,7 @@ class StoryRuntime {
   bool presentation_overlay_active() const noexcept {
     return chapter_banner_active() || battle_opening_active() ||
            script_actor_flash_active_ || script_battle_rectangle_flash_active_ ||
-           battle_notice_active_ || duel_.waiting;
+           battle_notice_active_ || duel_.waiting || mcall_request_kind_ != 0;
   }
   bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
   bool enter_conditional(const Node& node, ExecutionFrame* frame) noexcept;
@@ -1701,6 +1717,13 @@ class StoryRuntime {
   std::int32_t battle_stat_settlement_unit_experience_before_{0};
   std::int32_t battle_stat_settlement_equipment0_experience_before_{0};
   std::int32_t battle_stat_settlement_equipment1_experience_before_{0};
+  std::int32_t mcall_request_serial_{0};
+  std::int32_t mcall_request_kind_{0};
+  std::int32_t mcall_request_index_{-1};
+  std::int32_t mcall_request_x_{0};
+  std::int32_t mcall_request_y_{0};
+  bool mcall_request_focus_{false};
+  std::int32_t mcall_prepared_index_{-1};
   std::int32_t battle_removal_slot_{-1};
   std::int32_t battle_removal_mode_{0};
   std::vector<StoryBattleRemovalFrame> battle_removal_frames_;

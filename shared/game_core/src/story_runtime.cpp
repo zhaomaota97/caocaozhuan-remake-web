@@ -5322,6 +5322,11 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   story_text_wait_active_ = false;
   story_text_wait_deadline_ms_ = 0;
   battle_condition_ = {};
+  mcall_request_kind_ = 0;
+  mcall_request_index_ = -1;
+  mcall_request_x_ = 0;
+  mcall_request_y_ = 0;
+  mcall_request_focus_ = false;
   // The scenario loader writes DAT_004B3D08+3 before 0x418C00 starts a
   // continuation. Preserve it across that native start reset; a clean load
   // still clears it until set_combat_scenario runs.
@@ -5708,6 +5713,7 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
   update_battle_weather(now_ms);
   if (ui_media_active()) return;
+  if (mcall_request_kind_ != 0) return;
   if (battle_condition_.active) {
     if (static_cast<std::int32_t>(now_ms - battle_condition_.next_tick_ms) >= 0) {
       advance_battle_condition_tick();
@@ -6551,6 +6557,19 @@ bool StoryRuntime::execute_effect_50_for_testing(
   instruction.arguments = {
       {0x02, unit}, {0x04, 0}, {0x04, x}, {0x04, y},
       {0x2b, direction},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_mcall_107_for_testing(
+    std::uint32_t x, std::uint32_t y, std::uint32_t dispatch,
+    std::uint32_t focus) noexcept {
+  Instruction instruction;
+  instruction.opcode = 107;
+  instruction.arguments = {
+      {0x04, x}, {0x04, y}, {0x4b, dispatch}, {0x26, focus},
   };
   unsupported_opcode_ = -1;
   execute_instruction(instruction);
@@ -9310,6 +9329,55 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
         script_battle_rectangle_flash_active_ = false;
       }
       return;
+    case 107: {
+      // 0x41405B reads x, y, the dispatch code and the camera-focus flag.
+      // Codes at or above 100 prepare McallNN; 0x6D replays the prepared
+      // clip. The host owns pixel/audio timing and acknowledges the blocking
+      // command through acknowledge_mcall_request().
+      const auto x = argument_word(instruction, 4, 0);
+      const auto y = argument_word(instruction, 4, 1);
+      const auto dispatch_value = argument_word(instruction, 75);
+      const auto focus_value = argument_word(instruction, 38);
+      if (x == std::numeric_limits<std::uint32_t>::max() ||
+          y == std::numeric_limits<std::uint32_t>::max() ||
+          dispatch_value == std::numeric_limits<std::uint32_t>::max() ||
+          focus_value == std::numeric_limits<std::uint32_t>::max()) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto dispatch = static_cast<std::uint16_t>(dispatch_value & 0xffffu);
+      if (dispatch == 0xffffu) return;
+      if (dispatch == 0x006du) {
+        if (mcall_prepared_index_ < 0 || mcall_prepared_index_ > 8) return;
+        mcall_request_index_ = mcall_prepared_index_;
+        mcall_request_kind_ = 2;
+      } else if (dispatch >= 100) {
+        const auto index = static_cast<std::int32_t>(dispatch % 100u);
+        if (index > 8) return;
+        mcall_prepared_index_ = index;
+        mcall_request_index_ = index;
+        mcall_request_kind_ = 1;
+      } else {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      mcall_request_x_ = static_cast<std::int32_t>(x & 0xffu);
+      mcall_request_y_ = static_cast<std::int32_t>(y & 0xffu);
+      mcall_request_focus_ = (focus_value & 0xffffu) != 0;
+      ++mcall_request_serial_;
+      if (mcall_request_serial_ <= 0) mcall_request_serial_ = 1;
+      if (mcall_request_kind_ == 2 && mcall_request_focus_ &&
+          scene_mode_ == 3) {
+        const auto steps = battle_camera_path(
+            mcall_request_x_, mcall_request_y_, true);
+        if (!steps.empty()) {
+          battle_camera_x_ = steps.back().x;
+          battle_camera_y_ = steps.back().y;
+        }
+      }
+      reset_battle_interaction();
+      return;
+    }
     case 83:
       apply_retirement_83(instruction);
       return;
@@ -9326,6 +9394,21 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       unsupported_opcode_ = instruction.opcode;
       return;
   }
+}
+
+bool StoryRuntime::acknowledge_mcall_request(std::int32_t serial) noexcept {
+  if (serial != mcall_request_serial_ || mcall_request_kind_ == 0) return false;
+  mcall_request_kind_ = 0;
+  mcall_request_index_ = -1;
+  mcall_request_x_ = 0;
+  mcall_request_y_ = 0;
+  mcall_request_focus_ = false;
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && !battle_condition_.active &&
+      unsupported_opcode_ < 0) {
+    run_until_block();
+  }
+  return true;
 }
 
 std::uint32_t StoryRuntime::average_available_party_level() const noexcept {

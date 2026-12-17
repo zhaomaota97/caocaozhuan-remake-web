@@ -21,6 +21,7 @@
     "test:duel": "node ./web-native/tests/story_duel.mjs",
     "test:duel-browser": "node ./web-native/tests/story_duel_browser.mjs",
     "test:actor-flash": "node ./web-native/tests/story_actor_flash.mjs",
+    "test:mcall": "node ./web-native/tests/mcall_presentation_browser.mjs",
     "test:rectangle-flash": "node ./web-native/tests/story_rectangle_flash.mjs",
     "test:scenarios": "node ./web-native/tests/scenario_smoke.mjs",
     "test:appmenu": "node ./web-native/tests/appmenu_browser.mjs",

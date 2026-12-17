@@ -2153,6 +2153,35 @@ void cc_engine_story_pointer_secondary() noexcept {
   g_application.story().pointer_secondary();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_mcall_request_serial() noexcept {
+  return g_application.story().mcall_request_serial();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_mcall_request_kind() noexcept {
+  return g_application.story().mcall_request_kind();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_mcall_request_index() noexcept {
+  return g_application.story().mcall_request_index();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_mcall_request_x() noexcept {
+  return g_application.story().mcall_request_x();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_mcall_request_y() noexcept {
+  return g_application.story().mcall_request_y();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_mcall_request_focus() noexcept {
+  return g_application.story().mcall_request_focus() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_acknowledge_mcall_request(
+    std::int32_t serial) noexcept {
+  return g_application.story().acknowledge_mcall_request(serial) ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_battle_test_set_actor_hp(
     std::int32_t slot, std::uint32_t hp) noexcept {
   return g_application.story().set_battle_actor_hp_for_testing(slot, hp) ? 1 : 0;
@@ -2344,6 +2373,15 @@ std::int32_t cc_engine_story_battle_test_execute_effect_50(
     std::uint32_t direction) noexcept {
   return g_application.story().execute_effect_50_for_testing(
              unit, x, y, direction)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_mcall_107(
+    std::int32_t x, std::int32_t y, std::int32_t dispatch,
+    std::int32_t focus) noexcept {
+  return g_application.story().execute_mcall_107_for_testing(
+             x, y, dispatch, focus)
              ? 1
              : 0;
 }

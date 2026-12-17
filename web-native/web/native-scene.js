@@ -2,6 +2,7 @@ import { openE5Container, readE5Resource } from './e5-container.js';
 import { decodeNativeIndexedPng } from './indexed-png.js';
 import {
   blendNativeIndexedPixels,
+  blendNativeMaskedIndexedPixels,
   nativePaletteRgb,
 } from './native-indexed-blend.js';
 import { nativePlaybackNowMs } from './playback-clock.js';
@@ -2387,6 +2388,11 @@ export async function loadNativeScene(engine) {
   const battleMeffResources = new Map();
   let battleMeffLayouts = [];
   let battleMeffOverlay = null;
+  const battleMcallResources = new Map();
+  let battleMcallLayouts = [];
+  let battleMcallLayoutsPromise = null;
+  let battleMcallOverlay = null;
+  let battleMcallCanvas = null;
   let battleCanvasIndexMap = null;
   let battleCanvasIndexRevision = -1;
   const portraitCache = new Map();
@@ -3099,6 +3105,179 @@ export async function loadNativeScene(engine) {
       battleMeffOverlay = null;
     }
   };
+  const ensureBattleMcallLayouts = () => {
+    if (battleMcallLayouts.length !== 0) {
+      return Promise.resolve(battleMcallLayouts);
+    }
+    if (battleMcallLayoutsPromise === null) {
+      battleMcallLayoutsPromise = loadJsonAsset('mcall-layouts.json')
+        .then((layouts) => {
+          battleMcallLayouts = layouts;
+          return layouts;
+        })
+        .catch((error) => {
+          battleMcallLayoutsPromise = null;
+          throw error;
+        });
+    }
+    return battleMcallLayoutsPromise;
+  };
+  const prepareBattleMcall = async (index) => {
+    if (!Number.isInteger(index) || index < 0 || index > 8) return false;
+    const layouts = await ensureBattleMcallLayouts();
+    const fileName = `Mcall${String(index).padStart(2, '0')}.e5`;
+    if (!layouts.some((layout) => layout.file === fileName)) return false;
+    if (!battleMcallResources.has(index)) {
+      const bytes = await loadBytes(`mcall/${fileName}`);
+      battleMcallResources.set(index, bytes);
+    }
+    return true;
+  };
+  const drawBattleMcallOverlay = (context, clientX, clientY) => {
+    if (!battleMcallOverlay) return false;
+    const { raw, layout, event, centerX, centerY, frameIndex } = battleMcallOverlay;
+    battleMcallCanvas = context.canvas;
+    const imageOffset = layout.image_offsets[event.image];
+    const pixelCount = layout.width * layout.height;
+    if (imageOffset === undefined || imageOffset + pixelCount > raw.length) {
+      return false;
+    }
+    const left = clientX + Math.trunc(centerX - layout.width / 2 + event.x);
+    const top = clientY + Math.trunc(centerY - layout.height / 2 + event.y);
+    const clipLeft = Math.max(clientX, left);
+    const clipTop = Math.max(clientY + BATTLE_VIEW_TOP, top);
+    const clipRight = Math.min(
+      clientX + BATTLE_VIEW_WIDTH,
+      left + layout.width,
+    );
+    const clipBottom = Math.min(
+      clientY + BATTLE_VIEW_TOP + BATTLE_VIEW_HEIGHT,
+      top + layout.height,
+    );
+    const clipWidth = clipRight - clipLeft;
+    const clipHeight = clipBottom - clipTop;
+    if (clipWidth <= 0 || clipHeight <= 0) return false;
+
+    const alternateOffset = layout.palette_offsets[event.palette];
+    const alternate = event.palette === 255 || alternateOffset === undefined ||
+      alternateOffset + 0x300 > raw.length
+      ? undefined
+      : raw.subarray(alternateOffset, alternateOffset + 0x300);
+    const primary = raw.subarray(imageOffset, imageOffset + pixelCount);
+    const destinationRegion = canvasPaletteIndices(
+      context, clipLeft, clipTop, clipWidth, clipHeight,
+    );
+    const destination = new Uint8Array(pixelCount);
+    for (let row = 0; row < clipHeight; row += 1) {
+      const destinationOffset =
+        (clipTop - top + row) * layout.width + clipLeft - left;
+      destination.set(
+        destinationRegion.subarray(row * clipWidth, (row + 1) * clipWidth),
+        destinationOffset,
+      );
+    }
+
+    let output = primary;
+    if (event.mask_mode === 0) {
+      if (event.mask_or_blend !== 0 || alternate !== undefined) {
+        output = blendNativeIndexedPixels({
+          width: layout.width,
+          height: layout.height,
+          source: primary,
+          destination,
+          palette: alternate ?? activePalette,
+          destinationPalette: activePalette,
+          lookup: activePaletteLookup,
+          opacity: 4,
+          sampleOpacity: event.mask_or_blend,
+        });
+      }
+    } else {
+      const maskOffset = layout.mask_offsets[event.mask_or_blend];
+      if (maskOffset === undefined || maskOffset + pixelCount > raw.length) {
+        return false;
+      }
+      output = blendNativeMaskedIndexedPixels({
+        width: layout.width,
+        height: layout.height,
+        source: primary,
+        mask: raw.subarray(maskOffset, maskOffset + pixelCount),
+        destination,
+        palette: alternate ?? activePalette,
+        destinationPalette: activePalette,
+        lookup: activePaletteLookup,
+        opacity: event.strength,
+      });
+    }
+
+    const visible = new Uint8Array(clipWidth * clipHeight);
+    let visiblePixels = 0;
+    for (let row = 0; row < clipHeight; row += 1) {
+      const offset = (clipTop - top + row) * layout.width + clipLeft - left;
+      visible.set(output.subarray(offset, offset + clipWidth), row * clipWidth);
+    }
+    for (let pixel = 0; pixel < visible.length; pixel += 1) {
+      if (visible[pixel] !== 0) visiblePixels += 1;
+    }
+    context.drawImage(
+      indexedCanvas(visible, clipWidth, clipHeight, activePalette, -1),
+      clipLeft,
+      clipTop,
+    );
+    context.canvas.dataset.battleMcallIndex = layout.file.slice(5, 7).replace(/^0/, '');
+    context.canvas.dataset.battleMcallFrame = String(event.image);
+    context.canvas.dataset.battleMcallFrames = String(frameIndex + 1);
+    context.canvas.dataset.battleMcallActive = '1';
+    context.canvas.dataset.battleMcallPixels = String(visiblePixels);
+    return true;
+  };
+  const waitForPlaybackDeadline = (deadlineMs) => new Promise((resolve) => {
+    const tick = () => {
+      if (nativePlaybackNowMs() >= deadlineMs) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const playBattleMcallRequest = async (request, onSound) => {
+    const index = request.index;
+    if (!Number.isInteger(index) || index < 0 || index > 8) return false;
+    if (request.kind === 1) return prepareBattleMcall(index);
+    if (request.kind !== 2) return false;
+    await ensureBattleMcallLayouts();
+    const raw = battleMcallResources.get(index);
+    const fileName = `Mcall${String(index).padStart(2, '0')}.e5`;
+    const layout = battleMcallLayouts.find((row) => row.file === fileName);
+    if (!raw || !layout) return false;
+    const centerX = request.x * BATTLE_TILE -
+      engine._cc_engine_story_battle_camera_x() + BATTLE_TILE / 2;
+    const centerY = BATTLE_VIEW_TOP + request.y * BATTLE_TILE -
+      engine._cc_engine_story_battle_camera_y() + BATTLE_TILE / 2;
+    let previousTick = Math.trunc(nativePlaybackNowMs() / 50);
+    try {
+      for (let frameIndex = 0; frameIndex < layout.timeline.length; frameIndex += 1) {
+        const event = layout.timeline[frameIndex];
+        battleMcallOverlay = {
+          raw, layout, event, centerX, centerY, frameIndex,
+        };
+        if (
+          ((frameIndex === 0 && event.control !== 2) || event.control === 3) &&
+          onSound
+        ) {
+          onSound(layout.extra & 0xff);
+        }
+        const ticks = Math.max(1, Math.trunc(layout.interval / 50));
+        previousTick += ticks;
+        await waitForPlaybackDeadline(previousTick * 50);
+      }
+      // 0x421879 waits four additional native ticks after 0x403014 returns.
+      previousTick += 4;
+      await waitForPlaybackDeadline(previousTick * 50);
+      return true;
+    } finally {
+      battleMcallOverlay = null;
+      if (battleMcallCanvas) battleMcallCanvas.dataset.battleMcallActive = '0';
+    }
+  };
   const strategyRangeFrame = (kind, index) => {
     const source = kind === 'hit'
       ? actionMenu?.strategy?.hitareas
@@ -3552,6 +3731,8 @@ export async function loadNativeScene(engine) {
     ensureBattleCommonResources,
     drawBattleWeather,
     drawBattleMeffOverlay,
+    drawBattleMcallOverlay,
+    playBattleMcallRequest,
     playBattleMeffClipAtViewportCenter,
     get actionMenu() {
       return actionMenu;
@@ -6686,6 +6867,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.restore();
   if (battleMode) {
     scene.drawBattleWeather(context, engine, clientX, clientY);
+    scene.drawBattleMcallOverlay(context, clientX, clientY);
     scene.drawBattleMeffOverlay(context, clientX, clientY);
   }
   const battleVictoryReward = drawBattleVictoryReward(
