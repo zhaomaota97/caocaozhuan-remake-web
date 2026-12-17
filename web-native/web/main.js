@@ -1419,7 +1419,7 @@ async function start() {
     engine._cc_engine_pointer_double_click();
     render();
   });
-  canvas.addEventListener("pointercancel", () => {
+  const cancelActivePointerState = () => {
     playbackControlPressed = false;
     playbackControlHovered = false;
     partySetupPointerDown = null;
@@ -1428,6 +1428,15 @@ async function start() {
       engine._cc_engine_story_party_cancel_sort_capture();
     }
     engine._cc_engine_cancel_pointer();
+  };
+  canvas.addEventListener("pointercancel", cancelActivePointerState);
+  canvas.addEventListener("lostpointercapture", () => {
+    // A native captured detail window cannot keep an interaction alive after
+    // Windows releases mouse capture. Browser capture can be lost independently
+    // of pointerup, so mirror that cancellation only while the detail is moving.
+    if (engine._cc_engine_native_item_detail_dragging() !== 0) {
+      cancelActivePointerState();
+    }
   });
   canvas.addEventListener("pointerleave", () => {
     windowChromeHovered = false;
@@ -1538,6 +1547,10 @@ async function start() {
   }, { passive: false });
   window.addEventListener("blur", () => {
     stopEdgeScroll();
+    // WM_KILLFOCUS cannot retain the detail window's mouse capture. Leaving the
+    // JS drag flag set would move the window on the next pointer delivery after
+    // the browser regains focus.
+    cancelActivePointerState();
     engine._cc_engine_set_focus(0);
   });
   window.addEventListener("focus", () => engine._cc_engine_set_focus(1));

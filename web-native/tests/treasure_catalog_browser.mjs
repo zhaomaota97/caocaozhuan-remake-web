@@ -119,12 +119,24 @@ try {
     };
     engine._cc_engine_pointer_up();
     render();
+    const draggingUp = engine._cc_engine_native_item_detail_dragging();
+    const cursorUp = canvas.style.cursor;
+    engine._cc_engine_set_pointer(originX + 30, originY + 30);
+    engine._cc_engine_pointer_down();
+    window.dispatchEvent(new Event('blur'));
+    render();
+    const blurReleased = {
+      dragging: engine._cc_engine_native_item_detail_dragging(),
+      cursor: canvas.style.cursor,
+    };
+    window.dispatchEvent(new Event('focus'));
     return {
       draggingDown,
       cursorDown,
       moved,
-      draggingUp: engine._cc_engine_native_item_detail_dragging(),
-      cursorUp: canvas.style.cursor,
+      draggingUp,
+      cursorUp,
+      blurReleased,
     };
   });
   assert.deepEqual(detailDragged, {
@@ -133,6 +145,7 @@ try {
     moved: { originX: 252, originY: 97, dragging: 1, cursor: 'move' },
     draggingUp: 0,
     cursorUp: 'default',
+    blurReleased: { dragging: 0, cursor: 'default' },
   });
 
   const detailClosed = await page.evaluate(() => {
