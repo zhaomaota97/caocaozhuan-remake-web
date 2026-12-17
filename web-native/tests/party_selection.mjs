@@ -123,6 +123,17 @@ assert.equal(
 assert.equal(engine._cc_engine_story_party_toggle(displayOrder.indexOf(2)), 0);
 assert.equal(engine._cc_engine_story_party_selected_count(), 3);
 assert.equal(engine._cc_engine_story_party_confirm_enabled(), 1);
+assert.equal(engine._cc_engine_story_party_sort_selector(), 1);
+const selectedBeforeSort = [0, 1, 2].map((slot) =>
+  engine._cc_engine_story_party_selected_identity(slot));
+assert.equal(engine._cc_engine_story_party_set_sort_selector(2), 1);
+assert.equal(engine._cc_engine_story_party_sort_selector(), 2);
+assert.deepEqual(
+  [0, 1, 2].map((slot) => engine._cc_engine_story_party_selected_identity(slot)),
+  selectedBeforeSort,
+);
+assert.equal(engine._cc_engine_story_party_set_sort_selector(1), 1);
+assert.equal(engine._cc_engine_story_party_sort_selector(), 1);
 assert.equal(engine._cc_engine_story_party_confirm(), 1);
 assert.equal(engine._cc_engine_story_party_selection_pending(), 0);
 assert.deepEqual(

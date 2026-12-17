@@ -651,6 +651,17 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_pressed() noexcept {
   return g_application.story().party_selection_pressed();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_sort_selector() noexcept {
+  return g_application.story().party_selection_sort_selector();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_set_sort_selector(
+    std::int32_t selector) noexcept {
+  return g_application.story().set_party_selection_sort_selector(selector)
+      ? 1
+      : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_confirm_enabled() noexcept {
   return g_application.story().party_selection_confirmation_enabled() ? 1 : 0;
 }

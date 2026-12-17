@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 9;
+constexpr std::uint16_t kStateVersion = 10;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -423,6 +423,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(party_selection_required_);
   writer.i32(party_selection_limit_);
   writer.i32(party_selected_count_);
+  writer.i32(party_selection_sort_selector_);
 
   writer.u32(static_cast<std::uint32_t>(effects_.size()));
   for (const auto& effect : effects_) {
@@ -560,7 +561,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       !reader.u16(&version) ||
       (version != 1 && version != 2 && version != 3 && version != 4 &&
        version != 5 && version != 6 && version != 7 && version != 8 &&
-       version != kStateVersion)) {
+       version != 9 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -993,6 +994,10 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
         !reader.i32(&staged.party_selected_count_)) {
       return false;
     }
+    if (version >= 10 &&
+        !reader.i32(&staged.party_selection_sort_selector_)) {
+      return false;
+    }
     const auto candidate_count = static_cast<std::int32_t>(
         staged.party_candidates_.size());
     if (staged.party_selection_hovered_ < -1 ||
@@ -1003,6 +1008,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
         staged.party_selection_required_ > candidate_count ||
         staged.party_selection_limit_ < 0 ||
         staged.party_selection_limit_ > candidate_count ||
+        (staged.party_selection_sort_selector_ != 1 &&
+         staged.party_selection_sort_selector_ != 2) ||
         staged.party_selected_count_ < 0 ||
         staged.party_selected_count_ >
             static_cast<std::int32_t>(staged.party_selected_candidate_indexes_.size()) ||

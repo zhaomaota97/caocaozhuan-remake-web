@@ -5,6 +5,18 @@ import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
+
+function expectedPortraitIndex(record) {
+  const unitId = (record[0] | (record[1] << 8)) & 0x0fff;
+  const stored = ((record[4] | (record[5] << 8) |
+    (record[6] << 16) | (record[7] << 24)) + 7) >>> 0;
+  return unitId === 0 ? 0
+    : unitId === 1 ? 0xdf
+    : unitId === 0x23 ? 0xd6
+    : unitId === 8 ? 0xe2
+    : unitId === 4 ? 0xe3
+    : stored;
+}
 const browser = await chromium.launch({
   headless: true,
   args: ['--autoplay-policy=no-user-gesture-required'],
@@ -107,15 +119,51 @@ try {
   assert.equal(geometry.clientHeight, 494, 'resource 236 must grow the client height');
   assert.equal(geometry.windowHeight, 543);
   assert.ok(geometry.candidateCount >= 5);
+  await page.waitForFunction(() =>
+    document.querySelector('#game-window')?.dataset.partySetupCount);
+  const initialDisplay = await page.evaluate(() => {
+    const element = document.querySelector('#game-window');
+    const { engine } = window.caocaoWebTarget;
+    const limit = engine._cc_engine_story_party_selection_limit();
+    const selected = Array.from({ length: limit }, (_, slot) =>
+      engine._cc_engine_story_party_selected_identity(slot));
+    return {
+      count: element.dataset.partySetupCount,
+      visibleSelected: selected.filter((identity) => identity >= 0 && identity < 512).length,
+    };
+  });
+  assert.equal(initialDisplay.count, '出战武将  -  1/ 3');
+  assert.equal(initialDisplay.visibleSelected, 1);
   await page.locator('#game-window').screenshot({
     path: path.join(root, 'dist', 'party-selection-browser.png'),
   });
+
+  // Resource-236 owner-draw rows invoke the shared native class/level sorters.
+  await clickCanvasPoint(350, 310);
+  await page.waitForFunction(() =>
+    window.caocaoWebTarget.engine._cc_engine_story_party_sort_selector() === 2);
+  await clickCanvasPoint(350, 290);
+  await page.waitForFunction(() =>
+    window.caocaoWebTarget.engine._cc_engine_story_party_sort_selector() === 1);
 
   // Candidate 0 at resource-236 client (33,46). Hover and click must use the
   // same 56x64/72 grid consumed by 0x45C57A.
   await moveCanvasPoint(61, 78);
   await page.waitForFunction(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_hovered() === 0);
+  const portraitState = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const identity = engine._cc_engine_story_party_candidate_identity(0);
+    return {
+      portrait: document.querySelector('#game-window')?.dataset.partySetupPortrait,
+      record: Array.from({ length: 0x48 }, (_, offset) =>
+        engine._cc_engine_story_character_byte(identity, offset)),
+    };
+  });
+  assert.equal(
+    portraitState.portrait,
+    String(expectedPortraitIndex(portraitState.record)),
+  );
   assert.equal(await page.evaluate(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_selected_count()), 1);
   await clickCanvasPoint(61, 78);

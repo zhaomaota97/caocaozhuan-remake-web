@@ -4514,6 +4514,7 @@ void StoryRuntime::clear_party_selection_ui() noexcept {
   party_selected_candidate_indexes_.fill(0xffff);
   party_selection_hovered_ = -1;
   party_selection_pressed_ = -1;
+  party_selection_sort_selector_ = 1;
   party_selection_required_ = 0;
   party_selection_limit_ = 0;
   party_selected_count_ = 0;
@@ -4789,6 +4790,80 @@ bool StoryRuntime::set_party_selection_pressed(std::int32_t candidate) noexcept 
     return false;
   }
   party_selection_pressed_ = candidate;
+  return true;
+}
+
+bool StoryRuntime::set_party_selection_sort_selector(
+    std::int32_t selector) noexcept {
+  if (!party_selection_pending_ || (selector != 1 && selector != 2)) {
+    return false;
+  }
+  const auto hovered_identity = party_selection_hovered_ >= 0
+      ? party_candidates_[static_cast<std::size_t>(party_selection_hovered_)]
+            .identity
+      : 0xffffu;
+  const auto pressed_identity = party_selection_pressed_ >= 0
+      ? party_candidates_[static_cast<std::size_t>(party_selection_pressed_)]
+            .identity
+      : 0xffffu;
+  std::array<std::uint32_t, kPartySelectedCandidateCount> selected{};
+  selected.fill(0xffff);
+  for (std::size_t slot = 0;
+       slot < party_selected_candidate_indexes_.size(); ++slot) {
+    const auto candidate = party_selected_candidate_indexes_[slot];
+    if (candidate == 0xffff || candidate >= party_candidates_.size()) break;
+    selected[slot] = party_candidates_[candidate].identity;
+  }
+
+  if (selector == 2) {
+    std::stable_sort(party_candidates_.begin(), party_candidates_.end(),
+                     [this](const PartyCandidate& first,
+                            const PartyCandidate& second) {
+                       return characters_[first.record_index][0x2c] <
+                              characters_[second.record_index][0x2c];
+                     });
+  } else {
+    std::stable_sort(party_candidates_.begin(), party_candidates_.end(),
+                     [this](const PartyCandidate& first,
+                            const PartyCandidate& second) {
+                       return party_class_order(characters_[first.record_index]) <
+                              party_class_order(characters_[second.record_index]);
+                     });
+  }
+
+  const auto find_identity = [this](std::uint32_t identity) {
+    const auto found = std::find_if(
+        party_candidates_.begin(), party_candidates_.end(),
+        [identity](const PartyCandidate& candidate) {
+          return candidate.identity == identity;
+        });
+    return found == party_candidates_.end()
+        ? -1
+        : static_cast<std::int32_t>(
+              std::distance(party_candidates_.begin(), found));
+  };
+  std::fill(party_candidate_states_.begin(), party_candidate_states_.end(), 0);
+  party_selected_candidate_indexes_.fill(0xffff);
+  party_selected_count_ = 0;
+  for (std::size_t slot = 0; slot < selected.size(); ++slot) {
+    if (selected[slot] == 0xffff) continue;
+    const auto candidate = find_identity(selected[slot]);
+    if (candidate < 0) continue;
+    party_selected_candidate_indexes_[slot] =
+        static_cast<std::uint16_t>(candidate);
+    party_candidate_states_[static_cast<std::size_t>(candidate)] = 1;
+    ++party_selected_count_;
+  }
+  for (std::size_t index = 0;
+       index < party_visible_candidate_indexes_.size(); ++index) {
+    party_visible_candidate_indexes_[index] =
+        index < party_candidates_.size()
+            ? static_cast<std::uint16_t>(index)
+            : 0xffff;
+  }
+  party_selection_hovered_ = find_identity(hovered_identity);
+  party_selection_pressed_ = find_identity(pressed_identity);
+  party_selection_sort_selector_ = selector;
   return true;
 }
 

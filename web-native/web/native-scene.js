@@ -81,6 +81,7 @@ function nativePartySetupGeometry(clientWidth, clientHeight, template) {
   return {
     template: resolved,
     controls,
+    controlList: resolved.controls ?? [],
     windowWidth,
     windowHeight,
     clientWidth: resolved.client?.[0] ?? 599,
@@ -281,6 +282,23 @@ function partySetupMetrics(record, items, classMovement) {
     luck: clamp(record[0x19] + partySetupEquipmentTotal(record, items, 4), 300),
     move: clamp(classMove + partySetupEquipmentTotal(record, items, 7), 255),
   };
+}
+
+/** Native 0x4075A7 portrait selector for the current character record. */
+function partySetupPortraitIndex(record) {
+  const unitId = (record[0] | (record[1] << 8)) & 0x0fff;
+  const stored = ((
+    record[4] | (record[5] << 8) | (record[6] << 16) | (record[7] << 24)
+  ) + 7) >>> 0;
+  // Resource 236 uses the same portrait selector as dialogue. The common
+  // record flags are not exposed through the Web ABI yet; its default first
+  // playthrough values select the fixed branches below.
+  if (unitId === 0) return 0;
+  if (unitId === 1) return 0xdf;
+  if (unitId === 0x23) return 0xd6;
+  if (unitId === 8) return 0xe2;
+  if (unitId === 4) return 0xe3;
+  return stored;
 }
 
 function battleConditionPattern(context, rgb) {
@@ -856,9 +874,10 @@ function glyphCanvas(font, bytes, offset, width, color) {
   const context = canvas.getContext("2d");
   const image = context.createImageData(width, height);
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
-  const red = Number.parseInt(match?.[1] ?? "0", 16);
-  const green = Number.parseInt(match?.[2] ?? "0", 16);
-  const blue = Number.parseInt(match?.[3] ?? "0", 16);
+  const rgb = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(color);
+  const red = match ? Number.parseInt(match[1], 16) : Number.parseInt(rgb?.[1] ?? '0', 10);
+  const green = match ? Number.parseInt(match[2], 16) : Number.parseInt(rgb?.[2] ?? '0', 10);
+  const blue = match ? Number.parseInt(match[3], 16) : Number.parseInt(rgb?.[3] ?? '0', 10);
   for (let row = 0; row < height; row += 1) {
     const sourceRow = row + (font.verticalOffset ?? 0);
     for (let column = 0; column < width; column += 1) {
@@ -2039,6 +2058,7 @@ export async function loadNativeScene(engine) {
     partyEquipmentAttributes,
     partyClassMovement,
     partyDialogFontData,
+    partyProgressBrushes,
     ...partySetupAssets
   ] = await Promise.all([
     loadJsonAsset('party-setup/template.json'),
@@ -2046,6 +2066,7 @@ export async function loadNativeScene(engine) {
     loadJsonAsset('party-setup/equipment-attributes.json'),
     loadJsonAsset('party-setup/class-movement.json'),
     loadJsonAsset('party-setup/dialog-gdi-glyphs.json'),
+    loadJsonAsset('party-setup/progress-brushes.json'),
     ...partySetupAssetNames.map(loadBytes),
   ]);
   const partyRosterBytes = partySetupAssets[0];
@@ -2061,6 +2082,11 @@ export async function loadNativeScene(engine) {
   );
   const partyClassMovementById = new Map(
     partyClassMovement.map((row) => [row.id, row.baseMove]),
+  );
+  const partyProgressBrushesByOffset = new Map(
+    Object.entries(partyProgressBrushes.brushes).map(
+      ([offset, encoded]) => [Number(offset), base64Bytes(encoded)],
+    ),
   );
   const [
     phaseGlyph48,
@@ -2229,6 +2255,7 @@ export async function loadNativeScene(engine) {
   const portraitCache = new Map();
   const partySetupCanvasCache = new Map();
   const partySetupMovementCache = new Map();
+  const partySetupProgressCache = new Map();
   const partySetupCanvas = (key, bytes, width, height, transparentIndex) => {
     if (!partySetupCanvasCache.has(key)) {
       partySetupCanvasCache.set(
@@ -2261,6 +2288,78 @@ export async function loadNativeScene(engine) {
     }
     const canvas = indexedCanvas(pixels, 48, 48, activePalette, 0);
     partySetupMovementCache.set(key, canvas);
+    return canvas;
+  };
+  const partySetupCandidateSprite = (
+    engine, identity, visiblePosition, darkened, selected,
+  ) => {
+    const record = partySetupCharacterRecord(engine, identity);
+    const resource = partySetupMovementResource(record);
+    if (resource >= partyMovementContainer.count) return null;
+    const source = readE5Resource(partyMovementContainer, resource);
+    const frameOffset = 6 * 48 * 48;
+    if (source.length < frameOffset + 48 * 48) return null;
+    const pixels = source.slice(frameOffset, frameOffset + 48 * 48);
+    if (darkened) {
+      for (let pixel = 0; pixel < pixels.length; pixel += 1) {
+        const value = pixels[pixel];
+        if (value === 0) continue;
+        const offset = value * 3;
+        pixels[pixel] = activePaletteLookup[
+          Math.max(0, activePalette[offset] - 0x60) * 0x100 +
+          Math.max(0, activePalette[offset + 1] - 0x60) * 0x10 +
+          Math.max(0, activePalette[offset + 2] - 0x60)
+        ];
+      }
+    }
+    let output = pixels;
+    if (selected) {
+      const card = partyCardBytes.get(visiblePosition);
+      if (!card || card.length < 56 * 64) return null;
+      const sourceX = 8 + (visiblePosition % 7) * 56;
+      const sourceY = 8 + Math.trunc(visiblePosition / 7) * 72;
+      const destination = new Uint8Array(48 * 48);
+      for (let y = 0; y < 48; y += 1) {
+        const offset = (sourceY + y) * 56 + sourceX;
+        destination.set(card.subarray(offset, offset + 48), y * 48);
+      }
+      output = blendNativeIndexedPixels({
+        width: 48,
+        height: 48,
+        source: pixels,
+        destination,
+        palette: activePalette,
+        lookup: activePaletteLookup,
+        opacity: 11,
+        invert: false,
+        sampleOpacity: 6,
+      });
+    }
+    return indexedCanvas(output, 48, 48, activePalette, selected ? -1 : 0);
+  };
+  const partySetupProgressBrush = (offset, width, height) => {
+    const bytes = partyProgressBrushesByOffset.get(offset);
+    if (!bytes || width <= 0 || height <= 0) return null;
+    const key = `${offset}:${width}:${height}`;
+    if (partySetupProgressCache.has(key)) return partySetupProgressCache.get(key);
+    const source = partySetupCanvas(
+      `progress-source:${offset}`,
+      bytes,
+      partyProgressBrushes.width,
+      partyProgressBrushes.height,
+      -1,
+    );
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const painter = canvas.getContext('2d');
+    painter.imageSmoothingEnabled = false;
+    painter.drawImage(
+      source,
+      0, 0, source.width, source.height,
+      0, 0, width, height,
+    );
+    partySetupProgressCache.set(key, canvas);
     return canvas;
   };
   const getBattleActorBank = (resource) => {
@@ -2323,6 +2422,7 @@ export async function loadNativeScene(engine) {
     portraitCache.clear();
     partySetupCanvasCache.clear();
     partySetupMovementCache.clear();
+    partySetupProgressCache.clear();
     sceneDerivedAssets = null;
   };
   const loadSceneResource = (name) => {
@@ -2865,6 +2965,22 @@ export async function loadNativeScene(engine) {
           partySetupCharacterRecord(engine, identity),
           darkened,
         );
+      },
+      candidateSprite(engine, identity, visiblePosition, darkened, selected) {
+        return partySetupCandidateSprite(
+          engine, identity, visiblePosition, darkened, selected,
+        );
+      },
+      portrait(index) {
+        const face = portraits.faces.find((row) => row.index === index);
+        if (!face) return null;
+        if (!portraitCache.has(index)) {
+          portraitCache.set(index, portraitCanvas(face, activePortraitPalette));
+        }
+        return portraitCache.get(index);
+      },
+      progressBrush(offset, width, height) {
+        return partySetupProgressBrush(offset, width, height);
       },
       metrics(record) {
         return partySetupMetrics(record, partyEquipmentById, partyClassMovementById);
@@ -3838,6 +3954,11 @@ function paletteColor(scene, index, fallback = '#000000') {
   return `rgb(${red},${green},${blue})`;
 }
 
+function nativeSceneTextColor(scene, index, fallback = '#000000') {
+  if (!scene.palette || index * 3 + 2 >= scene.palette.length) return fallback;
+  return `rgb(${scene.palette[index * 3] * 0x10},${scene.palette[index * 3 + 1] * 0x10},${scene.palette[index * 3 + 2] * 0x10})`;
+}
+
 function targetPanelResource(scene, selector) {
   return scene.targetPanel.resources.find((row) => 'kind' in selector
     ? row.kind === selector.kind
@@ -4413,6 +4534,7 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
 
 function drawPartySetupText(
   context, scene, value, x, y, color, maxWidth = 400, align = 'left',
+  options = {},
 ) {
   const bytes = typeof value === 'string'
     ? encodeNativeGbkText(value)
@@ -4422,6 +4544,19 @@ function drawPartySetupText(
   const drawX = align === 'center'
     ? x + Math.trunc((maxWidth - width) / 2)
     : align === 'right' ? x + maxWidth - width : x;
+  if (options.shadowColor) {
+    drawGlyphBytes(
+      context,
+      font,
+      bytes,
+      drawX + (options.shadowOffsetX ?? 2),
+      y + (options.shadowOffsetY ?? 4),
+      options.shadowColor,
+      Math.max(0, maxWidth),
+      font.cellWidth,
+      12,
+    );
+  }
   drawGlyphBytes(
     context,
     font,
@@ -4434,6 +4569,71 @@ function drawPartySetupText(
     12,
   );
   return width;
+}
+
+let partySetupFacePatternCanvas = null;
+
+function partySetupFacePattern(scene) {
+  if (partySetupFacePatternCanvas) return partySetupFacePatternCanvas;
+  const bytes = scene.nativeDialogs.saveListPattern;
+  const canvas = document.createElement('canvas');
+  canvas.width = 48;
+  canvas.height = 48;
+  const painter = canvas.getContext('2d');
+  const image = painter.createImageData(48, 48);
+  const shades = new Map([[20, 0xff], [21, 0xff], [22, 0xf0]]);
+  for (let index = 0; index < bytes.length; index += 1) {
+    const shade = shades.get(bytes[index]) ?? 0;
+    const offset = index * 4;
+    image.data[offset] = shade;
+    image.data[offset + 1] = shade;
+    image.data[offset + 2] = shade;
+    image.data[offset + 3] = 255;
+  }
+  painter.putImageData(image, 0, 0);
+  partySetupFacePatternCanvas = canvas;
+  return canvas;
+}
+
+function fillPartySetupFace(context, scene, x, y, width, height) {
+  const pattern = partySetupFacePattern(scene);
+  const offsetX = ((Math.trunc(x) % pattern.width) + pattern.width) % pattern.width;
+  const offsetY = ((Math.trunc(y) % pattern.height) + pattern.height) % pattern.height;
+  context.save();
+  context.beginPath();
+  context.rect(x, y, width, height);
+  context.clip();
+  for (let sourceY = -offsetY; sourceY < height; sourceY += pattern.height) {
+    for (let sourceX = -offsetX; sourceX < width; sourceX += pattern.width) {
+      context.drawImage(pattern, x + sourceX, y + sourceY);
+    }
+  }
+  context.restore();
+}
+
+function drawPartySetupGroupBox(context, scene, x, y, width, height, label) {
+  const right = x + Math.max(0, width - 2);
+  const bottom = y + Math.max(6, height - 2);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y + 6, 7, 1);
+  context.fillRect(x, y + 6, 1, Math.max(0, bottom - y - 5));
+  context.fillRect(right, y + 6, 1, Math.max(0, bottom - y - 5));
+  context.fillRect(x, bottom, Math.max(0, right - x + 1), 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y + height - 1, width, 1);
+  if (!label) return;
+  const widthPixels = nativeTextDisplayUnits(encodeNativeGbkText(label)) *
+    scene.partySetup.font.cellWidth;
+  const textRight = x + 9 + Math.ceil(widthPixels) + 2;
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 7, width - 3, 1);
+  context.fillRect(x + 1, y + 7, 1, height - 9);
+  context.fillRect(x + width - 1, y + 7, 1, height - 9);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(textRight, y + 6, Math.max(0, right - textRight + 1), 1);
+  drawPartySetupText(
+    context, scene, label, x + 9, y, '#000000', widthPixels + 2,
+  );
 }
 
 function drawPartySetupBevel(context, x, y, width, height, pressed = false) {
@@ -4479,6 +4679,8 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     delete context.canvas.dataset.partySetupCandidateCount;
     delete context.canvas.dataset.partySetupSelectedCount;
     delete context.canvas.dataset.partySetupHovered;
+    delete context.canvas.dataset.partySetupPortrait;
+    delete context.canvas.dataset.partySetupCount;
     return false;
   }
   const assets = scene.partySetup;
@@ -4500,6 +4702,7 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
   const pressed = engine._cc_engine_story_party_pressed();
   const confirmEnabled = engine._cc_engine_story_party_confirm_enabled() !== 0;
   const threshold = Math.trunc(((selectedLimit << 1) >>> 0) / 3);
+  const sortSelector = engine._cc_engine_story_party_sort_selector();
 
   context.save();
   context.imageSmoothingEnabled = false;
@@ -4532,8 +4735,8 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     clientOriginX + layout.clientWidth - 1, clientOriginY,
     1, layout.clientHeight,
   );
-  context.fillStyle = '#f0f0f0';
-  context.fillRect(
+  fillPartySetupFace(
+    context, scene,
     clientOriginX + 1, clientOriginY + 1,
     layout.clientWidth - 2, layout.clientHeight - 2,
   );
@@ -4554,7 +4757,7 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
   const rosterY = clientOriginY + layout.rosterRect[1];
   context.drawImage(assets.roster(), rosterX, rosterY);
 
-  for (let candidate = 0; candidate < Math.min(candidateCount, 28); candidate += 1) {
+  for (let candidate = 0; candidate < Math.min(candidateCount, 30); candidate += 1) {
     const identity = engine._cc_engine_story_party_candidate_identity(candidate);
     const column = candidate % 7;
     const row = Math.trunc(candidate / 7);
@@ -4562,20 +4765,25 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     const y = rosterY + 8 + row * 72;
     const card = assets.card(candidate);
     const record = assets.record(engine, identity);
-    const sprite = assets.movementFrame(engine, identity, candidate < required);
+    const selected = engine._cc_engine_story_party_candidate_selected(candidate) !== 0;
+    const sprite = assets.candidateSprite(
+      engine, identity, candidate, candidate < required, selected,
+    );
     if (card) context.drawImage(card, x, y);
     if (sprite) context.drawImage(sprite, x, y);
-    const level = `Lv. ${String(record[0x2c]).padStart(2, '0')}`;
-    drawPartySetupText(context, scene, level, x, y + 48, '#000000', 56);
+    const level = `Lv. ${String(record[0x2c]).padStart(2, ' ')}`;
+    drawPartySetupText(
+      context, scene, level, x, y + 32,
+      nativeSceneTextColor(scene, 0x12), 56, 'left', {
+        shadowColor: nativeSceneTextColor(
+          scene, !selected ? 0x3a : candidate < required ? 0x28 : 0x1f,
+        ),
+      },
+    );
     drawPartySetupText(
       context, scene, partySetupNameBytes(record), x,
-      y + 49 + scene.dialogFont.height, '#000000', 56, 'center',
+      y + 48, nativeSceneTextColor(scene, 0x12), 56, 'center',
     );
-    if (candidate === hovered || candidate === pressed) {
-      context.strokeStyle = paletteColor(scene, candidate === pressed ? 0x28 : 0x18);
-      context.lineWidth = 1;
-      context.strokeRect(x + 0.5, y + 0.5, 55, 63);
-    }
   }
 
   const selectedX = clientOriginX + layout.selectedRect[0];
@@ -4588,8 +4796,8 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     const x = selectedX + (slot % 8) * 50;
     const y = selectedY + Math.trunc(slot / 8) * 64 + 13;
     if (background) context.drawImage(background, x, y);
-    if (identity >= 0 && identity !== 0xffff) {
-      const sprite = assets.movementFrame(engine, identity, false);
+    if (identity >= 0 && identity < 512) {
+      const sprite = assets.movementFrame(engine, identity, slot < required);
       if (sprite) context.drawImage(sprite, x + 1, y + 1);
     }
   }
@@ -4605,7 +4813,7 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     context.fillRect(rosterX + 302, row.y + 4, 88, 16);
     drawPartySetupText(
       context, scene, row.text, rosterX + 304, row.y + 8,
-      paletteColor(scene, 0x12), 88,
+      nativeSceneTextColor(scene, row.value === sortSelector ? 0x12 : 0x18), 88,
     );
   }
 
@@ -4614,24 +4822,16 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     : -1;
   const record = hoveredIdentity >= 0 ? assets.record(engine, hoveredIdentity) : null;
   const metrics = record ? assets.metrics(record) : null;
-  const groupBoxes = [...controls.values()].filter(
+  const groupBoxes = layout.controlList.filter(
     (control) => ((control.style ?? 0) & 0xf) === 7,
   );
   for (const control of groupBoxes) {
     const [x, y, width, height] = control.rect;
-    const left = clientOriginX + x;
-    const top = clientOriginY + y;
-    context.fillStyle = '#a0a0a0';
-    context.fillRect(left + 1, top, width - 2, 1);
-    context.fillRect(left, top + 1, 1, height - 1);
-    context.fillStyle = '#ffffff';
-    context.fillRect(left + 1, top + height - 1, width - 1, 1);
-    context.fillRect(left + width - 1, top + 1, 1, height - 1);
-    context.fillStyle = '#f0f0f0';
-    context.fillRect(left + 8, top, 72, 1);
-    if (control.text) {
-      drawPartySetupText(context, scene, control.text, left + 8, top - 1, '#000000', 80);
-    }
+    drawPartySetupGroupBox(
+      context, scene,
+      clientOriginX + x, clientOriginY + y,
+      width, height, control.text,
+    );
   }
 
   if (record && metrics) {
@@ -4666,7 +4866,7 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
       [1386, [metrics.luck, 400]],
     ]);
     const rightAligned = new Set([1018, 1377, 1009, 1378, 1379]);
-    for (const control of controls.values()) {
+    for (const control of layout.controlList) {
       if (!control.rect || control.id === 1 || control.id === 2 ||
           control.id === 1076 || control.id === 1087 || control.id === 1089 ||
           control.id === 1388 || bars.has(control.id) || groupBoxes.includes(control)) {
@@ -4693,31 +4893,49 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
         ? 0
         : Math.max(0, Math.trunc((width - 2) * Math.min(1, value / maximum)));
       if (fillWidth > 0) {
-        context.fillStyle = paletteColor(scene, 0x12);
-        context.fillRect(left + 1, top + 1, fillWidth, height - 2);
+        const brushOffset = id === 1376 ? 0x80
+          : id === 1380 ? 0x40
+          : id === 1381 ? 0x140 : 0xc0;
+        const brush = assets.progressBrush(brushOffset, fillWidth, height - 2);
+        if (brush) context.drawImage(brush, left + 1, top + 1);
       }
     }
     const portraitControl = controls.get(1076);
     if (portraitControl?.rect) {
-      const portrait = assets.movementFrame(engine, hoveredIdentity, false);
+      const portraitIndex = partySetupPortraitIndex(record);
+      const portrait = assets.portrait(portraitIndex);
       if (portrait) {
+        context.fillStyle = '#a0a0a0';
+        context.fillRect(
+          clientOriginX + portraitControl.rect[0] - 3,
+          clientOriginY + portraitControl.rect[1] + 2,
+          65, 1,
+        );
+        context.fillRect(
+          clientOriginX + portraitControl.rect[0] - 3,
+          clientOriginY + portraitControl.rect[1] + 2,
+          1, 81,
+        );
         context.drawImage(
           portrait,
-          clientOriginX + portraitControl.rect[0] + 6,
-          clientOriginY + portraitControl.rect[1] + 19,
+          clientOriginX + portraitControl.rect[0] - 2,
+          clientOriginY + portraitControl.rect[1] + 3,
+          64, 80,
         );
       }
+      context.canvas.dataset.partySetupPortrait = String(portraitIndex);
     }
   }
 
   const count = controls.get(1388);
   if (count?.rect) {
-    const text = `选择武将  - ${String(selectedCount).padStart(2, '0')}/${String(selectedLimit).padStart(2, '0')}`;
+    const text = `出战武将  - ${String(selectedCount).padStart(2, ' ')}/${String(selectedLimit).padStart(2, ' ')}`;
     drawPartySetupText(
       context, scene, text,
       clientOriginX + layout.countRect[0], clientOriginY + layout.countRect[1],
       '#000000', layout.countRect[2],
     );
+    context.canvas.dataset.partySetupCount = text;
   }
   drawPartySetupButton(context, scene, engine, layout, controls.get(1), confirmEnabled);
   drawPartySetupButton(context, scene, engine, layout, controls.get(2), true);

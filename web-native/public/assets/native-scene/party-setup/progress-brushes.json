@@ -1,0 +1,14 @@
+{
+  "source": "live native 0x4AEB50 resource container; brushes resolved through 0x0047FA40 and drawn by 0x0040979D/0x0040A154",
+  "width": 8,
+  "height": 8,
+  "containerLimit": 160000,
+  "brushes": {
+    "0": "JycnJycnJyckJCQkJCQkJCEhISEhISEhJCQkJCQkJCQnJycnJycnJycnJycnJycnKioqKioqKiotLS0tLS0tLQ==",
+    "64": "R0dHR0dHR0dFRUVFRUVFRUFBQUFBQUFBRUVFRUVFRUVHR0dHR0dHR0dHR0dHR0dHSUlJSUlJSUlLS0tLS0tLSw==",
+    "128": "V1dXV1dXV1dUVFRUVFRUVFFRUVFRUVFRVFRUVFRUVFRXV1dXV1dXV1dXV1dXV1dXWlpaWlpaWlpdXV1dXV1dXQ==",
+    "192": "Ozs7Ozs7Ozs4ODg4ODg4ODU1NTU1NTU1ODg4ODg4ODg7Ozs7Ozs7Ozs7Ozs7Ozs7Pj4+Pj4+Pj4/Pz8/Pz8/Pw==",
+    "256": "Nzc3Nzc3Nzc0NDQ0NDQ0NDExMTExMTExNDQ0NDQ0NDQ3Nzc3Nzc3Nzc3Nzc3Nzc3Ojo6Ojo6Ojo9PT09PT09PQ==",
+    "320": "enp6enp6enp5eXl5eXl5eXh4eHh4eHh4eXl5eXl5eXl6enp6enp6enp6enp6enp6fHx8fHx8fHx/f39/f39/fw=="
+  }
+}

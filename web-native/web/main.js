@@ -294,7 +294,7 @@ function decodeSaveHeader(bytes) {
   // Keep every supported native core state version readable. The save header is
   // stable across every supported version; only the payload grows as later
   // story opcodes are ported into the shared core.
-  if (version < 1 || version > 8) return null;
+  if (version < 1 || version > 10) return null;
   const titleLength = view.getUint16(14, true);
   const battleNameLength = view.getUint16(16, true);
   const battleNameOffset = 18 + titleLength;
@@ -1096,7 +1096,9 @@ async function start() {
       const candidate = hit.candidate >= 0
         ? hit.candidate
         : partySetupCandidateForIdentity(hit.selectedCandidate);
-      partySetupPointerDown = { candidate, confirm: hit.confirm, cancel: hit.cancel };
+      partySetupPointerDown = {
+        candidate, confirm: hit.confirm, cancel: hit.cancel, sort: hit.sort,
+      };
       engine._cc_engine_story_party_set_pressed(candidate);
       canvas.setPointerCapture(event.pointerId);
       render();
@@ -1135,7 +1137,11 @@ async function start() {
       const hit = syncPartySetupHover(point);
       const pressed = partySetupPointerDown ?? {};
       let changed = false;
-      if (hit.candidate >= 0 && pressed.candidate === hit.candidate) {
+      if (hit.sort >= 0 && pressed.sort === hit.sort) {
+        changed = engine._cc_engine_story_party_set_sort_selector(
+          hit.sort + 1,
+        ) !== 0;
+      } else if (hit.candidate >= 0 && pressed.candidate === hit.candidate) {
         changed = engine._cc_engine_story_party_toggle(hit.candidate) !== 0;
       } else if (hit.selectedCandidate >= 0) {
         const candidate = partySetupCandidateForIdentity(hit.selectedCandidate);
