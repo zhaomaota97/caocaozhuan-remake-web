@@ -79,6 +79,12 @@ try {
     'native 0x413D13 normalizes the S_00 map sentinel to map zero',
   );
   await page.waitForFunction(() => window.caocaoWebTarget.scene.battleMap !== null);
+  await page.waitForFunction(
+    () => !window.caocaoWebTarget.scene.battleEntryTitlePending &&
+      !window.caocaoWebTarget.scene.battleEntryTitle,
+    null,
+    { timeout: 5000 },
+  );
   await page.evaluate(() => window.caocaoWebTarget.render());
   assert.equal(
     await page.locator('#game-window').getAttribute('data-battle-map-ready'),
