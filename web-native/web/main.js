@@ -229,8 +229,11 @@ function drawWindowFrame(engine, topLabels) {
 
   const buttonY = titleY + 4;
   const buttonSize = 16;
+  const controlsSuspended = engine._cc_engine_presentation_suspended() !== 0;
   for (let index = 0; index < 3; index += 1) {
     const x = titleX + titleWidth - 20 - index * 18;
+    const disabled = controlsSuspended && index !== 0;
+    context.globalAlpha = disabled ? 0.5 : 1;
     context.fillStyle = "#d4d0c8";
     context.fillRect(x, buttonY, buttonSize, buttonSize);
     context.strokeStyle = "#111";
@@ -250,6 +253,7 @@ function drawWindowFrame(engine, topLabels) {
       context.lineTo(x + 11.5, buttonY + 11.5);
     }
     context.stroke();
+    context.globalAlpha = 1;
   }
 
   const menuY = titleY + titleHeight;
@@ -476,6 +480,10 @@ async function start() {
       engine._cc_engine_top_menu_hovered_item(),
     );
     canvas.dataset.speed = String(engine._cc_engine_speed_multiplier());
+    canvas.dataset.presentationSuspended = String(
+      engine._cc_engine_presentation_suspended(),
+    );
+    canvas.dataset.mainWindowMode = String(engine._cc_engine_main_window_mode());
   };
 
   const frame = (time) => {

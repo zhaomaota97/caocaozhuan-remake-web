@@ -1087,6 +1087,11 @@ void StoryRuntime::reset_battle_interaction() noexcept {
 void StoryRuntime::initialize_battle_camera() noexcept {
   battle_camera_x_ = 0;
   battle_camera_y_ = 0;
+  battle_camera_rectangle_active_ = false;
+  battle_camera_rectangle_left_ = 0;
+  battle_camera_rectangle_top_ = 0;
+  battle_camera_rectangle_right_ = 0;
+  battle_camera_rectangle_bottom_ = 0;
   const auto scan = [this](std::size_t start, std::size_t end) -> std::pair<int, int> {
     for (std::size_t slot = start; slot < end && slot < battle_actors_.size(); ++slot) {
       const auto& actor = battle_actors_[slot];
@@ -1120,6 +1125,82 @@ void StoryRuntime::update_battle_camera(std::uint8_t direction) noexcept {
   const auto max_y = std::max(0, static_cast<int>(battle_height_) * kTileSize - 400);
   battle_camera_x_ = std::clamp(battle_camera_x_ + delta[0] * kTileSize, 0, max_x);
   battle_camera_y_ = std::clamp(battle_camera_y_ + delta[1] * kTileSize, 0, max_y);
+}
+
+bool StoryRuntime::center_battle_camera_rectangle(bool force) noexcept {
+  // 0x45A0CE only centers when the rectangle command marked the live camera
+  // rectangle active, unless a caller explicitly forces the path.
+  if (!battle_camera_rectangle_active_ && !force) return false;
+  if (battle_width_ == 0 || battle_height_ == 0) return false;
+
+  const auto clamp_tile = [](std::uint8_t value, std::uint8_t size) {
+    return static_cast<std::uint8_t>(std::min<std::uint32_t>(
+        value, size == 0 ? 0u : static_cast<std::uint32_t>(size - 1)));
+  };
+  const auto left = clamp_tile(battle_camera_rectangle_left_, battle_width_);
+  const auto top = clamp_tile(battle_camera_rectangle_top_, battle_height_);
+  const auto right = clamp_tile(battle_camera_rectangle_right_, battle_width_);
+  const auto bottom = clamp_tile(battle_camera_rectangle_bottom_, battle_height_);
+  if (left > right || top > bottom) return false;
+
+  const auto center = [](std::uint8_t first, std::uint8_t last) {
+    return last - first > 2
+               ? static_cast<std::int32_t>(first) +
+                     static_cast<std::int32_t>((last - first + 1) / 2)
+               : static_cast<std::int32_t>(first);
+  };
+  constexpr std::int32_t kTileSize = 0x30;
+  constexpr std::int32_t kVisibleWidth = 640;
+  constexpr std::int32_t kVisibleHeight = 400;
+  const auto visible_columns = kVisibleWidth / kTileSize;
+  const auto visible_rows = kVisibleHeight / kTileSize;
+  const auto max_x = std::max(
+      0, static_cast<std::int32_t>(battle_width_) * kTileSize - kVisibleWidth);
+  const auto max_y = std::max(
+      0, static_cast<std::int32_t>(battle_height_) * kTileSize - kVisibleHeight);
+  auto target_tile_x = std::max(0, center(left, right) - visible_columns / 2);
+  auto target_tile_y = std::max(0, center(top, bottom) - visible_rows / 2);
+  if (static_cast<std::int32_t>(battle_width_) < target_tile_x + visible_columns) {
+    target_tile_x = std::max(
+        0, static_cast<std::int32_t>(battle_width_) - visible_columns);
+  }
+  if (static_cast<std::int32_t>(battle_height_) < target_tile_y + visible_rows) {
+    target_tile_y = std::max(
+        0, static_cast<std::int32_t>(battle_height_) - visible_rows);
+  }
+  const auto next_x = std::clamp(target_tile_x * kTileSize, 0, max_x);
+  const auto next_y = std::clamp(target_tile_y * kTileSize, 0, max_y);
+  const bool changed = battle_camera_x_ != next_x || battle_camera_y_ != next_y;
+  battle_camera_x_ = next_x;
+  battle_camera_y_ = next_y;
+  return changed;
+}
+
+void StoryRuntime::apply_camera_rectangle_91(
+    const Instruction& instruction) noexcept {
+  // 0x416CBB stores the four byte coordinates and clears DAT_004B3D10 for a
+  // non-zero mode. Mode zero marks the rectangle live and immediately runs
+  // 0x45A0CE; a 0x8000 sentinel in any operand terminates the command.
+  if (scene_mode_ != 3 || instruction.arguments.size() < 5) return;
+  for (std::size_t index = 0; index < 5; ++index) {
+    if (static_cast<std::uint16_t>(instruction.arguments[index].value) == 0x8000) {
+      return;
+    }
+  }
+  auto mode = static_cast<std::uint16_t>(instruction.arguments[4].value);
+  if (mode == 0xffff) mode = 0;
+  battle_camera_rectangle_left_ =
+      static_cast<std::uint8_t>(instruction.arguments[0].value);
+  battle_camera_rectangle_top_ =
+      static_cast<std::uint8_t>(instruction.arguments[1].value);
+  battle_camera_rectangle_right_ =
+      static_cast<std::uint8_t>(instruction.arguments[2].value);
+  battle_camera_rectangle_bottom_ =
+      static_cast<std::uint8_t>(instruction.arguments[3].value);
+  battle_camera_rectangle_active_ = mode == 0;
+  if (battle_camera_rectangle_active_) {
+    (void)center_battle_camera_rectangle(false);
+  }
 }
 
 bool StoryRuntime::battle_actor_has_equipment_category(
@@ -2380,6 +2461,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 52:
     case 59:
     case 62:
+      return;
+    case 91:
+      apply_camera_rectangle_91(instruction);
       return;
     case 68: {
       // 0x412230: clear all 0x100 script flags and reset actor/setup rows,

@@ -50,6 +50,14 @@ message-speed and movement-speed radio arrays, ComboBox `1488`, and the
 the draft; confirm persists it for the next open. The initial 245x329 client is
 pixel-identical to the captured native client.
 
+Victory conditions now execute the surrounding `0x449CEC` lifecycle rather
+than merely drawing resource `339`. While the modal is open the shared scenario
+clock is frozen and the caption's maximize/minimize controls are disabled;
+confirming restores mode 3 and evaluates the `0x45A0CE(0)` camera rectangle.
+EEX opcode `91` now follows `0x416CBB` and no longer stops S_00 as an unsupported
+instruction. The six-phase `drawRange` flash itself remains a documented host
+boundary for the next render-parity slice.
+
 ## Build and verify
 
 ```powershell

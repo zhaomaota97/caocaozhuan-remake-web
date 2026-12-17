@@ -59,6 +59,14 @@ std::int32_t cc_engine_menu_visible() noexcept { return g_application.menu_visib
 
 std::int32_t cc_engine_focused() noexcept { return g_application.focused() ? 1 : 0; }
 
+std::int32_t cc_engine_presentation_suspended() noexcept {
+  return g_application.presentation_suspended() ? 1 : 0;
+}
+
+std::int32_t cc_engine_main_window_mode() noexcept {
+  return g_application.main_window_mode();
+}
+
 std::int32_t cc_engine_menu_count() noexcept {
   return caocao::game::StartupApplication::kApplicationMenuCount;
 }
@@ -629,6 +637,10 @@ std::int32_t cc_engine_story_battle_camera_x() noexcept {
 
 std::int32_t cc_engine_story_battle_camera_y() noexcept {
   return g_application.story().battle_camera_y();
+}
+
+std::int32_t cc_engine_story_battle_camera_rectangle_active() noexcept {
+  return g_application.story().battle_camera_rectangle_active() ? 1 : 0;
 }
 
 std::int32_t cc_engine_story_battle_move_cell(std::int32_t index) noexcept {

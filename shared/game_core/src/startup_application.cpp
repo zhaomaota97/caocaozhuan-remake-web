@@ -255,6 +255,8 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   host_now_ms_ = now_ms;
   scaled_now_ms_ = now_ms;
   speed_multiplier_ = 1;
+  presentation_suspended_ = false;
+  main_window_mode_ = 0;
   third_wave_deadline_ms_ = scaled_now_ms_;
   focused_ = true;
   menu_visible_ = false;
@@ -286,7 +288,7 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
       static_cast<std::int32_t>(scaled_now_ms_ - third_wave_deadline_ms_) >= 0) {
     stage_ = Stage::logo_video;
   }
-  if (stage_ == Stage::opening_scene) {
+  if (stage_ == Stage::opening_scene && !presentation_suspended_) {
     story_.update(scaled_now_ms_);
     if (story_.complete()) queue_completed_story();
   }
@@ -304,6 +306,10 @@ void StartupApplication::media_finished(std::int32_t media, std::uint32_t now_ms
 void StartupApplication::advance_clock(std::uint32_t host_now_ms) noexcept {
   const std::uint32_t elapsed = host_now_ms - host_now_ms_;
   host_now_ms_ = host_now_ms;
+  // 0x449CEC owns a modal presentation transaction. While it is open the
+  // native game loop cannot advance the scenario clock, so the elapsed host
+  // time is consumed without moving scaled_now_ms_.
+  if (presentation_suspended_) return;
   scaled_now_ms_ += elapsed * static_cast<std::uint32_t>(speed_multiplier_);
 }
 
@@ -448,17 +454,18 @@ void StartupApplication::dispatch_top_menu_command(std::int32_t command) noexcep
     case 0x7e83: set_speed_multiplier(5); break;
     case 0x7e90: open_class_editor(); break;
     case 105:
-    case 106:
     case 40147:
     case 40150:
     case 40151:
     case 40073:
       open_native_dialog(command == 105   ? 186
-                         : command == 106 ? 339
                          : command == 40147 ? 325
                          : command == 40150 ? 335
                          : command == 40151 ? 333
                                             : 348);
+      break;
+    case 106:
+      begin_victory_condition_presentation();
       break;
     default:
       break;
@@ -501,6 +508,30 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   if (resource == 186 || resource == 325 || resource == 333 || resource == 335) {
     rebuild_native_dialog_rows();
   }
+}
+
+void StartupApplication::begin_victory_condition_presentation() noexcept {
+  // 0x449CEC begins with 0x449DE6(0). The browser represents the native mode
+  // transaction directly so story time, camera state and non-client controls
+  // remain frozen while resource 339 is modal.
+  if (story_.scene_mode() != 3 || story_selector_ >= 0x3a ||
+      presentation_suspended_) {
+    return;
+  }
+  presentation_suspended_ = true;
+  main_window_mode_ = 0;
+  open_native_dialog(339);
+}
+
+void StartupApplication::finish_victory_condition_presentation() noexcept {
+  if (!presentation_suspended_) return;
+  // The native wrapper waits for the nested presentation counter to drain,
+  // then invokes 0x45A0CE(0), and finally restores 0x449DE6(1). In the
+  // event-driven browser, resource 339 cannot close until its modal input has
+  // completed, so depth is zero at this point.
+  (void)story_.center_battle_camera_rectangle(false);
+  main_window_mode_ = story_.scene_mode();
+  presentation_suspended_ = false;
 }
 
 void StartupApplication::layout_native_dialog_339() noexcept {
@@ -547,6 +578,7 @@ void StartupApplication::layout_native_dialog_339() noexcept {
 }
 
 void StartupApplication::close_native_dialog() noexcept {
+  const bool closing_victory_condition = native_dialog_resource_ == 339;
   native_dialog_resource_ = 0;
   native_dialog_rect_ = {};
   native_dialog_message_rect_ = {};
@@ -559,6 +591,7 @@ void StartupApplication::close_native_dialog() noexcept {
   native_dialog_row_count_ = 0;
   native_dialog_tab_ = 0;
   native_dialog_hovered_tab_ = -1;
+  if (closing_victory_condition) finish_victory_condition_presentation();
 }
 
 void StartupApplication::open_class_editor() noexcept {

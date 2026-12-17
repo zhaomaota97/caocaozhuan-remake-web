@@ -106,6 +106,12 @@ try {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await openBattle(page);
+  assert.equal(
+    await page.evaluate(
+      () => window.caocaoWebTarget.engine._cc_engine_story_unsupported_opcode(),
+    ),
+    -1,
+  );
 
   const rootPoint = await pagePoint(page, 100, -6);
   await page.mouse.click(rootPoint.x, rootPoint.y);
@@ -372,12 +378,27 @@ try {
           height: engine._cc_engine_native_dialog_height(),
           message: canvas.dataset.nativeDialogMessage,
           button: canvas.dataset.nativeDialogConfirmButton,
+          suspended: engine._cc_engine_presentation_suspended(),
+          mode: engine._cc_engine_main_window_mode(),
+          datasetSuspended: canvas.dataset.presentationSuspended,
         };
       });
       assert.equal(confirm.width, 171);
       assert.equal(confirm.height, 125);
       assert.equal(confirm.message, '现在无法显示');
       assert.equal(confirm.button, '48,85');
+      assert.equal(confirm.suspended, 1);
+      assert.equal(confirm.mode, 0);
+      assert.equal(confirm.datasetSuspended, '1');
+      const frozenBefore = await page.evaluate(() =>
+        window.caocaoWebTarget.engine._cc_engine_story_battle_camera_x());
+      await page.waitForTimeout(250);
+      const frozenAfter = await page.evaluate(() => ({
+        cameraX: window.caocaoWebTarget.engine._cc_engine_story_battle_camera_x(),
+        suspended: window.caocaoWebTarget.engine._cc_engine_presentation_suspended(),
+      }));
+      assert.equal(frozenAfter.suspended, 1);
+      assert.equal(frozenAfter.cameraX, frozenBefore);
       await clickDialogOffset(page, 48 + 37, 85 + 10);
     } else {
       await clickDialogOffset(page, dialog.close[0], dialog.close[1]);
@@ -385,6 +406,14 @@ try {
     await page.waitForFunction(
       () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 0,
     );
+    if (dialog.resource === 339) {
+      const resumed = await page.evaluate(() => ({
+        suspended: window.caocaoWebTarget.engine._cc_engine_presentation_suspended(),
+        mode: window.caocaoWebTarget.engine._cc_engine_main_window_mode(),
+      }));
+      assert.equal(resumed.suspended, 0);
+      assert.equal(resumed.mode, 3);
+    }
   }
 
   const speedRoot = await pagePoint(page, 138, -6);

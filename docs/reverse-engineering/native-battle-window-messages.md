@@ -37,6 +37,25 @@ text is used when nonempty and its `lstrlenA` GBK length does not exceed
 depth drains and the scenario camera is centered. Resource `345` is not used
 by this path.
 
+The browser now preserves the surrounding `0x449CEC` transaction rather than
+only opening the resource template. `0x449DE6(0)` is represented by a
+presentation-suspension state and main-window mode zero: the story clock stops
+advancing, battlefield animation cannot move on behind the modal, and the
+caption's maximize/minimize controls are rendered disabled while the close
+button remains available. Confirming resource `339` drains the event-driven
+modal boundary, invokes the `0x45A0CE(0)` camera-rectangle condition, restores
+the story scene mode and then resumes the clock. The command is also ignored
+when `DAT_004B3D08 >= 0x3A`, as in the native branch.
+
+EEX opcode `0x5B` (`91`) previously remained the unsupported opcode after the
+first battle scene was entered. Its shared-core path now follows `0x416CBB`:
+four coordinates are stored as bytes, `0xFFFF` mode normalizes to zero, mode
+zero marks the live rectangle (`0x004B3D10`) and immediately executes the
+centering half of `0x45A0CE`; a non-zero mode clears the live flag. The native
+six-phase rectangle flash painting remains an explicit boundary because the
+host-owned `drawRange` and wait sinks have not yet been assigned exact browser
+surfaces.
+
 The remaining visible toolbar commands now enter their native wrappers:
 
 - `0x449D96` only opens the small map in runtime mode 3. On its first branch

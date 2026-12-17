@@ -172,6 +172,10 @@ class StoryRuntime {
   std::int32_t battle_phase() const noexcept { return battle_phase_; }
   std::int32_t battle_camera_x() const noexcept { return battle_camera_x_; }
   std::int32_t battle_camera_y() const noexcept { return battle_camera_y_; }
+  bool battle_camera_rectangle_active() const noexcept {
+    return battle_camera_rectangle_active_;
+  }
+  bool center_battle_camera_rectangle(bool force) noexcept;
   std::int32_t battle_move_cell(std::int32_t index) const noexcept;
   std::int32_t battle_attack_cell(std::int32_t index) const noexcept;
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
@@ -323,6 +327,7 @@ class StoryRuntime {
   void reset_battle_interaction() noexcept;
   void initialize_battle_camera() noexcept;
   void update_battle_camera(std::uint8_t direction) noexcept;
+  void apply_camera_rectangle_91(const Instruction& instruction) noexcept;
   void update_battle_interaction() noexcept;
   void select_battle_actor(std::int32_t slot) noexcept;
   void begin_battle_movement(std::int32_t x, std::int32_t y) noexcept;
@@ -437,6 +442,11 @@ class StoryRuntime {
   std::int32_t battle_phase_{0};
   std::int32_t battle_camera_x_{0};
   std::int32_t battle_camera_y_{0};
+  bool battle_camera_rectangle_active_{false};
+  std::uint8_t battle_camera_rectangle_left_{0};
+  std::uint8_t battle_camera_rectangle_top_{0};
+  std::uint8_t battle_camera_rectangle_right_{0};
+  std::uint8_t battle_camera_rectangle_bottom_{0};
   std::int32_t battle_origin_x_{0};
   std::int32_t battle_origin_y_{0};
   std::uint8_t battle_origin_direction_{2};

@@ -2250,6 +2250,9 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.battlePhase = String(engine._cc_engine_story_battle_phase());
   context.canvas.dataset.battleCameraX = String(engine._cc_engine_story_battle_camera_x());
   context.canvas.dataset.battleCameraY = String(engine._cc_engine_story_battle_camera_y());
+  context.canvas.dataset.battleCameraRectangleActive = String(
+    engine._cc_engine_story_battle_camera_rectangle_active(),
+  );
   context.canvas.dataset.battleHoverX = String(engine._cc_engine_story_battle_hover_x());
   context.canvas.dataset.battleHoverY = String(engine._cc_engine_story_battle_hover_y());
   context.canvas.dataset.battleUnitInfo = String(

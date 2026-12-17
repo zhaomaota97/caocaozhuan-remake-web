@@ -70,6 +70,8 @@ class StartupApplication {
   std::int32_t hovered_menu() const noexcept { return hovered_menu_; }
   std::int32_t pressed_menu() const noexcept { return pressed_menu_; }
   std::int32_t speed_multiplier() const noexcept { return speed_multiplier_; }
+  bool presentation_suspended() const noexcept { return presentation_suspended_; }
+  std::int32_t main_window_mode() const noexcept { return main_window_mode_; }
   std::int32_t take_command() noexcept;
   bool take_pointer_consumed() noexcept;
   bool take_audio(AudioCommand& command) noexcept;
@@ -234,6 +236,8 @@ class StartupApplication {
   void open_native_dialog(std::int32_t resource) noexcept;
   void layout_native_dialog_339() noexcept;
   void close_native_dialog() noexcept;
+  void begin_victory_condition_presentation() noexcept;
+  void finish_victory_condition_presentation() noexcept;
   void rebuild_native_dialog_rows() noexcept;
   std::int32_t hit_test_native_dialog_control(std::int32_t x,
                                               std::int32_t y) const noexcept;
@@ -273,6 +277,8 @@ class StartupApplication {
   std::uint32_t host_now_ms_{0};
   std::uint32_t scaled_now_ms_{0};
   std::int32_t speed_multiplier_{1};
+  bool presentation_suspended_{false};
+  std::int32_t main_window_mode_{0};
   bool focused_{true};
   bool menu_visible_{false};
   std::int32_t hovered_menu_{-1};
