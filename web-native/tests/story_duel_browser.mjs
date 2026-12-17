@@ -102,9 +102,11 @@ try {
     engine._cc_engine_update(10350);
     render();
     const firstCharacter = canvas.dataset.storyDuelTextPages;
+    const firstPanels = canvas.dataset.storyDuelTextPanels;
     engine._cc_engine_update(10600);
     render();
     const secondPane = canvas.dataset.storyDuelTextPages;
+    const secondPanels = canvas.dataset.storyDuelTextPanels;
     engine._cc_engine_update(10650);
     render();
     const secondCharacter = canvas.dataset.storyDuelTextPages;
@@ -122,7 +124,9 @@ try {
       right,
       beforeText,
       firstCharacter,
+      firstPanels,
       secondPane,
+      secondPanels,
       secondCharacter,
       closing,
       complete: {
@@ -157,7 +161,9 @@ try {
   assert.equal(result.complete.stages, '1111');
   assert.equal(result.beforeText, '0:0;0:0');
   assert.equal(result.firstCharacter, '0:2;0:0');
+  assert.equal(result.firstPanels, '120,32,0x120,0x40');
   assert.equal(result.secondPane, '0:2;0:0');
+  assert.equal(result.secondPanels, '120,32,0x120,0x40;184,288,0x120,0x40');
   assert.equal(result.secondCharacter, '0:2;0:1');
   assert.equal(result.closing.phase, '3');
   assert.equal(result.closing.textPages, '0:2;0:1');

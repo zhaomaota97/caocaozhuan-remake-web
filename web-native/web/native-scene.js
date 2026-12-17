@@ -3051,6 +3051,7 @@ export async function loadNativeScene(engine) {
       if (logo) context.drawImage(logo, left, top);
       drawDuelBorder(context, activePalette, left, top, right, bottom, phase >= 2);
 
+      const textPanelRects = [];
       for (let side = 0; side < 2; side += 1) {
         const shown = side === 0 ? showLeft : showRight;
         if (!shown) continue;
@@ -3100,6 +3101,22 @@ export async function loadNativeScene(engine) {
         const textBaseY = top + (side === 0 ? 0x20 : 0x120);
         const textX = textBaseX + 0x10;
         const textY = textBaseY + 5;
+        // The non-empty branch of 0x4431AF paints the 0x120x0x40 windowed
+        // surface between the two 0x10x0x40 MARK.E5 caps. The small tail is
+        // the matching 0x198C0/0x199C0 resource at +0x18 from the pane top.
+        if (raw.length !== 0) {
+          textPanelRects.push(
+            `${textBaseX - left},${textBaseY - top},0x120,0x40`,
+          );
+          drawPanel(context, this, textBaseX + 0x10, textBaseY, 0x120, 0x40);
+          context.drawImage(this.leftCap, textBaseX, textBaseY);
+          context.drawImage(this.rightCap, textBaseX + 0x130, textBaseY);
+          context.drawImage(
+            side === 0 ? this.tailLeft : this.tailRight,
+            side === 0 ? textBaseX - 0x10 : textBaseX + 0x140,
+            textBaseY + 0x18,
+          );
+        }
         const paragraphStart = Math.max(
           0, engine._cc_engine_story_duel_text_paragraph_start(side),
         );
@@ -3161,6 +3178,7 @@ export async function loadNativeScene(engine) {
         `${engine._cc_engine_story_duel_text_paragraph_start(0)}:${engine._cc_engine_story_duel_text_visible_length(0)}`,
         `${engine._cc_engine_story_duel_text_paragraph_start(1)}:${engine._cc_engine_story_duel_text_visible_length(1)}`,
       ].join(';');
+      context.canvas.dataset.storyDuelTextPanels = textPanelRects.join(';');
       return true;
     },
     drawChapterBanner(context, engine, clientX, clientY) {
