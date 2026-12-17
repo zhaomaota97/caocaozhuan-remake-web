@@ -1,6 +1,7 @@
 import createEngineModule from "./caocao_core.js";
 import {
   drawNativeApplicationMenu,
+  drawNativeDialog,
   drawNativeScene,
   loadNativeScene,
 } from "./native-scene.js";
@@ -446,6 +447,7 @@ async function start() {
       engine._cc_engine_hovered_menu(),
       engine._cc_engine_pressed_menu(),
     );
+    drawNativeDialog(context, engine, nativeScene);
     canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
     canvas.dataset.storyDialogue = String(engine._cc_engine_story_dialogue_visible());
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
@@ -515,6 +517,25 @@ async function start() {
     engine._cc_engine_set_pointer(point.x, point.y);
     engine._cc_engine_story_pointer_secondary();
     canvas.dataset.secondaryAction = "cancel";
+  });
+  window.addEventListener("keydown", (event) => {
+    const virtualKeys = {
+      Escape: 0x1b,
+      ArrowLeft: 0x25,
+      ArrowUp: 0x26,
+      ArrowRight: 0x27,
+      ArrowDown: 0x28,
+      Enter: 0x0d,
+      " ": 0x20,
+      F10: 0x79,
+    };
+    const virtualKey = virtualKeys[event.key];
+    if (virtualKey === undefined) return;
+    if (engine._cc_engine_key_down(virtualKey)) {
+      event.preventDefault();
+      const command = engine._cc_engine_take_command();
+      if (command !== 0) canvas.dataset.command = String(command);
+    }
   });
   canvas.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
   window.addEventListener("blur", () => engine._cc_engine_set_focus(0));

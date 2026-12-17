@@ -62,6 +62,7 @@ class StartupApplication {
   void pointer_down() noexcept;
   void pointer_up() noexcept;
   void cancel_pointer() noexcept;
+  bool key_down(std::int32_t virtual_key) noexcept;
 
   Stage stage() const noexcept { return stage_; }
   bool focused() const noexcept { return focused_; }
@@ -107,6 +108,20 @@ class StartupApplication {
   std::int32_t top_menu_item_label_size(std::int32_t root,
                                         std::int32_t index) const noexcept;
 
+  bool native_dialog_visible() const noexcept { return native_dialog_resource_ != 0; }
+  std::int32_t native_dialog_resource() const noexcept {
+    return native_dialog_resource_;
+  }
+  std::int32_t native_dialog_hovered_control() const noexcept {
+    return native_dialog_hovered_control_;
+  }
+  std::int32_t native_dialog_pressed_control() const noexcept {
+    return native_dialog_pressed_control_;
+  }
+  Rect native_dialog_rect() const noexcept;
+  Rect native_dialog_client_rect() const noexcept;
+  Rect native_dialog_confirm_rect() const noexcept;
+
   const char* window_title() const noexcept;
   const char* presentation_asset() const noexcept;
   const char* menu_asset() const noexcept;
@@ -134,6 +149,11 @@ class StartupApplication {
   std::int32_t hit_test_top_menu_item(std::int32_t root, std::int32_t x,
                                       std::int32_t y) const noexcept;
   void close_top_menu() noexcept;
+  void activate_top_menu_item(std::int32_t root, std::int32_t index) noexcept;
+  void open_native_dialog(std::int32_t resource) noexcept;
+  void close_native_dialog() noexcept;
+  std::int32_t hit_test_native_dialog_control(std::int32_t x,
+                                              std::int32_t y) const noexcept;
 
   Stage stage_{Stage::press_video};
   std::uint32_t third_wave_deadline_ms_{0};
@@ -145,6 +165,9 @@ class StartupApplication {
   std::int32_t top_menu_hovered_root_{-1};
   std::int32_t top_menu_hovered_item_{-1};
   std::int32_t top_menu_pressed_item_{-1};
+  std::int32_t native_dialog_resource_{0};
+  std::int32_t native_dialog_hovered_control_{-1};
+  std::int32_t native_dialog_pressed_control_{-1};
   std::int32_t queued_command_{0};
   AudioCommand audio_queue_[8]{};
   std::uint8_t audio_head_{0};

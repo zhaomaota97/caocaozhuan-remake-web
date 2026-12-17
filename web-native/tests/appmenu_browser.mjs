@@ -24,8 +24,102 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.stage === "application_menu",
   );
-
   const canvas = page.locator("#game-window");
+
+  await page.keyboard.press("F10");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.topMenuOpenRoot === "0",
+  );
+  await page.keyboard.press("ArrowDown");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.topMenuHoveredItem === "1",
+  );
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  for (let index = 0; index < 4; index += 1) await page.keyboard.press("ArrowDown");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.topMenuHoveredItem === "7",
+  );
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.command === "40073",
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "348",
+  );
+  assert.equal(await canvas.getAttribute("data-native-dialog-width"), "315");
+  assert.equal(await canvas.getAttribute("data-native-dialog-height"), "146");
+  assert.equal(await canvas.getAttribute("data-native-dialog-client-width"), "299");
+  assert.equal(await canvas.getAttribute("data-native-dialog-client-height"), "107");
+  const dialogPixels = await page.evaluate(async () => {
+    const element = document.querySelector("#game-window");
+    const context = element.getContext("2d");
+    const { engine } = window.caocaoWebTarget;
+    const load = async (path) => {
+      const image = new Image();
+      image.src = new URL(path, location.href).href;
+      await image.decode();
+      return image;
+    };
+    const matches = async (path, x, y, width, height) => {
+      const expected = document.createElement("canvas");
+      expected.width = width;
+      expected.height = height;
+      const expectedContext = expected.getContext("2d");
+      expectedContext.drawImage(await load(path), 0, 0);
+      const wanted = expectedContext.getImageData(0, 0, width, height).data;
+      const actual = context.getImageData(
+        x + engine._cc_engine_client_origin_x(),
+        y + engine._cc_engine_client_origin_y(),
+        width,
+        height,
+      ).data;
+      if (wanted.length !== actual.length) return false;
+      for (let index = 0; index < wanted.length; index += 1) {
+        if (wanted[index] !== actual[index]) return false;
+      }
+      return true;
+    };
+    return {
+      client: await matches(
+        "assets/native-scene/native-dialog/version-info-client.png",
+        engine._cc_engine_native_dialog_client_x(),
+        engine._cc_engine_native_dialog_client_y(),
+        299,
+        107,
+      ),
+      caption: await matches(
+        "assets/native-scene/native-dialog/version-info-caption-active.png",
+        engine._cc_engine_native_dialog_x(),
+        engine._cc_engine_native_dialog_y(),
+        315,
+        31,
+      ),
+    };
+  });
+  assert.deepEqual(dialogPixels, { client: true, caption: true });
+  await canvas.screenshot({
+    path: path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "dist",
+      "version-info-dialog.png",
+    ),
+  });
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "0",
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.command === "2",
+  );
+  await page.keyboard.press("F10");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.topMenuOpenRoot === "-1",
+  );
+
   const box = await canvas.boundingBox();
   assert.ok(box);
   const point = (clientX, clientY) => page.evaluate(({ clientX, clientY }) => {
@@ -72,7 +166,7 @@ try {
     "-1",
   );
   assert.deepEqual(pageErrors, []);
-  console.log("PASS: browser APPMENU layout, hover and native command id 102");
+  console.log("PASS: browser APPMENU keyboard/pointer paths and native version-info dialog");
 } finally {
   await browser.close();
 }

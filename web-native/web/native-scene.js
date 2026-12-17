@@ -406,6 +406,53 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   }
 }
 
+export function drawNativeDialog(context, engine, scene) {
+  const resource = engine._cc_engine_native_dialog_resource();
+  const canvas = context.canvas;
+  canvas.dataset.nativeDialogResource = String(resource);
+  canvas.dataset.nativeDialogHoveredControl = String(
+    engine._cc_engine_native_dialog_hovered_control(),
+  );
+  canvas.dataset.nativeDialogPressedControl = String(
+    engine._cc_engine_native_dialog_pressed_control(),
+  );
+  if (resource !== 348 || !scene.nativeDialogs) return;
+
+  const x = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_x();
+  const y = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_y();
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const clientX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_client_x();
+  const clientY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_client_y();
+  const clientWidth = engine._cc_engine_native_dialog_client_width();
+  const clientHeight = engine._cc_engine_native_dialog_client_height();
+  const caption = engine._cc_engine_focused()
+    ? scene.nativeDialogs.versionInfoCaptionActive
+    : scene.nativeDialogs.versionInfoCaptionInactive;
+
+  context.fillStyle = '#000000';
+  context.fillRect(x, y + 31, width, height - 31);
+  context.drawImage(
+    scene.nativeDialogs.versionInfoClient,
+    clientX,
+    clientY,
+    clientWidth,
+    clientHeight,
+  );
+  context.drawImage(caption, x, y, width, 31);
+
+  canvas.dataset.nativeDialogX = String(x);
+  canvas.dataset.nativeDialogY = String(y);
+  canvas.dataset.nativeDialogWidth = String(width);
+  canvas.dataset.nativeDialogHeight = String(height);
+  canvas.dataset.nativeDialogClientWidth = String(clientWidth);
+  canvas.dataset.nativeDialogClientHeight = String(clientHeight);
+}
+
 function actorFrames(bytes, palette) {
   return Array.from({ length: 20 }, (_, index) => {
     const offset = index * 48 * 64;
@@ -517,7 +564,10 @@ export async function loadNativeScene(engine) {
   const targetPanelData = JSON.parse(
     new TextDecoder().decode(await loadBytes('target-panel-data.json')),
   );
-  const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns] =
+  const [
+    disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
+    versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
+  ] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
       loadImageAsset('strip.png'),
@@ -526,6 +576,9 @@ export async function loadNativeScene(engine) {
       loadBytes('native-battle-header-patterns.json').then(
         (bytes) => JSON.parse(new TextDecoder().decode(bytes)),
       ),
+      loadImageAsset('native-dialog/version-info-client.png'),
+      loadImageAsset('native-dialog/version-info-caption-active.png'),
+      loadImageAsset('native-dialog/version-info-caption-inactive.png'),
     ]);
   const facePaletteRecord = portraits.palettes.find((row) => row.file === "Pmpalet.e5" && row.index === 0);
   const portraitPalette = hexBytes(facePaletteRecord.nativeBgrBase64);
@@ -613,6 +666,11 @@ export async function loadNativeScene(engine) {
   };
   return {
     palette,
+    nativeDialogs: {
+      versionInfoClient,
+      versionInfoCaptionActive,
+      versionInfoCaptionInactive,
+    },
     background: tileMajorCanvas(mmap, 640, 400, palette),
     get battleMap() {
       return battleMap;

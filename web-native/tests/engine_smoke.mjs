@@ -414,6 +414,61 @@ assert.equal(engine._cc_engine_top_menu_item_command(0, 0), 102);
 assert.equal(engine._cc_engine_top_menu_item_command(0, 1), 101);
 assert.equal(engine._cc_engine_top_menu_item_state(0, 2), 3);
 assert.equal(engine._cc_engine_top_menu_popup_width(0), 140);
+assert.equal(engine._cc_engine_key_down(0x79), 1, "F10 opens APPMENU");
+assert.equal(engine._cc_engine_top_menu_open_root(), 0);
+assert.equal(engine._cc_engine_top_menu_hovered_item(), 0);
+engine._cc_engine_key_down(0x28);
+assert.equal(engine._cc_engine_top_menu_hovered_item(), 1);
+engine._cc_engine_key_down(0x26);
+assert.equal(engine._cc_engine_top_menu_hovered_item(), 0);
+engine._cc_engine_key_down(0x27);
+assert.equal(engine._cc_engine_top_menu_open_root(), 1);
+engine._cc_engine_key_down(0x27);
+assert.equal(engine._cc_engine_top_menu_open_root(), 2);
+for (let index = 0; index < 4; index += 1) engine._cc_engine_key_down(0x28);
+assert.equal(engine._cc_engine_top_menu_hovered_item(), 7,
+  "keyboard skips disabled rows and separators");
+assert.equal(engine._cc_engine_key_down(0x0d), 1);
+assert.equal(engine._cc_engine_take_command(), 40073);
+assert.equal(engine._cc_engine_top_menu_open_root(), -1);
+assert.equal(engine._cc_engine_native_dialog_visible(), 1);
+assert.equal(engine._cc_engine_native_dialog_resource(), 348);
+assert.equal(engine._cc_engine_native_dialog_width(), 315);
+assert.equal(engine._cc_engine_native_dialog_height(), 146);
+assert.equal(engine._cc_engine_native_dialog_client_width(), 299);
+assert.equal(engine._cc_engine_native_dialog_client_height(), 107);
+assert.equal(engine._cc_engine_key_down(0x1b), 1);
+assert.equal(engine._cc_engine_native_dialog_visible(), 0);
+engine._cc_engine_key_down(0x79);
+engine._cc_engine_key_down(0x27);
+engine._cc_engine_key_down(0x27);
+for (let index = 0; index < 4; index += 1) engine._cc_engine_key_down(0x28);
+engine._cc_engine_key_down(0x0d);
+assert.equal(engine._cc_engine_native_dialog_visible(), 1);
+assert.equal(engine._cc_engine_take_command(), 40073);
+const dialogConfirm = {
+  x: engine._cc_engine_native_dialog_confirm_x(),
+  y: engine._cc_engine_native_dialog_confirm_y(),
+  width: engine._cc_engine_native_dialog_confirm_width(),
+  height: engine._cc_engine_native_dialog_confirm_height(),
+};
+assert.deepEqual(
+  [dialogConfirm.width, dialogConfirm.height],
+  [65, 21],
+);
+engine._cc_engine_set_pointer(
+  dialogConfirm.x + 2,
+  dialogConfirm.y + 2,
+);
+assert.equal(engine._cc_engine_native_dialog_hovered_control(), 2);
+engine._cc_engine_pointer_down();
+assert.equal(engine._cc_engine_native_dialog_pressed_control(), 2);
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_take_command(), 2);
+assert.equal(engine._cc_engine_native_dialog_visible(), 0);
+engine._cc_engine_key_down(0x79);
+engine._cc_engine_key_down(0x1b);
+assert.equal(engine._cc_engine_top_menu_open_root(), -1, "Escape closes APPMENU");
 engine._cc_engine_set_pointer(20, -10);
 engine._cc_engine_pointer_down();
 engine._cc_engine_pointer_up();

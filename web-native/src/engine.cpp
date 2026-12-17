@@ -189,6 +189,70 @@ std::int32_t cc_engine_top_menu_item_label_size(std::int32_t root,
   return g_application.top_menu_item_label_size(root, index);
 }
 
+std::int32_t cc_engine_native_dialog_visible() noexcept {
+  return g_application.native_dialog_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_native_dialog_resource() noexcept {
+  return g_application.native_dialog_resource();
+}
+
+std::int32_t cc_engine_native_dialog_hovered_control() noexcept {
+  return g_application.native_dialog_hovered_control();
+}
+
+std::int32_t cc_engine_native_dialog_pressed_control() noexcept {
+  return g_application.native_dialog_pressed_control();
+}
+
+std::int32_t cc_engine_native_dialog_x() noexcept {
+  return g_application.native_dialog_rect().x;
+}
+
+std::int32_t cc_engine_native_dialog_y() noexcept {
+  return g_application.native_dialog_rect().y;
+}
+
+std::int32_t cc_engine_native_dialog_width() noexcept {
+  return g_application.native_dialog_rect().width;
+}
+
+std::int32_t cc_engine_native_dialog_height() noexcept {
+  return g_application.native_dialog_rect().height;
+}
+
+std::int32_t cc_engine_native_dialog_client_x() noexcept {
+  return g_application.native_dialog_client_rect().x;
+}
+
+std::int32_t cc_engine_native_dialog_client_y() noexcept {
+  return g_application.native_dialog_client_rect().y;
+}
+
+std::int32_t cc_engine_native_dialog_client_width() noexcept {
+  return g_application.native_dialog_client_rect().width;
+}
+
+std::int32_t cc_engine_native_dialog_client_height() noexcept {
+  return g_application.native_dialog_client_rect().height;
+}
+
+std::int32_t cc_engine_native_dialog_confirm_x() noexcept {
+  return g_application.native_dialog_confirm_rect().x;
+}
+
+std::int32_t cc_engine_native_dialog_confirm_y() noexcept {
+  return g_application.native_dialog_confirm_rect().y;
+}
+
+std::int32_t cc_engine_native_dialog_confirm_width() noexcept {
+  return g_application.native_dialog_confirm_rect().width;
+}
+
+std::int32_t cc_engine_native_dialog_confirm_height() noexcept {
+  return g_application.native_dialog_confirm_rect().height;
+}
+
 const char* cc_engine_window_title() noexcept { return g_application.window_title(); }
 
 const char* cc_engine_presentation_asset() noexcept {
@@ -234,6 +298,10 @@ void cc_engine_pointer_down() noexcept { g_application.pointer_down(); }
 void cc_engine_pointer_up() noexcept { g_application.pointer_up(); }
 
 void cc_engine_cancel_pointer() noexcept { g_application.cancel_pointer(); }
+
+std::int32_t cc_engine_key_down(std::int32_t virtual_key) noexcept {
+  return g_application.key_down(virtual_key) ? 1 : 0;
+}
 
 std::int32_t cc_engine_take_command() noexcept { return g_application.take_command(); }
 
