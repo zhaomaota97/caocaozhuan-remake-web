@@ -1051,6 +1051,10 @@ export async function loadNativeScene(engine) {
   const targetPanelData = JSON.parse(
     new TextDecoder().decode(await loadBytes('target-panel-data.json')),
   );
+  const terrainNames = new Map(
+    JSON.parse(new TextDecoder().decode(await loadBytes('terrain-names.json')))
+      .map((row) => [row.terrain, hexBytes(row.rawHex)]),
+  );
   const [phaseGlyph48, phaseGlyph64, titleGlyph, battleMapNames] = await Promise.all([
     loadJsonAsset('map-data/native-battle-phase-glyphs-48.json'),
     loadJsonAsset('map-data/native-battle-phase-glyphs-64.json'),
@@ -1609,6 +1613,7 @@ export async function loadNativeScene(engine) {
     targetPanel: {
       characters: new Map(targetPanelData.characters.map((row) => [row.id, hexBytes(row.raw)])),
       classes: new Map(targetPanelData.classes.map((row) => [row.classId, hexBytes(row.raw)])),
+      terrains: terrainNames,
       get resources() {
         return getSceneDerivedAssets().targetPanelResources;
       },
@@ -2427,25 +2432,98 @@ function darkenedTargetFrame(context, scene, key, x, y, width, height) {
   frameContext.drawImage(context.canvas, x, y, width, height, 0, 0, width, height);
   const image = frameContext.getImageData(0, 0, width, height);
   for (let offset = 0; offset < image.data.length; offset += 4) {
-    image.data[offset] = Math.max(0, image.data[offset] - 64);
-    image.data[offset + 1] = Math.max(0, image.data[offset + 1] - 64);
-    image.data[offset + 2] = Math.max(0, image.data[offset + 2] - 64);
+    const color = [
+      image.data[offset + 2] >> 4,
+      image.data[offset] >> 4,
+      image.data[offset + 1] >> 4,
+    ];
+    const index = paletteColorIndex(color, scene.palette);
+    const paletteOffset = index * 3;
+    const darkened = scene.paletteLookup[
+      Math.max(0, (scene.palette[paletteOffset] >> 4) - 4) * 0x100 +
+      Math.max(0, (scene.palette[paletteOffset + 1] >> 4) - 4) * 0x10 +
+      Math.max(0, (scene.palette[paletteOffset + 2] >> 4) - 4)
+    ] ?? 0;
+    const [red, green, blue] = nativePaletteRgb(scene.palette, darkened);
+    image.data[offset] = red;
+    image.data[offset + 1] = green;
+    image.data[offset + 2] = blue;
   }
   frameContext.putImageData(image, 0, 0);
   scene.targetResultFrame = { key, canvas };
   return canvas;
 }
 
+function nativeProjectBattleViewportCoordinate(
+  sourceX, sourceY, width, height, objectX, objectY, objectId,
+  cameraX, cameraY,
+) {
+  const cameraCellX = Math.trunc(cameraX / BATTLE_TILE);
+  const cameraCellY = Math.trunc(cameraY / BATTLE_TILE);
+  let x = ((sourceX & 0xff) - cameraCellX) & 0xff;
+  let y = (((sourceY & 0xff) - cameraCellY) & 0xff);
+  const oldX = x;
+  const oldY = y;
+  const halfWidth = Math.trunc(BATTLE_VIEW_WIDTH / 0x60) & 0xff;
+  const halfHeight = Math.trunc(BATTLE_VIEW_HEIGHT / 0x60) & 0xff;
+  const step = (width & 0xff) > 0x7f ? (width & 0xff) - 0x100 : width & 0xff;
+  if ((objectId & 0xff) === 0xff) {
+    x = (x + (x < halfWidth ? 1 : -step)) & 0xff;
+    y = (y + (y < halfHeight ? 0 : -(height - 1))) & 0xff;
+    return [x, y];
+  }
+
+  const targetX = ((objectX & 0xff) - cameraCellX) & 0xff;
+  const targetY = ((objectY & 0xff) - cameraCellY) & 0xff;
+  x = (x + (oldX < halfWidth ? 1 : -step)) & 0xff;
+  y = (y + (oldY < halfHeight ? 0 : -(height - 1))) & 0xff;
+  if (
+    x <= targetX && targetX < x + width &&
+    y <= targetY && targetY < y + height
+  ) {
+    if (oldX < halfWidth && width <= oldX) {
+      x = (x - (step + 1)) & 0xff;
+    } else if (
+      halfWidth <= oldX &&
+      width < Math.trunc(BATTLE_VIEW_WIDTH / BATTLE_TILE) - oldX
+    ) {
+      x = (x + step + 1) & 0xff;
+    }
+    coordinateLoop: for (;;) {
+      while (true) {
+        if (
+          targetX < x || x + width <= targetX ||
+          targetY < y || y + height <= targetY
+        ) break coordinateLoop;
+        if (halfHeight <= oldY) break;
+        y = (y + 1) & 0xff;
+        if (Math.trunc(BATTLE_VIEW_HEIGHT / BATTLE_TILE) <= y + height) {
+          break coordinateLoop;
+        }
+      }
+      y = (y - 1) & 0xff;
+      if (y === 0) break;
+    }
+  }
+  return [x, y];
+}
+
 function drawBattleResourcePanel(context, engine, scene, clientX, clientY, options) {
-  const { slot: targetSlot, hpDamage, mpDamage, panelKey } = options;
+  const {
+    slot: targetSlot, hpDamage, mpDamage, panelKey, defaultInfo = false,
+    objectSelector = targetSlot,
+  } = options;
   const targetX = engine._cc_engine_story_battle_actor_x(targetSlot);
   const targetY = engine._cc_engine_story_battle_actor_y(targetSlot);
   const cameraX = engine._cc_engine_story_battle_camera_x();
   const cameraY = engine._cc_engine_story_battle_camera_y();
   const detail = engine._cc_engine_story_battle_actor_render_mode(targetSlot) === 0;
-  const frameHeight = detail ? 3 : 2;
-  const frameCellX = Math.max(0, Math.min(9, Math.floor((targetX * BATTLE_TILE - cameraX) / BATTLE_TILE)));
-  const frameCellY = Math.max(0, Math.min(5, Math.floor((targetY * BATTLE_TILE - cameraY) / BATTLE_TILE)));
+  const frameHeight = defaultInfo ? 2 : detail ? 3 : 2;
+  const [frameCellX, frameCellY] = nativeProjectBattleViewportCoordinate(
+    targetX, targetY, 4, frameHeight,
+    targetX, targetY, objectSelector,
+    cameraX, cameraY,
+  );
   const frameX = clientX + frameCellX * BATTLE_TILE;
   const frameY = clientY + 40 + frameCellY * BATTLE_TILE;
   const frameWidth = 4 * BATTLE_TILE;
@@ -2470,7 +2548,7 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const textX = frameX + 8;
   const panelX = frameX + 0x30;
   const panelY = frameY + 8;
-  const foreground = '#f0f0f0';
+  const foreground = paletteColor(scene, 0x12);
   const shadow = paletteColor(scene, 0x1f);
   const unitId = engine._cc_engine_story_battle_actor_unit(targetSlot);
   const classId = engine._cc_engine_story_battle_actor_class(targetSlot);
@@ -2482,13 +2560,50 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const status = engine._cc_engine_story_battle_actor_status_flags(targetSlot);
   const name = scene.targetPanel.characters.get(unitId) ?? hexBytes('');
   const className = scene.targetPanel.classes.get(classId) ?? hexBytes('');
-  const drawText = (bytes, x, y, color = foreground) => {
-    drawGlyphBytes(context, scene.nameFont, bytes, x + 1, y + 1, shadow, 0x120, 8, 16);
+  const drawText = (bytes, x, y, color = foreground, shadowColor = shadow) => {
+    if (shadowColor !== null) {
+      for (const [offsetX, offsetY] of [
+        [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1],
+      ]) {
+        drawGlyphBytes(
+          context, scene.nameFont, bytes, x + offsetX, y + offsetY,
+          shadowColor, 0x120, 8, 16,
+        );
+      }
+    }
     drawGlyphBytes(context, scene.nameFont, bytes, x, y, color, 0x120, 8, 16);
   };
-  drawText(name, textX, panelY + 8);
-  drawText(asciiBytes(`Lv${level}`), textX + 9 * 8, panelY + 8);
-  drawText(className, textX + 14 * 8, panelY + 8);
+  const headerY = defaultInfo ? frameY + 4 : panelY + 8;
+  if (defaultInfo) {
+    const renderMode = engine._cc_engine_story_battle_actor_render_mode(targetSlot);
+    const flags = engine._cc_engine_story_battle_actor_flags(targetSlot);
+    const nameGreen = renderMode === 0 && (flags & 2) !== 0 ? 0x18 : 0x12;
+    const nameOutline = renderMode === 0
+      ? 0x2a
+      : renderMode === 1 ? 0xad : 0xac;
+    drawText(
+      name, textX, headerY,
+      paletteColor(scene, nameGreen), paletteColor(scene, nameOutline),
+    );
+    drawText(
+      className,
+      textX + 9 * 8,
+      headerY,
+      foreground,
+      null,
+    );
+    drawText(
+      asciiBytes(` Lv${String(level).padStart(2, ' ')}`),
+      textX + 9 * 8 + className.length * 8,
+      headerY,
+      foreground,
+      null,
+    );
+  } else {
+    drawText(name, textX, headerY);
+    drawText(asciiBytes(`Lv${level}`), textX + 9 * 8, headerY);
+    drawText(className, textX + 14 * 8, headerY);
+  }
 
   let start = scene.battleTargetPanelStarted;
   if (!start || scene.battleTargetPanelKey !== panelKey) {
@@ -2502,32 +2617,103 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const displayHp = hp + hpDamage - Math.floor(hpDamage * progress);
   const displayMp = mp + mpDamage - Math.floor(mpDamage * progress);
   const bars = [
-    { kind: 0, y: panelY + 0x28, value: displayHp, max: maxHp },
-    { kind: 1, y: panelY + 0x40, value: displayMp, max: maxMp },
-    ...(detail ? [{ kind: 2, y: panelY + 0x58, value: status, max: 100 }] : []),
+    { kind: 0, y: defaultInfo ? frameY + 32 : panelY + 0x28, textY: defaultInfo ? frameY + 24 : panelY + 0x28, value: displayHp, max: maxHp },
+    { kind: 1, y: defaultInfo ? frameY + 56 : panelY + 0x40, textY: defaultInfo ? frameY + 48 : panelY + 0x40, value: displayMp, max: maxMp },
+    ...(detail && !defaultInfo
+      ? [{ kind: 2, y: panelY + 0x58, textY: panelY + 0x58, value: status, max: 100 }]
+      : []),
   ];
   for (let index = 0; index < bars.length; index += 1) {
-    drawTargetPanelIcon(context, scene, { kind: index }, textX + 8, panelY + 0x20 + index * 0x18);
+    drawTargetPanelIcon(
+      context,
+      scene,
+      { kind: index },
+      textX + 8,
+      defaultInfo ? bars[index].y - 8 : panelY + 0x20 + index * 0x18,
+    );
   }
   for (const bar of bars) {
     context.fillStyle = shadow;
     context.fillRect(panelX, bar.y, 0x80, 8);
     const percent = bar.max === 0 ? 0 : Math.trunc(Math.trunc(bar.value * 100 / bar.max) * 0x80 / 100);
     drawTargetPanelBar(context, scene, bar.kind, panelX, bar.y, Math.max(0, Math.min(0x80, percent)));
-    drawText(asciiBytes(String(bar.value)), panelX + 0x38 - String(bar.value).length * 8, bar.y);
-    drawText(hexBytes('2f'), panelX + 0x40, bar.y);
-    drawText(asciiBytes(String(bar.max)), panelX + 0x68 - String(bar.max).length * 8, bar.y);
+    const textY = bar.textY ?? bar.y;
+    drawText(asciiBytes(String(bar.value)), panelX + 0x38 - String(bar.value).length * 8, textY);
+    drawText(hexBytes('2f'), panelX + 0x40, textY);
+    drawText(asciiBytes(String(bar.max)), panelX + 0x68 - String(bar.max).length * 8, textY);
   }
-  if (detail) {
+  if (detail && !defaultInfo) {
     const itemY = panelY + 0x70;
     const first = engine._cc_engine_story_battle_actor_equipment(targetSlot, 0);
     const second = engine._cc_engine_story_battle_actor_equipment(targetSlot, 1);
     if (first !== 0xff) drawTargetPanelIcon(context, scene, { itemSlot: 0 }, textX + 0x10, itemY);
     if (second !== 0xff) drawTargetPanelIcon(context, scene, { itemSlot: 1 }, textX + 0x68, itemY);
   }
+  if (defaultInfo) {
+    const footerY = frameY + 0x4b;
+    const renderMode = engine._cc_engine_story_battle_actor_render_mode(targetSlot);
+    if (renderMode === 0) {
+      drawText(asciiBytes('Exp'), textX + 8, footerY, foreground, null);
+      const experience = engine._cc_engine_story_battle_actor_experience(targetSlot);
+      drawText(
+        asciiBytes(
+          experience < 0 || experience === 0xff
+            ? 'MAX'
+            : String(experience).padStart(3, ' '),
+        ),
+        textX + 48,
+        footerY,
+        foreground,
+        null,
+      );
+    } else {
+      const affiliation = engine._cc_engine_story_battle_actor_affiliation(targetSlot);
+      drawText(
+        affiliation < 0x23 ? hexBytes('d3d1befc') : hexBytes('b5d0befc'),
+        textX + 8,
+        footerY,
+        paletteColor(scene, affiliation < 0x23 ? 0x24 : 0x35),
+        null,
+      );
+    }
+    const terrain = engine._cc_engine_story_battle_actor_terrain(targetSlot);
+    drawText(
+      scene.targetPanel.terrains.get(terrain) ?? asciiBytes(String(terrain)),
+      textX + 88,
+      footerY,
+      paletteColor(scene, 0x53),
+      null,
+    );
+    const adaptation = engine._cc_engine_story_battle_actor_terrain_adaptation(targetSlot);
+    drawText(
+      asciiBytes(`${String(adaptation * 10).padStart(4, ' ')}%`),
+      textX + 88 + (scene.targetPanel.terrains.get(terrain)?.length ?? String(terrain).length) * 8,
+      footerY,
+      foreground,
+      null,
+    );
+  }
   context.restore();
   context.canvas.dataset.battleResourcePanel = panelKey;
   context.canvas.dataset.battleTargetSlot = String(targetSlot);
+  context.canvas.dataset.battleResourcePanelCell = `${frameCellX},${frameCellY}`;
+}
+
+function drawBattleHoverUnitPanel(context, engine, scene, clientX, clientY) {
+  delete context.canvas.dataset.battleHoverPanel;
+  const slot = engine._cc_engine_story_battle_hover_slot();
+  const phase = engine._cc_engine_story_battle_phase();
+  if (slot < 0 || (phase !== 0 && phase !== 1) ||
+      engine._cc_engine_story_battle_attack_result_visible() !== 0) return;
+  drawBattleResourcePanel(context, engine, scene, clientX, clientY, {
+    slot,
+    hpDamage: 0,
+    mpDamage: 0,
+    panelKey: `hover:${slot}`,
+    defaultInfo: true,
+    objectSelector: 0xff,
+  });
+  context.canvas.dataset.battleHoverPanel = String(slot);
 }
 
 function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
@@ -2672,6 +2858,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.restore();
   drawBattleAttackPresentation(context, engine, scene, clientX, clientY);
   drawBattleRemoval(context, engine, scene, clientX, clientY);
+  drawBattleHoverUnitPanel(context, engine, scene, clientX, clientY);
   drawTargetResourcePanel(context, engine, scene, clientX, clientY);
   drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);

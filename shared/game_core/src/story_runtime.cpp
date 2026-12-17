@@ -5204,6 +5204,34 @@ std::uint8_t StoryRuntime::battle_actor_terrain_adaptation(
   return value == 0xff ? 0 : value;
 }
 
+std::uint8_t StoryRuntime::battle_actor_affiliation(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 0xff;
+  }
+  return battle_actors_[slot].bytes[4];
+}
+
+std::uint8_t StoryRuntime::battle_actor_terrain(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 0xff;
+  }
+  const auto& actor = battle_actors_[slot];
+  if (actor.x >= battle_width_ || actor.y >= battle_height_) return 0xff;
+  const auto index = static_cast<std::size_t>(actor.y) * battle_width_ + actor.x;
+  return index < battle_terrain_.size() ? battle_terrain_[index] : 0xff;
+}
+
+std::int32_t StoryRuntime::battle_actor_experience(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return -1;
+  }
+  const auto unit_id = battle_actors_[slot].unit_id;
+  return unit_id < characters_.size() ? characters_[unit_id][0x2d] : -1;
+}
+
 std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const noexcept {
   if (index < 0 || index >= static_cast<std::int32_t>(scenario_records_.size())) {
     return 0xffffffffu;

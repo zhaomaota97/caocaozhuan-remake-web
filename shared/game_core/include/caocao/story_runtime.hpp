@@ -258,6 +258,9 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_draw_y(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_frame(std::int32_t slot) const noexcept;
+  std::uint8_t battle_actor_affiliation(std::int32_t slot) const noexcept;
+  std::uint8_t battle_actor_terrain(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_experience(std::int32_t slot) const noexcept;
   std::uint8_t battle_actor_terrain_adaptation(std::int32_t slot) const noexcept;
   std::int32_t battle_attack_target_slot() const noexcept {
     return battle_attack_target_slot_;

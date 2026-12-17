@@ -83,7 +83,12 @@ try {
   assert.equal(battleState.dialogue, 0);
   assert.equal(battleState.ai, 0);
   assert.ok(battleState.width >= 14 && battleState.height >= 10);
-  await page.waitForFunction(() => window.caocaoWebTarget.scene.battleMap !== null);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.scene.battleMap !== null &&
+      document.querySelector("#game-window")?.dataset.battleEntryTransition !== "1",
+    undefined,
+    { timeout: 5000 },
+  );
   await page.evaluate(() => window.caocaoWebTarget.render());
   assert.equal(
     await page.locator('#game-window').getAttribute('data-battle-map-ready'),
@@ -152,6 +157,23 @@ try {
   assert.equal(unitPoint.mode, 0, "unit hover must not change the native cursor mode");
   assert.deepEqual([unitPoint.hoverX, unitPoint.hoverY], [unitPoint.x, unitPoint.y]);
   assert.equal(unitPoint.hoverSlot, unitPoint.slot);
+  const unitPanel = await page.evaluate((actor) => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    const cameraX = engine._cc_engine_story_battle_camera_x();
+    const cameraY = engine._cc_engine_story_battle_camera_y();
+    const relativeX = (actor.x - Math.trunc(cameraX / 48)) & 0xff;
+    const relativeY = (actor.y - Math.trunc(cameraY / 48)) & 0xff;
+    return {
+      hoverSlot: document.querySelector("#game-window").dataset.battleHoverPanel,
+      cell: document.querySelector("#game-window").dataset.battleResourcePanelCell,
+      expectedCell: `${
+        (relativeX + (relativeX < 6 ? 1 : -4)) & 0xff
+      },${(relativeY + (relativeY < 4 ? 0 : -1)) & 0xff}`,
+    };
+  }, unitPoint);
+  assert.equal(unitPanel.hoverSlot, String(unitPoint.slot));
+  assert.equal(unitPanel.cell, unitPanel.expectedCell);
 
   await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;

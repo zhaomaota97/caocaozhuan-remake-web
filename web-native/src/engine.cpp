@@ -920,6 +920,18 @@ std::int32_t cc_engine_story_battle_actor_frame(std::int32_t slot) noexcept {
   return g_application.story().battle_actor_frame(slot);
 }
 
+std::int32_t cc_engine_story_battle_actor_affiliation(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_affiliation(slot);
+}
+
+std::int32_t cc_engine_story_battle_actor_terrain(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_terrain(slot);
+}
+
+std::int32_t cc_engine_story_battle_actor_experience(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_experience(slot);
+}
+
 std::int32_t cc_engine_story_battle_attack_step() noexcept {
   return g_application.story().battle_attack_step();
 }
