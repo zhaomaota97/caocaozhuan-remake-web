@@ -1,3 +1,5 @@
+import { openE5Container, readE5Resource } from './e5-container.js';
+
 const ASSET_ROOT = "assets/native-scene/";
 
 const ACTOR_RESOURCES = new Map([
@@ -50,6 +52,106 @@ function paletteRgb(palette, index) {
     palette[offset + 2] & 0xf0,
     palette[offset] & 0xf0,
   ];
+}
+
+function paletteColorIndex(color, palette) {
+  let dominant = 0;
+  let maximum = 0;
+  for (let channel = 0; channel < 3; channel += 1) {
+    if (color[channel] > maximum) {
+      maximum = color[channel];
+      dominant = channel;
+    }
+  }
+  let result = 0;
+  let bestMaximum = 65535;
+  let bestTotal = 65535;
+  for (let index = 10; index < 246; index += 1) {
+    let differenceMaximum = 0;
+    let total = 0;
+    let candidateDominant = 0;
+    let candidateMaximum = 0;
+    for (let channel = 0; channel < 3; channel += 1) {
+      const value = palette[index * 3 + channel];
+      const difference = Math.abs(color[channel] - value);
+      differenceMaximum = Math.max(differenceMaximum, difference);
+      total += difference;
+      if (value > candidateMaximum) {
+        candidateMaximum = value;
+        candidateDominant = channel;
+      }
+    }
+    if (differenceMaximum <= bestMaximum && total <= bestTotal &&
+        dominant === candidateDominant) {
+      result = index;
+      bestMaximum = differenceMaximum;
+      bestTotal = total;
+    }
+  }
+  return result;
+}
+
+function buildPaletteLookup(palette) {
+  const lookup = new Uint8Array(4096);
+  for (let red = 0; red < 16; red += 1) {
+    for (let green = 0; green < 16; green += 1) {
+      for (let blue = 0; blue < 16; blue += 1) {
+        lookup[red * 256 + green * 16 + blue] = paletteColorIndex(
+          [red, green, blue], palette,
+        );
+      }
+    }
+  }
+  return lookup;
+}
+
+function flashPaletteIndex(index, strength, palette, lookup) {
+  if (index === 0) return 0;
+  return lookup[
+    Math.min(15, palette[index * 3] + strength) * 256 +
+    Math.min(15, palette[index * 3 + 1] + strength) * 16 +
+    Math.min(15, palette[index * 3 + 2] + strength)
+  ];
+}
+
+function statusPaletteIndex(index, palette, lookup) {
+  if (index === 0) return 0;
+  const adjust = (value, parameter) => parameter < 8
+    ? Math.max(0, value - (7 - parameter) * 2)
+    : Math.min(15, value + parameter * 2 - 14);
+  return lookup[
+    adjust(palette[index * 3], 4) * 256 +
+    adjust(palette[index * 3 + 1], 15) * 16 +
+    adjust(palette[index * 3 + 2], 15)
+  ];
+}
+
+function indexedSpriteCanvas(
+  source, offset, width, height, palette, lookup, flashStages, critical,
+) {
+  if (offset < 0 || offset + width * height > source.length) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(width, height);
+  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  for (let pixel = 0; pixel < width * height; pixel += 1) {
+    let index = source[offset + pixel];
+    for (const strength of flashStages) {
+      index = flashPaletteIndex(index, strength, palette, lookup);
+    }
+    if (critical) index = statusPaletteIndex(index, palette, lookup);
+    if (index === 0) continue;
+    const target = pixel * 4;
+    const color = colors[index];
+    image.data[target] = color[0];
+    image.data[target + 1] = color[1];
+    image.data[target + 2] = color[2];
+    image.data[target + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
 }
 
 function indexedCanvas(pixels, width, height, palette, transparentIndex = -1) {
@@ -351,6 +453,7 @@ export async function loadNativeScene(engine) {
     ]);
   const facePaletteRecord = portraits.palettes.find((row) => row.file === "Pmpalet.e5" && row.index === 0);
   const portraitPalette = hexBytes(facePaletteRecord.nativeBgrBase64);
+  const paletteLookup = buildPaletteLookup(palette);
   const resources = new Map();
   [0, 1, 314, 315, 338, 339, 340, 341].forEach((resource, index) => {
     resources.set(resource, loaded[6 + index]);
@@ -369,6 +472,10 @@ export async function loadNativeScene(engine) {
   let battleResourcesPromise = null;
   let actionMenu = null;
   let targetResultFrame = null;
+  let attackContainer = null;
+  let specialContainer = null;
+  const attackFrameCache = new Map();
+  const specialFrameCache = new Map();
   const unitMovementResources = new Map();
   const battleActorBankCache = new Map();
   const getBattleActorBank = (resource) => {
@@ -404,8 +511,14 @@ export async function loadNativeScene(engine) {
           loadImageAsset('action-menu/control-2-hover-full.png'),
           loadImageAsset('action-menu/control-2-pressed-full.png'),
         ]),
-      ]).then(([map, entries, menuClient, menuControls, menuCancel]) => {
+        loadBytes('runtime-game/Unit_atk.e5'),
+        loadBytes('runtime-game/Unit_spc.e5'),
+      ]).then(([
+        map, entries, menuClient, menuControls, menuCancel, attackBytes, specialBytes,
+      ]) => {
         battleMap = map;
+        attackContainer = openE5Container(attackBytes);
+        specialContainer = openE5Container(specialBytes);
         for (const [resource, bytes] of entries) unitMovementResources.set(resource, bytes);
         const controls = new Map();
         actionMenuControls.forEach(([control, state], index) => {
@@ -469,6 +582,36 @@ export async function loadNativeScene(engine) {
     },
     getActorBank,
     getBattleActorBank,
+    getBattleAttackFrame(resource, bank, frame, flashStages) {
+      if (!attackContainer) return null;
+      const key = `${resource}:${bank}:${frame}:${flashStages.join(',')}`;
+      if (!attackFrameCache.has(key)) {
+        const raw = readE5Resource(attackContainer, resource);
+        const offset = ((bank & 3) * 4 + (frame & 3)) * 64 * 64;
+        const canvas = indexedSpriteCanvas(
+          raw, offset, 64, 64, palette, paletteLookup, flashStages, false,
+        );
+        if (!canvas) return null;
+        attackFrameCache.set(key, canvas);
+      }
+      return attackFrameCache.get(key);
+    },
+    getBattleSpecialFrame(resource, frame, flashStages, critical) {
+      if (!specialContainer) return null;
+      const key = `${resource}:${frame}:${flashStages.join(',')}:${critical ? 1 : 0}`;
+      if (!specialFrameCache.has(key)) {
+        const raw = readE5Resource(specialContainer, resource);
+        const canvas = indexedSpriteCanvas(
+          raw, frame * BATTLE_TILE * BATTLE_TILE,
+          BATTLE_TILE, BATTLE_TILE, palette, paletteLookup,
+          flashStages, critical,
+        );
+        if (!canvas) return null;
+        specialFrameCache.set(key, canvas);
+      }
+      return specialFrameCache.get(key);
+    },
+    paletteLookup,
     moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
     attackCursor: indexedTile(mark, 0x0cc0, 48, 48, palette, 0),
     hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, palette, 0),
@@ -776,8 +919,12 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   context.restore();
 
   const actors = [];
+  const attackPhase = battlePhase === 5;
+  const attackSelected = engine._cc_engine_story_battle_selected_slot();
+  const attackTarget = engine._cc_engine_story_battle_attack_target();
   for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
     if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+    if (attackPhase && (slot === attackSelected || slot === attackTarget)) continue;
     const unit = engine._cc_engine_story_battle_actor_unit(slot);
     if (storyActorIds.has(unit)) continue;
     const drawX = engine._cc_engine_story_battle_actor_draw_x(slot);
@@ -800,6 +947,128 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   }
   actors.sort((left, right) => left.depth - right.depth);
   return actors;
+}
+
+function drawMirroredImage(context, image, x, y, width, height) {
+  context.save();
+  context.translate(x + width, y);
+  context.scale(-1, 1);
+  context.drawImage(image, 0, 0, width, height);
+  context.restore();
+}
+
+function battleAttackFlashStages(engine, role) {
+  const count = engine[`_cc_engine_story_battle_attack_${role}_flash_count`]();
+  if (count <= 0) return [];
+  return Array.from(
+    { length: count },
+    (_, index) => engine[`_cc_engine_story_battle_attack_${role}_flash`](index),
+  );
+}
+
+function drawBattleIdleActor(context, engine, scene, slot, clientX, clientY, cameraX, cameraY) {
+  const resource = engine._cc_engine_story_battle_actor_resource(slot);
+  const frames = scene.getBattleActorBank(resource);
+  if (!frames) return false;
+  const direction = engine._cc_engine_story_battle_actor_direction(slot);
+  const frame = battleIdleFrame(direction, Math.trunc(performance.now() / 250));
+  const image = frames[frame];
+  if (!image) return false;
+  const x = clientX + engine._cc_engine_story_battle_actor_x(slot) * BATTLE_TILE - cameraX;
+  const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(slot) * BATTLE_TILE - cameraY;
+  context.drawImage(image, x, y);
+  return true;
+}
+
+function drawBattleAttackPresentation(context, engine, scene, clientX, clientY) {
+  const phase = engine._cc_engine_story_battle_phase();
+  if (phase !== 5) {
+    context.canvas.dataset.battleAttackStep = '-1';
+    context.canvas.dataset.battleAttackFrameReady = '0';
+    return;
+  }
+  const attackerSlot = engine._cc_engine_story_battle_selected_slot();
+  const defenderSlot = engine._cc_engine_story_battle_attack_target();
+  if (attackerSlot < 0 || defenderSlot < 0) return;
+  const cameraX = engine._cc_engine_story_battle_camera_x();
+  const cameraY = engine._cc_engine_story_battle_camera_y();
+  const attackerDirection = engine._cc_engine_story_battle_actor_direction(attackerSlot) & 3;
+  const defenderDirection = engine._cc_engine_story_battle_attack_defender_direction() & 3;
+  const defenderVisual = engine._cc_engine_story_battle_attack_defender_visual();
+  const attackerVisual = engine._cc_engine_story_battle_attack_attacker_visual();
+  context.save();
+  context.beginPath();
+  context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.clip();
+  context.imageSmoothingEnabled = false;
+  let frameReady = 0;
+
+  if (defenderVisual === 1) {
+    frameReady |= drawBattleIdleActor(
+      context, engine, scene, defenderSlot, clientX, clientY, cameraX, cameraY,
+    ) ? 1 : 0;
+  } else if (defenderVisual === 2) {
+    const resource = engine._cc_engine_story_battle_actor_resource(defenderSlot);
+    const frame = engine._cc_engine_story_battle_attack_defender_frame();
+    const image = scene.getBattleSpecialFrame(
+      resource,
+      frame,
+      battleAttackFlashStages(engine, 'defender'),
+      engine._cc_engine_story_battle_attack_defender_critical_color() !== 0,
+    );
+    if (image) {
+      const x = clientX + engine._cc_engine_story_battle_actor_x(defenderSlot) * BATTLE_TILE - cameraX +
+        engine._cc_engine_story_battle_attack_defender_offset_x();
+      const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(defenderSlot) * BATTLE_TILE - cameraY +
+        engine._cc_engine_story_battle_attack_defender_offset_y();
+      if (defenderDirection === 1) {
+        drawMirroredImage(context, image, x, y, BATTLE_TILE, BATTLE_TILE);
+      } else {
+        context.drawImage(image, x, y);
+      }
+      frameReady |= 2;
+    }
+  }
+
+  if (attackerVisual === 1) {
+    frameReady |= drawBattleIdleActor(
+      context, engine, scene, attackerSlot, clientX, clientY, cameraX, cameraY,
+    ) ? 4 : 0;
+  } else if (attackerVisual === 2) {
+    const resource = engine._cc_engine_story_battle_actor_resource(attackerSlot);
+    const frames = scene.getBattleActorBank(resource);
+    const frame = engine._cc_engine_story_battle_attack_attacker_frame();
+    if (frames?.[frame]) {
+      const x = clientX + engine._cc_engine_story_battle_actor_x(attackerSlot) * BATTLE_TILE - cameraX;
+      const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(attackerSlot) * BATTLE_TILE - cameraY;
+      context.drawImage(frames[frame], x, y);
+      frameReady |= 4;
+    }
+  } else if (attackerVisual === 3) {
+    const resource = engine._cc_engine_story_battle_actor_resource(attackerSlot);
+    const bank = [1, 2, 0, 2][attackerDirection];
+    const image = scene.getBattleAttackFrame(
+      resource,
+      bank,
+      engine._cc_engine_story_battle_attack_attacker_frame(),
+      battleAttackFlashStages(engine, 'attacker'),
+    );
+    if (image) {
+      const x = clientX + engine._cc_engine_story_battle_actor_x(attackerSlot) * BATTLE_TILE - cameraX - 8;
+      const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(attackerSlot) * BATTLE_TILE - cameraY - 8;
+      if (attackerDirection === 1) {
+        drawMirroredImage(context, image, x, y, 64, 64);
+      } else {
+        context.drawImage(image, x, y);
+      }
+      frameReady |= 4;
+    }
+  }
+  context.restore();
+  context.canvas.dataset.battleAttackStep = String(
+    engine._cc_engine_story_battle_attack_step(),
+  );
+  context.canvas.dataset.battleAttackFrameReady = String(frameReady);
 }
 
 function drawBattleActionMenu(context, engine, scene, clientX, clientY) {
@@ -1056,6 +1325,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     }
   }
   context.restore();
+  drawBattleAttackPresentation(context, engine, scene, clientX, clientY);
   drawTargetResourcePanel(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);

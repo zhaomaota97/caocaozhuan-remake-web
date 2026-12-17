@@ -1116,6 +1116,9 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_attack_result_visible_ = false;
   battle_attack_result_ms_ = 0;
   battle_attack_result_hold_ms_ = 0;
+  battle_attack_frames_.clear();
+  battle_attack_frame_offset_ = 0;
+  battle_attack_sound_id_ = -1;
 }
 
 void StoryRuntime::initialize_battle_camera() noexcept {
@@ -1595,7 +1598,17 @@ void StoryRuntime::update_battle_interaction() noexcept {
   if (battle_phase_ == 5 && battle_selected_slot_ >= 0 &&
       battle_attack_target_slot_ >= 0) {
     if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) >= 0) {
-      resolve_battle_attack();
+      if (battle_attack_frames_.empty()) {
+        resolve_battle_attack();
+      } else if (battle_attack_frame_offset_ + 1 >= battle_attack_frames_.size()) {
+        finish_battle_attack_presentation();
+      } else {
+        ++battle_attack_frame_offset_;
+        apply_battle_attack_frame();
+        const auto hold = std::max<std::uint8_t>(
+            1, battle_attack_frames_[battle_attack_frame_offset_].hold_ticks);
+        battle_next_tick_ms_ = update_ms_ + static_cast<std::uint32_t>(hold) * 50;
+      }
     }
     return;
   }
@@ -1653,6 +1666,11 @@ void StoryRuntime::begin_battle_attack(std::int32_t target_slot) noexcept {
   if (std::abs(dx) > std::abs(dy)) attacker.direction = dx > 0 ? 1 : 3;
   else attacker.direction = dy > 0 ? 2 : 0;
   attacker.bytes[0x0f] = attacker.direction;
+  if (std::abs(dx) > std::abs(dy)) {
+    battle_attack_defender_direction_ = dx > 0 ? 3 : 1;
+  } else {
+    battle_attack_defender_direction_ = dy > 0 ? 0 : 2;
+  }
   battle_attack_target_slot_ = target_slot;
   battle_attack_damage_ = 0;
   battle_attack_mp_damage_ = 0;
@@ -1660,6 +1678,9 @@ void StoryRuntime::begin_battle_attack(std::int32_t target_slot) noexcept {
   battle_attack_result_visible_ = false;
   battle_attack_result_ms_ = 0;
   battle_attack_result_hold_ms_ = 0;
+  battle_attack_frames_.clear();
+  battle_attack_frame_offset_ = 0;
+  battle_attack_sound_id_ = -1;
   battle_move_cells_.clear();
   battle_move_costs_.clear();
   battle_attack_cells_.clear();
@@ -1710,8 +1731,212 @@ void StoryRuntime::resolve_battle_attack() noexcept {
                              battle_attack_target_slot_, 0x3c);
   battle_attack_damage_ = mp_shield ? 0 : std::min(damage, target.hp);
   battle_attack_mp_damage_ = mp_shield ? std::min(damage, target.mp) : 0;
-  target.hp -= battle_attack_damage_;
-  target.mp -= battle_attack_mp_damage_;
+  target.bytes[0x0d] &= static_cast<std::uint8_t>(~0x20);
+  target.status_flags &= static_cast<std::uint8_t>(~0x20);
+  target.bytes[0x1e] = target.status_flags;
+  build_battle_attack_timeline();
+  battle_attack_frame_offset_ = 0;
+  battle_attack_result_visible_ = false;
+  if (!battle_attack_frames_.empty()) {
+    apply_battle_attack_frame();
+    const auto hold = std::max<std::uint8_t>(
+        1, battle_attack_frames_.front().hold_ticks);
+    battle_next_tick_ms_ = update_ms_ + static_cast<std::uint32_t>(hold) * 50;
+  }
+}
+
+void StoryRuntime::build_battle_attack_timeline() noexcept {
+  battle_attack_frames_.clear();
+  if (battle_selected_slot_ < 0 || battle_attack_target_slot_ < 0) return;
+  const auto& attacker = battle_actors_[battle_selected_slot_];
+  const auto& target = battle_actors_[battle_attack_target_slot_];
+  const auto movement_type = [](std::uint8_t class_id) -> std::uint8_t {
+    return class_id < 0x27 ? static_cast<std::uint8_t>(class_id / 3)
+                           : class_id < 0x35
+                                 ? static_cast<std::uint8_t>(class_id - 0x1a)
+                                 : std::uint8_t{27};
+  };
+  const auto type = movement_type(attacker.class_id);
+  static constexpr std::array<std::uint8_t, 8> kWeaponPathTypes{{
+      0, 1, 7, 9, 10, 14, 15, 18}};
+  const bool weapon_path =
+      std::find(kWeaponPathTypes.begin(), kWeaponPathTypes.end(), type) !=
+      kWeaponPathTypes.end();
+  const bool two_handed = type == 2 || type == 4;
+  const auto sound_for_step = [this, &target, weapon_path, two_handed](
+                                  std::uint8_t step) -> std::int16_t {
+    if (step == 2) return weapon_path ? 0x22 : two_handed ? 0x25 : 0x20;
+    if (step == 8) return battle_attack_critical_ ? 0x21 : -1;
+    if (step != 13) return -1;
+    if (target.hp == 0) return 7;
+    if (battle_attack_damage_ == 0 && battle_attack_mp_damage_ == 0) {
+      return static_cast<std::int16_t>(0x1e + (battle_attack_critical_ ? 1 : 0));
+    }
+    return static_cast<std::int16_t>(0x23 + (battle_attack_critical_ ? 1 : 0));
+  };
+  std::uint8_t attacker_visual = 0;
+  std::int8_t attacker_frame = -1;
+  std::array<std::uint8_t, 6> attacker_flash{};
+  std::uint8_t attacker_flash_count = 0;
+  std::uint8_t defender_visual = 0;
+  std::int8_t defender_frame = -1;
+  std::array<std::uint8_t, 6> defender_flash{};
+  std::uint8_t defender_flash_count = 0;
+  bool defender_critical_color = false;
+  const auto damaged = battle_attack_damage_ != 0 || battle_attack_mp_damage_ != 0;
+  const auto miss_frame = std::array<std::int8_t, 4>{1, 2, 0, 2};
+  const auto displacement = damaged ? (battle_attack_critical_ ? 8 : 4) : 8;
+  const auto offsets = std::array<std::array<std::int8_t, 2>, 4>{{
+      {{0, static_cast<std::int8_t>(displacement)}},
+      {{static_cast<std::int8_t>(-displacement), 0}},
+      {{0, static_cast<std::int8_t>(-displacement)}},
+      {{static_cast<std::int8_t>(displacement), 0}}}};
+  const auto append = [this, &attacker_visual, &attacker_frame, &attacker_flash,
+                       &attacker_flash_count, &defender_visual, &defender_frame,
+                       &defender_flash, &defender_flash_count,
+                       &defender_critical_color, &offsets, &sound_for_step](
+                          std::uint8_t step, std::uint8_t hold_ticks,
+                          bool mark_target_injured, bool emit_step_sound = true) {
+    StoryBattleAttackPresentationFrame frame;
+    frame.step = step;
+    frame.attacker_visual = attacker_visual;
+    frame.attacker_frame = attacker_frame;
+    frame.attacker_flash = attacker_flash;
+    frame.attacker_flash_count = attacker_flash_count;
+    frame.defender_visual = defender_visual;
+    frame.defender_frame = defender_frame;
+    frame.defender_flash = defender_flash;
+    frame.defender_flash_count = defender_flash_count;
+    frame.defender_critical_color = defender_critical_color;
+    if (defender_visual == 2) {
+      const auto facing = battle_attack_defender_direction_ & 3;
+      frame.defender_offset_x = offsets[facing][0];
+      frame.defender_offset_y = offsets[facing][1];
+    }
+    frame.hold_ticks = hold_ticks;
+    frame.sound = emit_step_sound ? sound_for_step(step) : -1;
+    frame.mark_target_injured = mark_target_injured;
+    battle_attack_frames_.push_back(frame);
+  };
+
+  for (std::uint8_t step = 0; step < 0x1b; ++step) {
+    std::uint8_t hold_ticks = 1;
+    bool mark_target_injured = false;
+    switch (step) {
+      case 0:
+        defender_visual = 1;
+        attacker_visual = 2;
+        attacker_frame = std::array<std::int8_t, 4>{7, 8, 6, 8}
+                             [attacker.direction & 3];
+        break;
+      case 2:
+        defender_visual = 1;
+        attacker_visual = 3;
+        attacker_frame = 0;
+        attacker_flash_count = 0;
+        break;
+      case 8: {
+        defender_visual = 1;
+        attacker_visual = 3;
+        attacker_frame = two_handed ? 1 : 0;
+        attacker_flash_count = 0;
+        if (battle_attack_critical_) {
+          append(step, 1, mark_target_injured);
+          static constexpr std::array<std::uint8_t, 6> kStages{{1, 1, 2, 2, 3, 3}};
+          for (std::size_t index = 0; index < kStages.size(); ++index) {
+            attacker_flash[index] = kStages[index];
+            attacker_flash_count = static_cast<std::uint8_t>(index + 1);
+            const auto final = index + 1 == kStages.size();
+            append(step, final && two_handed ? 8 : 1, mark_target_injured, false);
+          }
+          if (two_handed) append(step, 1, mark_target_injured, false);
+          continue;
+        }
+        if (two_handed) hold_ticks = 9;
+        break;
+      }
+      case 0x0c:
+        defender_visual = 1;
+        attacker_visual = 3;
+        attacker_frame = 1;
+        attacker_flash_count = 0;
+        break;
+      case 0x0d:
+        defender_visual = target.hp == 0 ? 1 : 2;
+        defender_frame = damaged ? 3 : miss_frame[battle_attack_defender_direction_ & 3];
+        defender_flash.fill(0);
+        defender_flash[0] = damaged ? 12 : 0;
+        defender_flash_count = damaged ? 1 : 0;
+        defender_critical_color = false;
+        attacker_visual = 3;
+        attacker_frame = 2;
+        attacker_flash_count = 0;
+        break;
+      case 0x0e:
+        defender_visual = target.hp == 0 ? 1 : 2;
+        defender_frame = damaged ? 3 : miss_frame[battle_attack_defender_direction_ & 3];
+        defender_flash.fill(0);
+        defender_flash[0] = damaged ? 12 : 0;
+        defender_flash_count = damaged ? 1 : 0;
+        defender_critical_color = damaged && battle_attack_critical_;
+        attacker_visual = 3;
+        attacker_frame = 3;
+        attacker_flash_count = 0;
+        break;
+      case 0x0f:
+        defender_visual = target.hp == 0 ? 1 : 2;
+        defender_frame = damaged ? 3 : miss_frame[battle_attack_defender_direction_ & 3];
+        defender_flash_count = 0;
+        defender_critical_color = false;
+        attacker_visual = 3;
+        attacker_frame = 3;
+        attacker_flash_count = 0;
+        break;
+      case 0x19: {
+        const auto remaining = target.hp > battle_attack_damage_
+                                   ? target.hp - battle_attack_damage_
+                                   : 0;
+        mark_target_injured = remaining < target.max_hp / 5;
+        defender_visual = 1;
+        attacker_visual = 1;
+        attacker_frame = -1;
+        attacker_flash_count = 0;
+        break;
+      }
+      default:
+        break;
+    }
+    append(step, hold_ticks, mark_target_injured);
+  }
+}
+
+void StoryRuntime::apply_battle_attack_frame() noexcept {
+  if (battle_attack_frame_offset_ >= battle_attack_frames_.size()) return;
+  const auto& frame = battle_attack_frames_[battle_attack_frame_offset_];
+  if (frame.sound >= 0) {
+    battle_attack_sound_id_ = frame.sound;
+    ++battle_attack_sound_serial_;
+  }
+  if (frame.mark_target_injured && battle_attack_target_slot_ >= 0 &&
+      battle_attack_target_slot_ < static_cast<std::int32_t>(battle_actors_.size())) {
+    auto& target = battle_actors_[battle_attack_target_slot_];
+    target.status_flags |= 0x20;
+    target.bytes[0x0d] |= 0x20;
+  }
+}
+
+void StoryRuntime::finish_battle_attack_presentation() noexcept {
+  if (battle_attack_target_slot_ < 0 ||
+      battle_attack_target_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return;
+  }
+  auto& target = battle_actors_[battle_attack_target_slot_];
+  target.hp = target.hp > battle_attack_damage_
+                  ? target.hp - battle_attack_damage_
+                  : 0;
+  target.mp = target.mp > battle_attack_mp_damage_
+                  ? target.mp - battle_attack_mp_damage_
+                  : 0;
   const auto write_u32 = [](std::uint8_t* bytes, std::size_t offset,
                             std::uint32_t value) {
     for (std::size_t index = 0; index < 4; ++index) {
@@ -1731,6 +1956,7 @@ void StoryRuntime::resolve_battle_attack() noexcept {
   }
   target.bytes[0x1e] = target.status_flags;
   target.bytes[0x0d] &= static_cast<std::uint8_t>(~0x20);
+  if (target.status_flags & 0x20) target.bytes[0x0d] |= 0x20;
   battle_attack_result_visible_ = true;
   battle_attack_result_ms_ = update_ms_;
   battle_attack_result_hold_ms_ = target.render_mode == 0 ? 850 : 650;
@@ -3127,18 +3353,103 @@ std::int32_t StoryRuntime::battle_actor_draw_y(std::int32_t slot) const noexcept
 }
 
 std::int32_t StoryRuntime::battle_actor_frame(std::int32_t slot) const noexcept {
-  if ((battle_phase_ == 5 || battle_phase_ == 6) &&
-      slot == battle_selected_slot_) {
-    return 3;
-  }
-  if (battle_phase_ == 6 && battle_attack_result_visible_ &&
-      (battle_attack_damage_ != 0 || battle_attack_mp_damage_ != 0) &&
-      slot == battle_attack_target_slot_) {
+  if (battle_phase_ == 5 && slot == battle_selected_slot_) {
     return 3;
   }
   return battle_phase_ == 2 && slot == battle_selected_slot_
              ? battle_actor_frame_
              : -1;
+}
+
+std::int32_t StoryRuntime::battle_attack_step() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].step
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_attack_frame_count() const noexcept {
+  return static_cast<std::int32_t>(battle_attack_frames_.size());
+}
+
+std::int32_t StoryRuntime::battle_attack_frame_step(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_attack_frames_.size())
+             ? battle_attack_frames_[index].step
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_attack_frame_hold(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_attack_frames_.size())
+             ? battle_attack_frames_[index].hold_ticks
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_attacker_visual() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].attacker_visual
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_attacker_frame() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].attacker_frame
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_attack_attacker_flash_count() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].attacker_flash_count
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_attacker_flash(
+    std::int32_t index) const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size() &&
+                 index >= 0 && index < 6
+             ? battle_attack_frames_[battle_attack_frame_offset_].attacker_flash[index]
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_defender_visual() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].defender_visual
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_defender_frame() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].defender_frame
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_attack_defender_flash_count() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].defender_flash_count
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_defender_flash(
+    std::int32_t index) const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size() &&
+                 index >= 0 && index < 6
+             ? battle_attack_frames_[battle_attack_frame_offset_].defender_flash[index]
+             : 0;
+}
+
+bool StoryRuntime::battle_attack_defender_critical_color() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size() &&
+         battle_attack_frames_[battle_attack_frame_offset_].defender_critical_color;
+}
+
+std::int32_t StoryRuntime::battle_attack_defender_offset_x() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].defender_offset_x
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_defender_offset_y() const noexcept {
+  return battle_attack_frame_offset_ < battle_attack_frames_.size()
+             ? battle_attack_frames_[battle_attack_frame_offset_].defender_offset_y
+             : 0;
 }
 
 std::uint8_t StoryRuntime::battle_actor_terrain_adaptation(

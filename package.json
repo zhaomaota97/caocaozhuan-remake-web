@@ -12,7 +12,8 @@
     "test:browser": "node ./web-native/tests/browser_smoke.mjs",
     "test:battle": "node ./web-native/tests/battle_interaction_browser.mjs",
     "test:action-menu": "node ./web-native/tests/action_menu_browser.mjs",
-    "test:attack": "node ./web-native/tests/attack_browser.mjs"
+    "test:attack": "node ./web-native/tests/attack_browser.mjs",
+    "test:e5": "node ./web-native/tests/e5_container.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.1"

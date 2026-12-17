@@ -598,6 +598,80 @@ std::int32_t cc_engine_story_battle_actor_frame(std::int32_t slot) noexcept {
   return g_application.story().battle_actor_frame(slot);
 }
 
+std::int32_t cc_engine_story_battle_attack_step() noexcept {
+  return g_application.story().battle_attack_step();
+}
+
+std::int32_t cc_engine_story_battle_attack_frame_count() noexcept {
+  return g_application.story().battle_attack_frame_count();
+}
+
+std::int32_t cc_engine_story_battle_attack_frame_step(std::int32_t index) noexcept {
+  return g_application.story().battle_attack_frame_step(index);
+}
+
+std::int32_t cc_engine_story_battle_attack_frame_hold(std::int32_t index) noexcept {
+  return g_application.story().battle_attack_frame_hold(index);
+}
+
+std::int32_t cc_engine_story_battle_attack_attacker_visual() noexcept {
+  return g_application.story().battle_attack_attacker_visual();
+}
+
+std::int32_t cc_engine_story_battle_attack_attacker_frame() noexcept {
+  return g_application.story().battle_attack_attacker_frame();
+}
+
+std::int32_t cc_engine_story_battle_attack_attacker_flash_count() noexcept {
+  return g_application.story().battle_attack_attacker_flash_count();
+}
+
+std::int32_t cc_engine_story_battle_attack_attacker_flash(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_attack_attacker_flash(index);
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_visual() noexcept {
+  return g_application.story().battle_attack_defender_visual();
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_frame() noexcept {
+  return g_application.story().battle_attack_defender_frame();
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_flash_count() noexcept {
+  return g_application.story().battle_attack_defender_flash_count();
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_flash(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_attack_defender_flash(index);
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_critical_color() noexcept {
+  return g_application.story().battle_attack_defender_critical_color() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_offset_x() noexcept {
+  return g_application.story().battle_attack_defender_offset_x();
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_offset_y() noexcept {
+  return g_application.story().battle_attack_defender_offset_y();
+}
+
+std::int32_t cc_engine_story_battle_attack_defender_direction() noexcept {
+  return g_application.story().battle_attack_defender_direction();
+}
+
+std::int32_t cc_engine_story_battle_attack_sound_serial() noexcept {
+  return g_application.story().battle_attack_sound_serial();
+}
+
+std::int32_t cc_engine_story_battle_attack_sound_id() noexcept {
+  return g_application.story().battle_attack_sound_id();
+}
+
 std::int32_t cc_engine_story_battle_attack_target() noexcept {
   return g_application.story().battle_attack_target_slot();
 }

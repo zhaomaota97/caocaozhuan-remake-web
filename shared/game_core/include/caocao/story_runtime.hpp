@@ -88,6 +88,24 @@ struct StoryBattleActorState {
   std::array<std::uint8_t, 0x24> bytes{};
 };
 
+struct StoryBattleAttackPresentationFrame {
+  std::uint8_t step{0};
+  std::uint8_t attacker_visual{0};
+  std::int8_t attacker_frame{-1};
+  std::array<std::uint8_t, 6> attacker_flash{};
+  std::uint8_t attacker_flash_count{0};
+  std::uint8_t defender_visual{0};
+  std::int8_t defender_frame{-1};
+  std::array<std::uint8_t, 6> defender_flash{};
+  std::uint8_t defender_flash_count{0};
+  bool defender_critical_color{false};
+  std::int8_t defender_offset_x{0};
+  std::int8_t defender_offset_y{0};
+  std::uint8_t hold_ticks{1};
+  std::int16_t sound{-1};
+  bool mark_target_injured{false};
+};
+
 // R_00 is a native EEX program. The decoder below is a bounded, lossless port
 // of the recovered cursor and format tables (docs/reverse-engineering/
 // tool-sources/export_eex_bodies.py and export_eex_predicates.py). The runtime
@@ -171,6 +189,30 @@ class StoryRuntime {
   bool battle_attack_critical() const noexcept { return battle_attack_critical_; }
   bool battle_attack_result_visible() const noexcept {
     return battle_attack_result_visible_;
+  }
+  std::int32_t battle_attack_step() const noexcept;
+  std::int32_t battle_attack_frame_count() const noexcept;
+  std::int32_t battle_attack_frame_step(std::int32_t index) const noexcept;
+  std::int32_t battle_attack_frame_hold(std::int32_t index) const noexcept;
+  std::int32_t battle_attack_attacker_visual() const noexcept;
+  std::int32_t battle_attack_attacker_frame() const noexcept;
+  std::int32_t battle_attack_attacker_flash_count() const noexcept;
+  std::int32_t battle_attack_attacker_flash(std::int32_t index) const noexcept;
+  std::int32_t battle_attack_defender_visual() const noexcept;
+  std::int32_t battle_attack_defender_frame() const noexcept;
+  std::int32_t battle_attack_defender_flash_count() const noexcept;
+  std::int32_t battle_attack_defender_flash(std::int32_t index) const noexcept;
+  bool battle_attack_defender_critical_color() const noexcept;
+  std::int32_t battle_attack_defender_offset_x() const noexcept;
+  std::int32_t battle_attack_defender_offset_y() const noexcept;
+  std::int32_t battle_attack_defender_direction() const noexcept {
+    return battle_attack_defender_direction_;
+  }
+  std::int32_t battle_attack_sound_serial() const noexcept {
+    return battle_attack_sound_serial_;
+  }
+  std::int32_t battle_attack_sound_id() const noexcept {
+    return battle_attack_sound_id_;
   }
   bool battle_action_menu_visible() const noexcept {
     return battle_action_menu_visible_;
@@ -314,6 +356,9 @@ class StoryRuntime {
   void cancel_battle_interaction() noexcept;
   void begin_battle_attack(std::int32_t target_slot) noexcept;
   void resolve_battle_attack() noexcept;
+  void build_battle_attack_timeline() noexcept;
+  void apply_battle_attack_frame() noexcept;
+  void finish_battle_attack_presentation() noexcept;
   void complete_battle_attack() noexcept;
   std::uint32_t battle_random_draw() noexcept;
   bool battle_random_chance(std::uint32_t percent) noexcept;
@@ -431,6 +476,7 @@ class StoryRuntime {
   std::int32_t battle_origin_x_{0};
   std::int32_t battle_origin_y_{0};
   std::uint8_t battle_origin_direction_{2};
+  std::uint8_t battle_attack_defender_direction_{2};
   std::int32_t battle_destination_x_{0};
   std::int32_t battle_destination_y_{0};
   std::int32_t battle_actor_draw_x_{0};
@@ -449,6 +495,10 @@ class StoryRuntime {
   bool battle_attack_result_visible_{false};
   std::uint32_t battle_attack_result_ms_{0};
   std::uint32_t battle_attack_result_hold_ms_{0};
+  std::vector<StoryBattleAttackPresentationFrame> battle_attack_frames_;
+  std::size_t battle_attack_frame_offset_{0};
+  std::int32_t battle_attack_sound_serial_{0};
+  std::int32_t battle_attack_sound_id_{-1};
   std::uint32_t battle_attack_rng_state_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};

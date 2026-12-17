@@ -192,10 +192,81 @@ try {
   );
 
   const targetPoint = await battlePoint(page, approach.enemy.x, approach.enemy.y);
+  let timelineTime = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    window.__caocaoAttackUpdate = engine._cc_engine_update.bind(engine);
+    engine._cc_engine_update = () => {};
+    return performance.now();
+  });
   await page.mouse.click(targetPoint.x, targetPoint.y);
-  await page.waitForFunction(() =>
-    window.caocaoWebTarget.engine._cc_engine_story_battle_phase() === 6,
-  null, { timeout: 10000 });
+  assert.equal(
+    await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_story_battle_phase()),
+    5,
+  );
+  assert.equal(
+    await page.evaluate((enemy) =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_actor_hp(enemy.slot),
+    approach.enemy),
+    targeting.hp,
+    'native presentation runs before the HP writeback',
+  );
+
+  let impact = null;
+  const history = [];
+  for (let step = 0; step < 80; step += 1) {
+    timelineTime += 50;
+    const state = await page.evaluate(({ time, targetSlot }) => {
+      const canvas = document.querySelector('#game-window');
+      const { engine } = window.caocaoWebTarget;
+      window.__caocaoAttackUpdate(time);
+      window.caocaoWebTarget.render();
+      return {
+        hp: engine._cc_engine_story_battle_actor_hp(targetSlot),
+        phase: engine._cc_engine_story_battle_phase(),
+        step: engine._cc_engine_story_battle_attack_step(),
+        defender: engine._cc_engine_story_battle_attack_defender_visual(),
+        attacker: engine._cc_engine_story_battle_attack_attacker_visual(),
+        frameReady: canvas.dataset.battleAttackFrameReady,
+        panel: canvas.dataset.battleTargetPanel,
+        sound: canvas.dataset.lastBattleAttackSound ?? '',
+        damage: engine._cc_engine_story_battle_attack_damage(),
+        mpDamage: engine._cc_engine_story_battle_attack_mp_damage(),
+        defenderFlash: engine._cc_engine_story_battle_attack_defender_flash_count(),
+      };
+    }, { time: timelineTime, targetSlot: approach.enemy.slot });
+    history.push(state);
+    if (state.step === 13 && state.defender === 2 &&
+        (Number(state.frameReady) & 6) === 6) {
+      impact = state;
+    }
+    if (state.phase === 6) break;
+  }
+  assert.ok(
+    impact,
+    `native attack impact frame was not presented: ${JSON.stringify(history)}`,
+  );
+  assert.equal(impact.hp, targeting.hp);
+  assert.equal(impact.step, 13);
+  assert.equal(impact.frameReady & 6, 6);
+  assert.ok(impact.sound.length > 0, 'native attack sound event was not dispatched');
+  assert.equal(impact.defenderFlash, impact.damage || impact.mpDamage ? 1 : 0);
+
+  assert.equal(
+    await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_story_battle_phase()),
+    6,
+  );
+  const timelineSteps = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const count = engine._cc_engine_story_battle_attack_frame_count();
+    return Array.from(
+      { length: count },
+      (_, index) => engine._cc_engine_story_battle_attack_frame_step(index),
+    );
+  });
+  assert.deepEqual(
+    timelineSteps.filter((step, index) => index === 0 || step !== timelineSteps[index - 1]),
+    Array.from({ length: 27 }, (_, index) => index),
+  );
   const result = await page.evaluate((enemy) => {
     const { engine } = window.caocaoWebTarget;
     return {
@@ -219,11 +290,16 @@ try {
       canvas.dataset.battleTargetSlot === String(targetSlot);
   }, approach.enemy.slot, { timeout: 2000 });
 
-  await page.waitForFunction(() => {
-    const { engine } = window.caocaoWebTarget;
-    return engine._cc_engine_story_battle_phase() === 0 &&
-      engine._cc_engine_story_battle_attack_result_visible() === 0;
-  }, null, { timeout: 3000 });
+  for (let step = 0; step < 30; step += 1) {
+    timelineTime += 50;
+    const phase = await page.evaluate((time) => {
+      const { engine } = window.caocaoWebTarget;
+      window.__caocaoAttackUpdate(time);
+      window.caocaoWebTarget.render();
+      return engine._cc_engine_story_battle_phase();
+    }, timelineTime);
+    if (phase === 0) break;
+  }
   const completed = await page.evaluate((slot) => {
     const { engine } = window.caocaoWebTarget;
     return {
