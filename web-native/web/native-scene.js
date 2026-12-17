@@ -2464,6 +2464,7 @@ export async function loadNativeScene(engine) {
       leftCap: indexedTile(mark, 0x19ac0, 16, 64, activePalette, 0),
       rightCap: indexedTile(mark, 0x19ec0, 16, 64, activePalette, 0),
       moveHatch: checkerHatch(nativePaletteRgb(activePalette, 0x5a)),
+      scriptFlashHatch: checkerHatch(nativePaletteRgb(activePalette, 0x28)),
       attackCursor: indexedTile(mark, 0x0cc0, 48, 48, activePalette, 0),
       hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, activePalette, 0),
       targetPanelResources,
@@ -3182,6 +3183,9 @@ export async function loadNativeScene(engine) {
     get moveHatch() {
       return getSceneDerivedAssets().moveHatch;
     },
+    get scriptFlashHatch() {
+      return getSceneDerivedAssets().scriptFlashHatch;
+    },
     get attackCursor() {
       return getSceneDerivedAssets().attackCursor;
     },
@@ -3721,6 +3725,31 @@ function scriptActorFlashHidesSlot(engine, slot) {
   if (engine._cc_engine_story_script_actor_flash_active() === 0) return false;
   return engine._cc_engine_story_script_actor_flash_slot() === slot &&
     engine._cc_engine_story_script_actor_flash_visible() === 0;
+}
+
+function drawScriptBattleRectangleFlash(context, engine, scene, clientX, clientY, camera) {
+  if (engine._cc_engine_story_script_rectangle_flash_active() === 0) {
+    delete context.canvas.dataset.battleScriptRectangleFlash;
+    delete context.canvas.dataset.battleScriptRectangleFlashVisible;
+    return;
+  }
+  const x0 = engine._cc_engine_story_script_rectangle_flash_x0();
+  const y0 = engine._cc_engine_story_script_rectangle_flash_y0();
+  const x1 = engine._cc_engine_story_script_rectangle_flash_x1();
+  const y1 = engine._cc_engine_story_script_rectangle_flash_y1();
+  const visible = engine._cc_engine_story_script_rectangle_flash_visible();
+  context.canvas.dataset.battleScriptRectangleFlash = `${x0},${y0},${x1},${y1}`;
+  context.canvas.dataset.battleScriptRectangleFlashVisible = String(visible);
+  if (visible === 0) return;
+  for (let y = y0; y <= y1; y += 1) {
+    for (let x = x0; x <= x1; x += 1) {
+      context.drawImage(
+        scene.scriptFlashHatch,
+        clientX + x * BATTLE_TILE - camera.x,
+        clientY + 40 + y * BATTLE_TILE - camera.y,
+      );
+    }
+  }
 }
 
 function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds) {
@@ -5300,6 +5329,11 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       context.drawImage(frame, clientX + actor.x, clientY + 40 + actor.y);
     }
   }
+  drawScriptBattleRectangleFlash(
+    context, engine, scene, clientX, clientY,
+    { x: engine._cc_engine_story_battle_camera_x(),
+      y: engine._cc_engine_story_battle_camera_y() },
+  );
   context.restore();
   const battleVictoryReward = drawBattleVictoryReward(
     context, engine, scene, clientX, clientY,

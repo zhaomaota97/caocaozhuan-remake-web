@@ -303,6 +303,9 @@ class StoryRuntime {
                                         std::uint8_t parameter2) noexcept;
   bool settle_battle_actor_stats_for_testing(std::int32_t slot) noexcept;
   bool execute_actor_flash_92_for_testing(std::uint16_t unit_id) noexcept;
+  bool execute_battle_rectangle_flash_91_for_testing(
+      std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
+      std::uint32_t y1, std::uint32_t parameter) noexcept;
   std::int32_t settle_battle_side_stats_for_testing(
       std::int32_t first_slot, std::int32_t slot_limit) noexcept;
   bool begin_enemy_turn_for_testing() noexcept;
@@ -369,6 +372,32 @@ class StoryRuntime {
   }
   static constexpr std::uint32_t script_actor_flash_duration_ms() noexcept {
     return kScriptActorFlashDurationMs;
+  }
+  bool script_battle_rectangle_flash_active() const noexcept {
+    return script_battle_rectangle_flash_active_;
+  }
+  std::int32_t script_battle_rectangle_x0() const noexcept {
+    return script_battle_rectangle_x0_;
+  }
+  std::int32_t script_battle_rectangle_y0() const noexcept {
+    return script_battle_rectangle_y0_;
+  }
+  std::int32_t script_battle_rectangle_x1() const noexcept {
+    return script_battle_rectangle_x1_;
+  }
+  std::int32_t script_battle_rectangle_y1() const noexcept {
+    return script_battle_rectangle_y1_;
+  }
+  std::uint32_t script_battle_rectangle_elapsed_ms() const noexcept {
+    if (!script_battle_rectangle_flash_active_) return 0;
+    const auto elapsed = update_ms_ - script_battle_rectangle_started_ms_;
+    return elapsed < kScriptBattleRectangleFlashDurationMs
+               ? elapsed
+               : kScriptBattleRectangleFlashDurationMs;
+  }
+  bool script_battle_rectangle_visible() const noexcept {
+    if (!script_battle_rectangle_flash_active_) return true;
+    return (script_battle_rectangle_elapsed_ms() / kScriptActorFlashHalfMs) % 2 == 0;
   }
   std::int32_t chapter_banner_phase() const noexcept {
     return chapter_banner_phase_;
@@ -890,9 +919,13 @@ class StoryRuntime {
   void update_battle_opening(std::uint32_t now_ms) noexcept;
   void update_script_actor_flash(std::uint32_t now_ms) noexcept;
   bool begin_script_actor_flash(std::uint16_t unit_id) noexcept;
+  void update_script_battle_rectangle_flash(std::uint32_t now_ms) noexcept;
+  void begin_script_battle_rectangle_flash(
+      std::int32_t x0, std::int32_t y0,
+      std::int32_t x1, std::int32_t y1) noexcept;
   bool presentation_overlay_active() const noexcept {
     return chapter_banner_active() || battle_opening_active() ||
-           script_actor_flash_active_;
+           script_actor_flash_active_ || script_battle_rectangle_flash_active_;
   }
   bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
   bool enter_conditional(const Node& node, ExecutionFrame* frame) noexcept;
@@ -1108,7 +1141,11 @@ class StoryRuntime {
   void begin_battle_condition_26(const Instruction& instruction) noexcept;
   void advance_battle_condition_tick() noexcept;
   void finish_battle_condition() noexcept;
-  void begin_dialogue(const std::string& raw) noexcept;
+  void begin_dialogue(const std::string& raw,
+                      std::int32_t speaker_override = -1) noexcept;
+  void begin_battle_message(const std::string& raw,
+                            std::uint16_t first_unit,
+                            std::uint16_t second_unit) noexcept;
   void begin_choice(const Instruction& instruction) noexcept;
   void commit_choice(std::int32_t index) noexcept;
   void select_dialogue_line(std::size_t index) noexcept;
@@ -1144,9 +1181,17 @@ class StoryRuntime {
   static constexpr std::uint32_t kScriptActorFlashHalfMs = 10u * 50u;
   static constexpr std::uint32_t kScriptActorFlashDurationMs =
       6u * kScriptActorFlashHalfMs;
+  static constexpr std::uint32_t kScriptBattleRectangleFlashDurationMs =
+      6u * kScriptActorFlashHalfMs;
   bool script_actor_flash_active_{false};
   std::int32_t script_actor_flash_slot_{-1};
   std::uint32_t script_actor_flash_started_ms_{0};
+  bool script_battle_rectangle_flash_active_{false};
+  std::int32_t script_battle_rectangle_x0_{-1};
+  std::int32_t script_battle_rectangle_y0_{-1};
+  std::int32_t script_battle_rectangle_x1_{-1};
+  std::int32_t script_battle_rectangle_y1_{-1};
+  std::uint32_t script_battle_rectangle_started_ms_{0};
   std::int32_t battle_outcome_{0};
   bool battle_outcome_resolved_{false};
   std::uint8_t battle_state_byte_{0};
@@ -1373,6 +1418,7 @@ class StoryRuntime {
   std::size_t dialogue_index_{0};
   std::int32_t dialogue_portrait_{0};
   std::uint16_t dialogue_last_speaker_unit_{0xffff};
+  std::int32_t dialogue_speaker_override_{-1};
   std::string display_speaker_;
 };
 

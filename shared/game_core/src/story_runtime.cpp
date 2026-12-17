@@ -3696,6 +3696,12 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   script_actor_flash_active_ = false;
   script_actor_flash_slot_ = -1;
   script_actor_flash_started_ms_ = 0;
+  script_battle_rectangle_flash_active_ = false;
+  script_battle_rectangle_x0_ = -1;
+  script_battle_rectangle_y0_ = -1;
+  script_battle_rectangle_x1_ = -1;
+  script_battle_rectangle_y1_ = -1;
+  script_battle_rectangle_started_ms_ = 0;
   chapter_phase_ = 0;
   battle_outcome_ = 0;
   battle_outcome_resolved_ = false;
@@ -3708,6 +3714,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   dialogue_visible_ = false;
   dialogue_left_pane_ = true;
   dialogue_last_speaker_unit_ = 0xffff;
+  dialogue_speaker_override_ = -1;
   unsupported_opcode_ = -1;
   scene_mode_ = 0;
   map_resource_ = 0;
@@ -3922,6 +3929,59 @@ void StoryRuntime::update_script_actor_flash(std::uint32_t now_ms) noexcept {
   }
 }
 
+void StoryRuntime::update_script_battle_rectangle_flash(
+    std::uint32_t now_ms) noexcept {
+  if (!script_battle_rectangle_flash_active_) return;
+  if (static_cast<std::int32_t>(now_ms - script_battle_rectangle_started_ms_) <
+      static_cast<std::int32_t>(kScriptBattleRectangleFlashDurationMs)) {
+    return;
+  }
+  script_battle_rectangle_flash_active_ = false;
+  script_battle_rectangle_x0_ = -1;
+  script_battle_rectangle_y0_ = -1;
+  script_battle_rectangle_x1_ = -1;
+  script_battle_rectangle_y1_ = -1;
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0 &&
+      !battle_condition_.active && !victory_reward_visible_ && !motion_.active &&
+      !ui_media_active()) {
+    run_until_block();
+  }
+}
+
+void StoryRuntime::begin_script_battle_rectangle_flash(
+    std::int32_t x0, std::int32_t y0,
+    std::int32_t x1, std::int32_t y1) noexcept {
+  if (scene_mode_ != 3 || battle_width_ <= 0 || battle_height_ <= 0) return;
+  script_battle_rectangle_x0_ = std::clamp(x0, 0, battle_width_ - 1);
+  script_battle_rectangle_y0_ = std::clamp(y0, 0, battle_height_ - 1);
+  script_battle_rectangle_x1_ = std::clamp(x1, 0, battle_width_ - 1);
+  script_battle_rectangle_y1_ = std::clamp(y1, 0, battle_height_ - 1);
+  if (script_battle_rectangle_x0_ > script_battle_rectangle_x1_ ||
+      script_battle_rectangle_y0_ > script_battle_rectangle_y1_) {
+    return;
+  }
+  reset_battle_interaction();
+  const auto center_x = script_battle_rectangle_x0_ +
+      (script_battle_rectangle_x1_ - script_battle_rectangle_x0_ > 2
+           ? (script_battle_rectangle_x1_ - script_battle_rectangle_x0_ + 1) / 2
+           : 0);
+  const auto center_y = script_battle_rectangle_y0_ +
+      (script_battle_rectangle_y1_ - script_battle_rectangle_y0_ > 2
+           ? (script_battle_rectangle_y1_ - script_battle_rectangle_y0_ + 1) / 2
+           : 0);
+  // 0x45503F resolves the center of the scripted rectangle, then centers the
+  // viewport on that cell. 0x454CEF commits a camera path in bounded steps.
+  const auto steps = battle_camera_path(
+      center_x, center_y, true);
+  if (!steps.empty()) {
+    battle_camera_x_ = steps.back().x;
+    battle_camera_y_ = steps.back().y;
+  }
+  script_battle_rectangle_started_ms_ = update_ms_;
+  script_battle_rectangle_flash_active_ = true;
+}
+
 bool StoryRuntime::begin_script_actor_flash(std::uint16_t unit_id) noexcept {
   if (scene_mode_ != 3) return false;
   const auto found = std::find_if(
@@ -4034,6 +4094,10 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   }
   if (script_actor_flash_active()) {
     update_script_actor_flash(now_ms);
+    return;
+  }
+  if (script_battle_rectangle_flash_active_) {
+    update_script_battle_rectangle_flash(now_ms);
     return;
   }
   if (battle_opening_active()) {
@@ -4704,6 +4768,21 @@ bool StoryRuntime::execute_actor_flash_92_for_testing(
   unsupported_opcode_ = -1;
   execute_instruction(instruction);
   return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_battle_rectangle_flash_91_for_testing(
+    std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
+    std::uint32_t y1, std::uint32_t parameter) noexcept {
+  Instruction instruction;
+  instruction.opcode = 91;
+  instruction.arguments = {
+      {kTagDword, x0}, {kTagDword, y0},
+      {kTagDword, x1}, {kTagDword, y1},
+      {0x26, parameter},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0 && script_battle_rectangle_flash_active_;
 }
 
 bool StoryRuntime::settle_battle_actor_stats_for_testing(
@@ -6747,6 +6826,10 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 0:
       complete_ = true;
       return;
+    case 2:
+      // 0x411FDC consumes the tag-5 branch label and returns success. A label
+      // that is reached without entering the preceding opcode-1 arm is a no-op.
+      return;
     case 10:
       for (std::size_t index = 0; index < 0x100; ++index) flags_[index] = 0;
       actors_.fill({});
@@ -6767,6 +6850,25 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 20: {
       const auto* text = argument_string(instruction);
       if (text != nullptr) begin_dialogue(*text);
+      return;
+    }
+    case 21: {
+      // 0x413911 reads two character ids and a text buffer. Outside battle it
+      // succeeds without presenting anything. 0x459777 selects the first live
+      // status-class-2 actor, otherwise the second id, centers that actor, and
+      // presents the battle message with the selected character record.
+      const auto first_unit = argument_word(instruction, 0x02, 0);
+      const auto second_unit = argument_word(instruction, 0x02, 1);
+      const auto* text = argument_string(instruction);
+      if ((first_unit & 0xffffu) == 0x8000u ||
+          (second_unit & 0xffffu) == 0x8000u || text == nullptr) {
+        unsupported_opcode_ = 21;
+        return;
+      }
+      if (scene_mode_ != 3 || (second_unit & 0xffffu) == 0xffffu) return;
+      begin_battle_message(
+          *text, static_cast<std::uint16_t>(first_unit & 0xffffu),
+          static_cast<std::uint16_t>(second_unit & 0xffffu));
       return;
     }
     case 22: {
@@ -7160,6 +7262,39 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       battle_opening_started_ms_ = update_ms_;
       reset_battle_interaction();
       return;
+    case 91: {
+      // 0x416CBB stores the four rectangle coordinates in common bytes
+      // +0x0C..+0x0F, then 0x45A0CE alternates a 0x28 checker overlay across
+      // that tile rectangle for three 10+10 tick passes.
+      const auto x0_value = argument_word(instruction, kTagDword, 0);
+      const auto y0_value = argument_word(instruction, kTagDword, 1);
+      const auto x1_value = argument_word(instruction, kTagDword, 2);
+      const auto y1_value = argument_word(instruction, kTagDword, 3);
+      const auto parameter_value = argument_word(instruction, 38);
+      if (x0_value == 0x80000000u || y0_value == 0x80000000u ||
+          x1_value == 0x80000000u || y1_value == 0x80000000u ||
+          (parameter_value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 91;
+        return;
+      }
+      if (scene_mode_ != 3) return;
+      const auto byte_value = [](std::uint32_t value) {
+        return static_cast<std::uint8_t>(value & 0xffu);
+      };
+      const auto parameter =
+          (parameter_value & 0xffffu) == 0xffffu
+              ? std::uint32_t{0}
+              : (parameter_value & 0xffffu);
+      scenario_config_[0x0c] = byte_value(x0_value);
+      scenario_config_[0x0d] = byte_value(y0_value);
+      scenario_config_[0x0e] = byte_value(x1_value);
+      scenario_config_[0x0f] = byte_value(y1_value);
+      scenario_config_[0x08] = parameter == 0 ? 1 : 0;
+      begin_script_battle_rectangle_flash(
+          byte_value(x0_value), byte_value(y0_value),
+          byte_value(x1_value), byte_value(y1_value));
+      return;
+    }
     case 92: {
       // 0x416E17 only acts in the live battle runtime. It rejects the
       // parameter sentinel, resolves the first status-class-2 actor with this
@@ -8332,7 +8467,9 @@ std::uint16_t StoryRuntime::portrait_for_unit(std::uint16_t unit_id) const noexc
       identity, stored, chapter_phase_, story_portrait_flags_);
 }
 
-void StoryRuntime::begin_dialogue(const std::string& raw) noexcept {
+void StoryRuntime::begin_dialogue(const std::string& raw,
+                                  std::int32_t speaker_override) noexcept {
+  dialogue_speaker_override_ = speaker_override;
   dialogue_lines_.clear();
   std::size_t position = 0;
   while (position < raw.size()) {
@@ -8364,6 +8501,35 @@ void StoryRuntime::begin_dialogue(const std::string& raw) noexcept {
   dialogue_index_ = 0;
   dialogue_visible_ = true;
   select_dialogue_line(0);
+}
+
+void StoryRuntime::begin_battle_message(const std::string& raw,
+                                        std::uint16_t first_unit,
+                                        std::uint16_t second_unit) noexcept {
+  auto speaker_unit = second_unit;
+  auto slot = -1;
+  for (const auto unit_id : {first_unit, second_unit}) {
+    if (unit_id == 0xffff || unit_id >= 0x200) continue;
+    const auto found = std::find_if(
+        battle_actors_.begin(), battle_actors_.end(),
+        [unit_id](const StoryBattleActorState& actor) {
+          return actor.unit_id == unit_id && actor.status_class == 2;
+        });
+    if (found == battle_actors_.end()) continue;
+    slot = static_cast<std::int32_t>(found - battle_actors_.begin());
+    speaker_unit = unit_id;
+    break;
+  }
+  if (slot >= 0) {
+    reset_battle_interaction();
+    const auto& actor = battle_actors_[slot];
+    const auto steps = battle_camera_path(actor.x, actor.y, true);
+    if (!steps.empty()) {
+      battle_camera_x_ = steps.back().x;
+      battle_camera_y_ = steps.back().y;
+    }
+  }
+  begin_dialogue(raw, speaker_unit == 0xffff ? -1 : speaker_unit);
 }
 
 void StoryRuntime::begin_choice(const Instruction& instruction) noexcept {
@@ -8419,7 +8585,9 @@ void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
   if (index >= dialogue_lines_.size()) return;
   dialogue_index_ = index;
   const auto& line = dialogue_lines_[index];
-  const auto unit = unit_for_speaker(line.speaker);
+  const auto unit = dialogue_speaker_override_ >= 0
+                        ? static_cast<std::uint16_t>(dialogue_speaker_override_)
+                        : unit_for_speaker(line.speaker);
   // 0x42D5F1 toggles the horizontal pane whenever the resolved character
   // record changes, and forces the left pane for character zero.
   if (dialogue_last_speaker_unit_ != unit) {
@@ -8456,6 +8624,7 @@ void StoryRuntime::advance_dialogue() noexcept {
   dialogue_visible_ = false;
   dialogue_lines_.clear();
   dialogue_index_ = 0;
+  dialogue_speaker_override_ = -1;
   display_speaker_.clear();
   run_until_block();
 }

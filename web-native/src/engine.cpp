@@ -1464,6 +1464,34 @@ EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_script_actor_flash_duration_m
   return caocao::game::StoryRuntime::script_actor_flash_duration_ms();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_rectangle_flash_active() noexcept {
+  return g_application.story().script_battle_rectangle_flash_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_rectangle_flash_visible() noexcept {
+  return g_application.story().script_battle_rectangle_visible() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_rectangle_flash_x0() noexcept {
+  return g_application.story().script_battle_rectangle_x0();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_rectangle_flash_y0() noexcept {
+  return g_application.story().script_battle_rectangle_y0();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_rectangle_flash_x1() noexcept {
+  return g_application.story().script_battle_rectangle_x1();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_rectangle_flash_y1() noexcept {
+  return g_application.story().script_battle_rectangle_y1();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_script_rectangle_flash_elapsed_ms() noexcept {
+  return g_application.story().script_battle_rectangle_elapsed_ms();
+}
+
 std::int32_t cc_engine_story_battle_camera_x() noexcept {
   return g_application.story().battle_camera_x();
 }
@@ -1813,6 +1841,15 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_test_execute_actor_flas
     std::int32_t unit_id) noexcept {
   return g_application.story().execute_actor_flash_92_for_testing(
              static_cast<std::uint16_t>(unit_id))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_test_execute_rectangle_flash_91(
+    std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
+    std::uint32_t y1, std::uint32_t parameter) noexcept {
+  return g_application.story().execute_battle_rectangle_flash_91_for_testing(
+             x0, y0, x1, y1, parameter)
              ? 1
              : 0;
 }
