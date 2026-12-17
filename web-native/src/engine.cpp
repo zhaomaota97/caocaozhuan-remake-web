@@ -555,6 +555,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_consumable_stock(
   return g_application.story().consumable_stock(item_id);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_config_byte(
+    std::int32_t index) noexcept {
+  return g_application.story().scenario_config_byte(index);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_item_discovered(
     std::int32_t index) noexcept {
   return g_application.story().item_discovered(index) ? 1 : 0;

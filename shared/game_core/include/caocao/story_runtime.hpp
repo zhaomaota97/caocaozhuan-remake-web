@@ -355,6 +355,7 @@ class StoryRuntime {
   std::uint32_t money() const noexcept { return money_; }
   const StoryInventoryItemState& inventory_item(std::int32_t index) const noexcept;
   std::uint8_t consumable_stock(std::int32_t item_id) const noexcept;
+  std::uint8_t scenario_config_byte(std::int32_t index) const noexcept;
   bool item_discovered(std::int32_t index) const noexcept;
   std::uint8_t item_definition_byte(std::int32_t item,
                                     std::int32_t offset) const noexcept;
@@ -863,6 +864,12 @@ class StoryRuntime {
   bool scenario_unit_value(std::uint16_t unit_value, std::uint16_t channel,
                            std::uint32_t* value) const noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
+  std::uint32_t average_available_party_level() const noexcept;
+  std::uint32_t item_resale_value(std::uint8_t item_id) const noexcept;
+  void grant_consumable_item(std::uint8_t item_id) noexcept;
+  void insert_inventory_item(std::uint8_t item_id, std::uint8_t quantity) noexcept;
+  void mark_item_discovered(std::uint8_t item_id) noexcept;
+  void apply_item_grant_61(const Instruction& instruction) noexcept;
   void apply_victory_reward(const Instruction& instruction) noexcept;
   void rebuild_battle_actors() noexcept;
   void reset_battle_interaction() noexcept;

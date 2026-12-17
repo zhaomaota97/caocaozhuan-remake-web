@@ -252,15 +252,19 @@ const std::vector<std::uint16_t>* StoryRuntime::formats_for(std::uint16_t opcode
     result.emplace(79, std::vector<std::uint16_t>{2, 2, 43, 38, 38, 38});
     result.emplace(80, std::vector<std::uint16_t>{2, 70, 38, 38});
     result.emplace(81, std::vector<std::uint16_t>{});
+    result.emplace(82, std::vector<std::uint16_t>{2, 3});
     result.emplace(83, std::vector<std::uint16_t>{44, 2, 4, 4, 4, 4, 3, 38});
     result.emplace(84, std::vector<std::uint16_t>{});
     result.emplace(85, std::vector<std::uint16_t>{64, 2, 4, 4, 4, 43});
+    result.emplace(86, std::vector<std::uint16_t>{71});
+    result.emplace(87, std::vector<std::uint16_t>{34});
     result.emplace(88, std::vector<std::uint16_t>{66, 67, 68, 4, 4, 38, 38});
     result.emplace(89, std::vector<std::uint16_t>{4, 23, 73, 23, 73, 23, 73, 38});
     result.emplace(90, std::vector<std::uint16_t>{});
     result.emplace(91, std::vector<std::uint16_t>{4, 4, 4, 4, 38});
     result.emplace(92, std::vector<std::uint16_t>{2});
     result.emplace(93, std::vector<std::uint16_t>{52, 4});
+    result.emplace(94, std::vector<std::uint16_t>{2, 2});
     result.emplace(95, std::vector<std::uint16_t>{});
     result.emplace(96, std::vector<std::uint16_t>{38, 5, 76});
     result.emplace(97, std::vector<std::uint16_t>{});
@@ -6743,6 +6747,29 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       reset_battle_interaction();
       return;
     }
+    case 61:
+      apply_item_grant_61(instruction);
+      return;
+    case 86: {
+      // 0x414F03 writes config byte +0x11 through 0x418D40.
+      const auto value = argument_word(instruction, 0x47);
+      if ((value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 86;
+        return;
+      }
+      scenario_config_[0x11] = static_cast<std::uint8_t>(value & 0xffu);
+      return;
+    }
+    case 87: {
+      // 0x414EC4 writes config byte +0x04 through 0x418D20.
+      const auto value = argument_word(instruction, 0x22);
+      if ((value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 87;
+        return;
+      }
+      scenario_config_[0x04] = static_cast<std::uint8_t>(value & 0xffu);
+      return;
+    }
     case 103: {
       // 0x413B3D stores max((index & 0xff) - 1, 0) in the common chapter
       // phase byte and passes the title to 0x40B940. That banner renders a
@@ -7048,6 +7075,150 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
   }
 }
 
+std::uint32_t StoryRuntime::average_available_party_level() const noexcept {
+  // 0x40C14F builds a descending list of levels for available records 0..25,
+  // retains the last swapped value in its temporary, then averages at most the
+  // first fifteen entries. Both the retained temporary and the two-level floor
+  // are observable native behaviour used by opcode 61's default quantity.
+  std::array<std::uint8_t, 0x1a> levels{};
+  std::size_t count = 0;
+  for (std::size_t record = 0; record < 0x1a; ++record) {
+    if (characters_[record][0x2a] != 0) continue;
+    levels[count++] = characters_[record][0x2c];
+  }
+
+  std::uint32_t temporary = 0;
+  for (std::size_t pass = 0; pass < count; ++pass) {
+    for (std::size_t index = 0; index + 1 < count; ++index) {
+      if (levels[index] >= levels[index + 1]) continue;
+      temporary = levels[index];
+      levels[index] = levels[index + 1];
+      levels[index + 1] = static_cast<std::uint8_t>(temporary);
+    }
+  }
+
+  std::uint32_t total = temporary;
+  for (std::size_t index = 0; index < count && index < 0x0f; ++index) {
+    total += levels[index];
+  }
+  if (count == 0) return 1;
+  return std::max<std::uint32_t>(1, total / count) & 0xffu;
+}
+
+std::uint32_t StoryRuntime::item_resale_value(std::uint8_t item_id) const noexcept {
+  const auto& definition = item_definitions_[item_id];
+  const auto price = definition[0x12];
+  if (price == 0xff) return 0xffff;
+  // 0x40C7A9 is called with level zero from 0x40DA45, so the category-half
+  // branch is neutral here.
+  return static_cast<std::uint32_t>(price) * 75u;
+}
+
+void StoryRuntime::grant_consumable_item(std::uint8_t item_id) noexcept {
+  // 0x40DA45 -> 0x40DAD3/0x40D9C4. Native stock bytes at common +0x26B map
+  // items 87..103 to indices 0..16. At 99 the stock is unchanged and one
+  // resale value is added to money, whose native cap is 999999.
+  const auto index = static_cast<std::size_t>((item_id + 0xa9u) & 0xffu);
+  if (index >= consumable_stock_.size()) return;
+  auto& stock = consumable_stock_[index];
+  if (stock < 99) {
+    ++stock;
+    return;
+  }
+  money_ = std::min<std::uint32_t>(999999u, money_ + item_resale_value(item_id));
+}
+
+void StoryRuntime::mark_item_discovered(std::uint8_t item_id) noexcept {
+  // 0x4143C2 tests definition +0x18 and calls 0x41A1B0 with item id + 3.
+  if (item_definitions_[item_id][0x18] == 0) return;
+  const auto index = static_cast<std::size_t>((item_id + 3u) & 0xffu);
+  if (index < item_discovered_.size()) item_discovered_[index] = 1;
+}
+
+void StoryRuntime::insert_inventory_item(std::uint8_t item_id,
+                                         std::uint8_t quantity) noexcept {
+  if (item_id >= item_definitions_.size()) return;
+  const auto& definition = item_definitions_[item_id];
+  const auto category = definition[0x11];
+  const auto item_type = category < 0x0e   ? 0
+                         : category < 0x12 ? 1
+                         : category < 0x3f ? 2
+                                           : 3;
+  if (item_type == 3) {
+    grant_consumable_item(item_id);
+    return;
+  }
+
+  const bool dual = item_type < 2 && (category & 1u) != 0;
+  const auto maximum = static_cast<std::uint8_t>((dual ? 6 : 0) + 3);
+  auto value = quantity;
+  auto remaining = static_cast<std::uint8_t>(0);
+  if (maximum <= value) {
+    value = maximum;
+    remaining = 0xff;
+  }
+  if (item_type == 2) value = 0xff;
+
+  // 0x40D79C writes the first free three-byte inventory entry. A full table
+  // opens the native item-detail message rather than replacing an entry; the
+  // inventory state therefore remains unchanged here.
+  const auto slot = std::find_if(
+      inventory_items_.begin(), inventory_items_.end(),
+      [](const StoryInventoryItemState& item) {
+        return item.item_id == 0xff;
+      });
+  if (slot == inventory_items_.end()) return;
+  slot->item_id = item_id;
+  slot->value = value;
+  slot->remaining = remaining;
+}
+
+void StoryRuntime::apply_item_grant_61(const Instruction& instruction) noexcept {
+  const auto item_value = argument_word(instruction, 0x17);
+  const auto quantity_value = argument_word(instruction, 0x49);
+  const auto parameter_value = argument_word(instruction, 0x26);
+  const auto target_selector = argument_word(instruction, 0x02);
+  if ((item_value & 0xffffu) == 0x8000u ||
+      (quantity_value & 0xffffu) == 0x8000u ||
+      (parameter_value & 0xffffu) == 0x8000u ||
+      (target_selector & 0xffffu) == 0x8000u) {
+    unsupported_opcode_ = 61;
+    return;
+  }
+
+  const auto item_id = static_cast<std::uint16_t>(item_value & 0xffffu);
+  if (item_id == 0xffffu || item_id > 0x67u) return;
+  const auto item = static_cast<std::uint8_t>(item_id);
+  const auto& definition = item_definitions_[item];
+  const auto category = definition[0x11];
+  const auto item_type = category < 0x0e   ? 0
+                         : category < 0x12 ? 1
+                         : category < 0x3f ? 2
+                                           : 3;
+  auto quantity = (quantity_value & 0xffffu) == 0xffffu
+                      ? std::uint8_t{0}
+                      : static_cast<std::uint8_t>(quantity_value & 0xffu);
+  if (item_type < 2 && quantity == 0) {
+    const auto average = average_available_party_level();
+    quantity = item_type < 2 && (category & 1u) != 0
+                   ? static_cast<std::uint8_t>(
+                         std::min<std::uint32_t>(9, (average >> 2) + 1u))
+                   : average < 0x24u
+                         ? static_cast<std::uint8_t>(((average % 0x0cu) >> 2) + 1u)
+                         : std::uint8_t{3};
+  }
+
+  // 0x45991B performs target presentation when parameter is non-zero and the
+  // item-obtained notification unconditionally in this script path. Both
+  // branches then execute the same native inventory transition. Presentation
+  // remains a host-visible event, while the authoritative inventory, stock,
+  // money and discovery state is committed here in native order.
+  (void)parameter_value;
+  (void)target_selector;
+  insert_inventory_item(item, quantity);
+  mark_item_discovered(item);
+}
+
 void StoryRuntime::apply_victory_reward(
     const Instruction& instruction) noexcept {
   if (instruction.arguments.size() < 8) {
@@ -7119,21 +7290,12 @@ void StoryRuntime::apply_victory_reward(
                            : category < 0x12 ? 1
                            : category < 0x3f ? 2
                                              : 3;
-    if (item_type == 3) {
-      const auto stock_index = static_cast<std::size_t>((item_id + 0xa9) & 0xff);
-      if (stock_index < consumable_stock_.size()) {
-        auto& stock = consumable_stock_[stock_index];
-        if (stock < 99) {
-          ++stock;
-        } else {
-          money_ += definition[0x15];
-        }
-      }
-    } else {
+    auto quantity = std::uint8_t{0};
+    if (item_type < 3) {
       const auto quantity_word = values[2 + index * 2];
-      auto quantity = (quantity_word & 0xffffu) == 0xffffu
-                          ? 0
-                          : static_cast<std::uint8_t>(quantity_word & 0xff);
+      quantity = (quantity_word & 0xffffu) == 0xffffu
+                     ? std::uint8_t{0}
+                     : static_cast<std::uint8_t>(quantity_word & 0xffu);
       const bool dual = item_type < 2 && (category & 1u) != 0;
       if (item_type < 2 && quantity == 0) {
         quantity = dual
@@ -7144,29 +7306,9 @@ void StoryRuntime::apply_victory_reward(
                                    ((leader_level % 0x0c) >> 2) + 1)
                              : 3;
       }
-      const auto maximum = static_cast<std::uint8_t>((dual ? 6 : 0) + 3);
-      auto value = quantity;
-      auto remaining = static_cast<std::uint8_t>(0);
-      if (maximum <= value) {
-        value = maximum;
-        remaining = 0xff;
-      }
-      if (item_type == 2) value = 0xff;
-      const auto slot = std::find_if(
-          inventory_items_.begin(), inventory_items_.end(),
-          [](const StoryInventoryItemState& item) {
-            return item.item_id == 0xff;
-          });
-      if (slot != inventory_items_.end()) {
-        slot->item_id = item_id;
-        slot->value = value;
-        slot->remaining = remaining;
-      }
     }
-    if (definition[0x18] != 0) {
-      const auto discovered = static_cast<std::size_t>((item_id + 3) & 0xff);
-      if (discovered < item_discovered_.size()) item_discovered_[discovered] = 1;
-    }
+    insert_inventory_item(item_id, quantity);
+    mark_item_discovered(item_id);
   }
 }
 
@@ -8214,6 +8356,12 @@ const StoryInventoryItemState& StoryRuntime::inventory_item(
 std::uint8_t StoryRuntime::consumable_stock(std::int32_t item_id) const noexcept {
   const auto index = static_cast<std::size_t>((item_id + 0xa9) & 0xff);
   return index < consumable_stock_.size() ? consumable_stock_[index] : 0xff;
+}
+
+std::uint8_t StoryRuntime::scenario_config_byte(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(scenario_config_.size())
+             ? scenario_config_[static_cast<std::size_t>(index)]
+             : 0;
 }
 
 bool StoryRuntime::item_discovered(std::int32_t index) const noexcept {
