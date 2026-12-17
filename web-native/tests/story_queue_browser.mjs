@@ -363,9 +363,153 @@ try {
     JSON.stringify(s01Entry.live),
   );
   assert.ok(s01Entry.live.some((actor) => actor.affiliation === 2));
-  assert.deepEqual(storyRequests, ['r_00.eex', 's_00.eex', 'r_01.eex', 's_01.eex']);
+
+  const s01Victory = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    let time = window.__caocaoStoryTestTime;
+    const removed = [];
+    for (let slot = 0x23; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+      if (engine._cc_engine_story_battle_actor_status(slot) !== 2 ||
+          engine._cc_engine_story_battle_actor_affiliation(slot) !== 2) continue;
+      if (engine._cc_engine_story_battle_test_begin_removal(slot, 0, 0) !== 1) {
+        throw new Error(`S_01 could not begin removal for hostile slot ${slot}`);
+      }
+      for (let step = 0; step < 3000 &&
+           engine._cc_engine_story_battle_actor_status(slot) === 2; step += 1) {
+        time += 50;
+        engine._cc_engine_update(time);
+      }
+      if (engine._cc_engine_story_battle_actor_status(slot) !== 3) {
+        throw new Error(`S_01 hostile slot ${slot} did not finish removal`);
+      }
+      removed.push(slot);
+    }
+    if (removed.length === 0) throw new Error('S_01 had no hostile actor to remove');
+
+    for (let step = 0; step < 100000; step += 1) {
+      const unsupported = engine._cc_engine_story_unsupported_opcode();
+      if (unsupported >= 0 && unsupported !== 0xffff) {
+        throw new Error(`S_01 victory unsupported opcode ${unsupported} at step ${step}`);
+      }
+      if (engine._cc_engine_queued_story_selector() >= 0) break;
+      if (engine._cc_engine_story_choice_visible() === 1) {
+        time += 15 * 50;
+        engine._cc_engine_update(time);
+        engine._cc_engine_set_pointer(220, 204);
+        engine._cc_engine_pointer_down();
+        engine._cc_engine_pointer_up();
+      } else if (engine._cc_engine_story_party_selection_pending() === 1) {
+        throw new Error('S_01 victory unexpectedly required party selection');
+      } else if (engine._cc_engine_story_victory_reward_visible() === 1) {
+        time += engine._cc_engine_story_victory_reward_duration_ms() + 100;
+        engine._cc_engine_update(time);
+      } else if (engine._cc_engine_story_ui_media_mode() >= 0) {
+        engine._cc_engine_media_finished(
+          engine._cc_engine_story_ui_media_mode() + 2,
+          time,
+        );
+      } else if (engine._cc_engine_story_dialogue_visible() === 1) {
+        engine._cc_engine_story_advance();
+      }
+      time += 50;
+      engine._cc_engine_update(time);
+      if (step === 99999) {
+        throw new Error(JSON.stringify({
+          unsupported: engine._cc_engine_story_unsupported_opcode(),
+          dialogue: engine._cc_engine_story_dialogue_visible(),
+          reward: engine._cc_engine_story_victory_reward_visible(),
+          media: engine._cc_engine_story_ui_media_mode(),
+          queued: engine._cc_engine_queued_story_selector(),
+          sceneMode: engine._cc_engine_story_scene_mode(),
+        }));
+      }
+    }
+    window.__caocaoStoryTestTime = time;
+    return {
+      removed,
+      rewardSerial: engine._cc_engine_story_victory_reward_serial(),
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.ok(s01Victory.removed.length > 0);
+  assert.ok(s01Victory.rewardSerial > 0);
+  assert.equal(s01Victory.selector, 4);
+  assert.equal(s01Victory.asset, 'R_02.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'R_02.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 4;
+  }, null, { timeout: 15000 });
+
+  const r02Transition = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    let time = window.__caocaoStoryTestTime;
+    for (let step = 0; step < 100000; step += 1) {
+      const unsupported = engine._cc_engine_story_unsupported_opcode();
+      if (unsupported >= 0 && unsupported !== 0xffff) {
+        throw new Error(`R_02 unsupported opcode ${unsupported} at step ${step}`);
+      }
+      if (engine._cc_engine_queued_story_selector() >= 0) break;
+      if (engine._cc_engine_story_choice_visible() === 1) {
+        time += 15 * 50;
+        engine._cc_engine_update(time);
+        engine._cc_engine_set_pointer(220, 204);
+        engine._cc_engine_pointer_down();
+        engine._cc_engine_pointer_up();
+      } else if (engine._cc_engine_story_ui_media_mode() >= 0) {
+        engine._cc_engine_media_finished(
+          engine._cc_engine_story_ui_media_mode() + 2,
+          time,
+        );
+      } else if (engine._cc_engine_story_dialogue_visible() === 1) {
+        engine._cc_engine_story_advance();
+      }
+      time += 50;
+      engine._cc_engine_update(time);
+      if (step === 99999) {
+        throw new Error(JSON.stringify({
+          unsupported: engine._cc_engine_story_unsupported_opcode(),
+          dialogue: engine._cc_engine_story_dialogue_visible(),
+          choice: engine._cc_engine_story_choice_visible(),
+          media: engine._cc_engine_story_ui_media_mode(),
+          queued: engine._cc_engine_queued_story_selector(),
+        }));
+      }
+    }
+    window.__caocaoStoryTestTime = time;
+    return {
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.equal(r02Transition.selector, 5);
+  assert.equal(r02Transition.asset, 'S_02.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine, scene } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'S_02.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 5 &&
+      engine._cc_engine_story_pmap_resource() === 2 &&
+      scene.battleMapId === 2 &&
+      canvas.dataset.battleMapReady === '1';
+  }, null, { timeout: 15000 });
+
+  assert.deepEqual(storyRequests, [
+    'r_00.eex',
+    's_00.eex',
+    'r_01.eex',
+    's_01.eex',
+    'r_02.eex',
+    's_02.eex',
+  ]);
   assert.deepEqual(pageErrors, []);
-  console.log('PASS: browser switched S_00 -> R_01 -> S_01 and entered an intact battle');
+  console.log('PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02');
 } finally {
   await browser.close();
 }
