@@ -3305,10 +3305,23 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
       );
       continue;
     }
+    const rect = control.nativeRectPixels;
+    if (rect && ((resource === 179 && control.id === 1402) ||
+        (resource === 205 && control.id === 1486))) {
+      fillNativePattern(
+        context, saveListSurface(scene, 'dialogFace'),
+        x + rect[0], y + rect[1], rect[2], rect[3],
+        x + rect[0], y + rect[1],
+      );
+    }
     nativeUnitInfoControlText(
       context, scene, control, x, y, value,
       value === undefined ? '#000000' : '#000000',
     );
+    if (rect && resource === 179 && (control.id === 1444 || control.id === 1445)) {
+      context.fillStyle = '#ffffff';
+      context.fillRect(x + rect[0], y + rect[1] + 1, rect[2], 1);
+    }
   }
 }
 
