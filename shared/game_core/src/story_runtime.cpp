@@ -4123,6 +4123,20 @@ bool StoryRuntime::execute_terrain_88_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_actor_move_85_for_testing(
+    std::uint32_t mode, std::uint32_t unit, std::uint32_t actor_index,
+    std::uint32_t x, std::uint32_t y, std::uint32_t direction) noexcept {
+  Instruction instruction;
+  instruction.opcode = 85;
+  instruction.arguments = {
+      {0x40, mode}, {0x02, unit}, {0x04, actor_index},
+      {0x04, x}, {0x04, y}, {0x2b, direction},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
@@ -5299,6 +5313,101 @@ bool StoryRuntime::apply_scripted_actor_appearance(
   return true;
 }
 
+void StoryRuntime::apply_scripted_actor_move_85(
+    const Instruction& instruction) noexcept {
+  if (scene_mode_ != 3) return;
+  const auto mode_value = argument_word(instruction, 0x40);
+  const auto unit_value = argument_word(instruction, 0x02);
+  const auto actor_index = argument_word(instruction, kTagDword, 0);
+  const auto x_value = argument_word(instruction, kTagDword, 1);
+  const auto y_value = argument_word(instruction, kTagDword, 2);
+  const auto direction_value = argument_word(instruction, 0x2b);
+  if ((mode_value & 0xffffu) == 0x8000u ||
+      (unit_value & 0xffffu) == 0x8000u ||
+      actor_index == 0x80000000u || x_value == 0x80000000u ||
+      y_value == 0x80000000u) {
+    unsupported_opcode_ = 85;
+    return;
+  }
+
+  const auto mode = static_cast<std::uint16_t>(mode_value & 0xffffu) == 0xffffu
+                        ? std::uint16_t{0}
+                        : static_cast<std::uint16_t>(mode_value & 0xffffu);
+  auto unit = static_cast<std::uint16_t>(unit_value & 0xffffu);
+  if (mode == 1 && actor_index < 0x0f) {
+    const auto& source = battle_actors_[actor_index];
+    unit = source.bytes[0x0c] == 3 ? source.unit_id : std::uint16_t{0xffff};
+  } else if (mode != 0) {
+    unit = 0xffff;
+  }
+  if (unit >= 0x200 || unit == 0xffff) return;
+
+  StoryBattleActorState* actor = nullptr;
+  for (auto& candidate : battle_actors_) {
+    if (candidate.unit_id == unit) {
+      actor = &candidate;
+      break;
+    }
+  }
+  if (actor == nullptr || actor->bytes[0x0c] != 3) return;
+
+  const auto x = static_cast<std::uint8_t>(x_value & 0xffu);
+  const auto y = static_cast<std::uint8_t>(y_value & 0xffu);
+  const auto direction = static_cast<std::uint8_t>(
+      (direction_value & 0xffffu) == 0xffffu ? 2 : direction_value & 0xffu);
+  if (x >= battle_width_ || y >= battle_height_ ||
+      battle_occupancy_.size() !=
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return;
+  }
+
+  if (actor->x < battle_width_ && actor->y < battle_height_) {
+    battle_occupancy_[static_cast<std::size_t>(actor->y) * battle_width_ +
+                      actor->x] = 0xff;
+  }
+
+  // 0x44274C changes the reserve actor to status one, then 0x442B03 commits
+  // status two, the native cell pair and occupancy marker. 0x4591A1 has
+  // already rewritten the direction bits in the configuration record.
+  std::uint8_t direction_bits = 0x40;
+  switch (direction) {
+    case 0: direction_bits = 0x20; break;
+    case 1: direction_bits = 0x08; break;
+    case 2: direction_bits = 0x40; break;
+    case 3: direction_bits = 0x10; break;
+    default: break;
+  }
+  actor->bytes[0x0d] =
+      static_cast<std::uint8_t>((actor->bytes[0x0d] & 0x83u) | direction_bits);
+  actor->bytes[0x0c] = 2;
+  actor->bytes[6] = x;
+  actor->bytes[7] = y;
+  actor->bytes[0x0f] = direction;
+  for (std::size_t offset = 0x18; offset <= 0x1d; ++offset) {
+    actor->bytes[offset] = 3;
+  }
+  actor->bytes[0x1e] = 0;
+  actor->status_class = 2;
+  actor->x = x;
+  actor->y = y;
+  actor->flags = actor->bytes[0x0d];
+  actor->direction = direction;
+  actor->render_mode = actor->bytes[5];
+  actor->action_mode = actor->bytes[0x0e];
+  actor->status_flags = 0;
+  battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x] =
+      static_cast<std::uint8_t>(actor->slot);
+  if (battle_hover_slot_ == static_cast<std::int32_t>(actor->slot)) {
+    battle_hover_slot_ = -1;
+  }
+
+  const auto camera_steps = battle_camera_path(x, y, true);
+  if (!camera_steps.empty()) {
+    battle_camera_x_ = camera_steps.back().x;
+    battle_camera_y_ = camera_steps.back().y;
+  }
+}
+
 bool StoryRuntime::link_scenario_unit_presentation(
     std::uint16_t unit_id, std::uint8_t mode, std::uint16_t parameter3,
     std::uint8_t parameter4, std::uint8_t parameter5) noexcept {
@@ -5866,6 +5975,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       return;
     case 83:
       apply_retirement_83(instruction);
+      return;
+    case 85:
+      apply_scripted_actor_move_85(instruction);
       return;
     case 88:
       apply_terrain_88(instruction);

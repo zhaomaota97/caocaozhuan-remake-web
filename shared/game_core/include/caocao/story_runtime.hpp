@@ -248,6 +248,9 @@ class StoryRuntime {
       std::uint32_t token, std::uint32_t action, std::uint32_t variant,
       std::uint32_t x, std::uint32_t y, std::uint32_t center,
       std::uint32_t quiet) noexcept;
+  bool execute_actor_move_85_for_testing(
+      std::uint32_t mode, std::uint32_t unit, std::uint32_t actor_index,
+      std::uint32_t x, std::uint32_t y, std::uint32_t direction) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -786,6 +789,7 @@ class StoryRuntime {
                               std::int32_t branch) noexcept;
   void update_scenario_opening() noexcept;
   bool apply_scripted_actor_appearance(const Instruction& instruction) noexcept;
+  void apply_scripted_actor_move_85(const Instruction& instruction) noexcept;
   bool battle_slot_is_next_actionable(std::int32_t slot) const noexcept;
   bool battle_attack_reaches(
       std::int32_t attacker_slot, std::int32_t attacker_x,

@@ -34,6 +34,7 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_battle_test_execute_scenario_presentation_78' `
   '-Wl,--export=cc_engine_story_battle_test_execute_terrain_33' `
   '-Wl,--export=cc_engine_story_battle_test_execute_terrain_88' `
+  '-Wl,--export=cc_engine_story_battle_test_execute_actor_move_85' `
   '-Wl,--export=cc_engine_story_battle_terrain' `
   '-Wl,--export=cc_engine_story_battle_terrain_sound_serial' `
   '-Wl,--export=cc_engine_story_battle_terrain_sound_id' `

@@ -566,6 +566,101 @@ assert.equal(engine._cc_engine_story_battle_actor_action(18), 3,
   'opcode 78 area mode scans occupied cells and applies the selected mode');
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 
+const freeBattleCells = [];
+for (let y = 0; y < terrainHeight; y += 1) {
+  for (let x = 0; x < terrainWidth; x += 1) {
+    if (engine._cc_engine_story_battle_occupancy(y * terrainWidth + x) === 0xff) {
+      freeBattleCells.push([x, y]);
+    }
+  }
+}
+assert.ok(freeBattleCells.length >= 2);
+const [firstReserveX, firstReserveY] = freeBattleCells[0];
+const [secondReserveX, secondReserveY] = freeBattleCells[1];
+const reserveSlot = 0;
+const reserveUnit = engine._cc_engine_story_battle_actor_unit(reserveSlot);
+const reserveFlags = engine._cc_engine_story_battle_actor_flags(reserveSlot);
+const move85Pointer = engine._malloc(0x24);
+const markActorStatusThree = () => {
+  const statusThreeBytes = Uint8Array.from(
+    { length: 0x24 },
+    (_, offset) => engine._cc_engine_story_battle_test_actor_byte(
+      reserveSlot, offset,
+    ),
+  );
+  statusThreeBytes[0x0c] = 3;
+  engine.HEAPU8.set(statusThreeBytes, move85Pointer);
+  assert.equal(
+    engine._cc_engine_story_battle_test_set_actor_bytes(
+      reserveSlot, move85Pointer, 0x24,
+    ),
+    1,
+  );
+};
+markActorStatusThree();
+assert.equal(engine._cc_engine_story_battle_actor_status(reserveSlot), 3);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_actor_move_85(
+    0, reserveUnit, 0, firstReserveX, firstReserveY, 0xffff,
+  ),
+  1,
+  'opcode 85 mode zero resolves a status-three unit by unit id',
+);
+assert.equal(engine._cc_engine_story_battle_actor_status(reserveSlot), 2);
+assert.deepEqual(
+  [
+    engine._cc_engine_story_battle_actor_x(reserveSlot),
+    engine._cc_engine_story_battle_actor_y(reserveSlot),
+    engine._cc_engine_story_battle_actor_direction(reserveSlot),
+  ],
+  [firstReserveX, firstReserveY, 2],
+);
+assert.equal(
+  engine._cc_engine_story_battle_actor_flags(reserveSlot),
+  (reserveFlags & 0x83) | 0x40,
+  'opcode 85 replaces the native direction bits and defaults 0xffff to south',
+);
+assert.equal(
+  engine._cc_engine_story_battle_occupancy(
+    firstReserveY * terrainWidth + firstReserveX,
+  ),
+  reserveSlot,
+);
+markActorStatusThree();
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_actor_move_85(
+    1, 0, reserveSlot, secondReserveX, secondReserveY, 1,
+  ),
+  1,
+  'opcode 85 mode one resolves an active slot',
+);
+assert.equal(
+  engine._cc_engine_story_battle_occupancy(
+    firstReserveY * terrainWidth + firstReserveX,
+  ),
+  0xff,
+);
+assert.equal(
+  engine._cc_engine_story_battle_occupancy(
+    secondReserveY * terrainWidth + secondReserveX,
+  ),
+  reserveSlot,
+);
+assert.deepEqual(
+  [
+    engine._cc_engine_story_battle_actor_x(reserveSlot),
+    engine._cc_engine_story_battle_actor_y(reserveSlot),
+    engine._cc_engine_story_battle_actor_direction(reserveSlot),
+  ],
+  [secondReserveX, secondReserveY, 1],
+);
+assert.equal(
+  engine._cc_engine_story_battle_actor_flags(reserveSlot),
+  (reserveFlags & 0x83) | 0x08,
+);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+engine._free(move85Pointer);
+
 const presentationPointer = engine._malloc(0x24);
 for (let slot = 0; slot < 115; slot += 1) {
   engine.HEAPU8.set(presentationBytesBefore[slot], presentationPointer);
