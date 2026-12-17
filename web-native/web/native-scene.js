@@ -3926,6 +3926,18 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       y: engine._cc_engine_story_actor_y(index),
     });
   }
+  const storyPortraits = [];
+  for (let slot = 0;
+    slot < engine._cc_engine_story_portrait_actor_count(); slot += 1) {
+    if (!engine._cc_engine_story_portrait_actor_active(slot)) continue;
+    storyPortraits.push({
+      slot,
+      unit: engine._cc_engine_story_portrait_actor_unit(slot),
+      portrait: engine._cc_engine_story_portrait_actor_portrait(slot),
+      x: engine._cc_engine_story_portrait_actor_x(slot),
+      y: engine._cc_engine_story_portrait_actor_y(slot),
+    });
+  }
   const storyActorIds = new Set(actors.map((actor) => actor.unit));
   const battleActors = battleMode
     ? drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds)
@@ -3949,6 +3961,43 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       context.drawImage(frame, clientX + actor.x, clientY + actor.y - 24);
     }
   }
+  for (const actor of storyPortraits) {
+    const face = scene.faces.get(actor.portrait);
+    if (!face) continue;
+    if (!scene.portraitCache.has(actor.portrait)) {
+      scene.portraitCache.set(
+        actor.portrait,
+        portraitCanvas(face, scene.portraitPalette),
+      );
+    }
+    context.drawImage(
+      scene.portraitCache.get(actor.portrait),
+      clientX + actor.x,
+      clientY + actor.y,
+    );
+  }
+  context.canvas.dataset.storyPortraitActors = String(storyPortraits.length);
+  const storyTextColor = nativePaletteRgb(scene.palette, 0x12);
+  const storyTextRows = engine._cc_engine_story_text_row_count();
+  for (let index = 0; index < storyTextRows; index += 1) {
+    const pointer = engine._cc_engine_story_text_row_text(index);
+    const size = engine._cc_engine_story_text_row_text_size(index);
+    drawGlyphBytes(
+      context,
+      scene.dialogFont,
+      engine.HEAPU8.subarray(pointer, pointer + size),
+      clientX + engine._cc_engine_story_text_row_x(index),
+      clientY + engine._cc_engine_story_text_row_y(index),
+      `rgb(${storyTextColor[0]},${storyTextColor[1]},${storyTextColor[2]})`,
+      0x278,
+      8,
+      0x18,
+    );
+  }
+  context.canvas.dataset.storyTextRows = String(storyTextRows);
+  context.canvas.dataset.storyTextWait = String(
+    engine._cc_engine_story_text_wait_active(),
+  );
   const phase = Math.trunc(nativePlaybackNowMs() / 250);
   for (const actor of battleActors) {
     const frameIndex = actor.frame >= 0

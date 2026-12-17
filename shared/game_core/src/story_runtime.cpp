@@ -3403,6 +3403,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   flags_.fill(0);
   execution_frames_.clear();
   motion_ = {};
+  story_portrait_motion_ = {};
   choice_node_ = nullptr;
   choice_options_.clear();
   choice_hovered_ = -1;
@@ -3412,6 +3413,12 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   choice_ready_ms_ = 0;
   choice_visible_ = false;
   actors_.fill({});
+  story_portrait_actors_.fill({});
+  story_text_rows_.clear();
+  story_text_x_ = 8;
+  story_text_y_ = 0x170;
+  story_text_wait_active_ = false;
+  story_text_wait_deadline_ms_ = 0;
   reset_battle_interaction();
   battle_ai_active_ = false;
   battle_ai_slot_ = -1;
@@ -3599,6 +3606,12 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     }
     return;
   }
+  if (story_text_wait_active_) {
+    if (static_cast<std::int32_t>(now_ms - story_text_wait_deadline_ms_) >= 0) {
+      finish_story_text_wait();
+    }
+    return;
+  }
   update_scenario_opening();
   if (scene_mode_ == 3 && !battle_outcome_resolved_) {
     update_battle_interaction();
@@ -3619,6 +3632,19 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
       advance_motion_tick();
       if (!motion_.active && !dialogue_visible_ && !choice_visible_ && !complete_ &&
           unsupported_opcode_ < 0) {
+        run_until_block();
+      }
+    }
+    return;
+  }
+  if (story_portrait_motion_.active) {
+    // 0x432AF4 presents one bounded portrait step, waits one native tick and
+    // then repeats until the record reaches the exact destination.
+    if (static_cast<std::int32_t>(now_ms - story_portrait_motion_.next_tick_ms) >= 0) {
+      story_portrait_motion_.next_tick_ms = now_ms + kNativeTickMs;
+      advance_story_portrait_motion_tick();
+      if (!story_portrait_motion_.active && !dialogue_visible_ &&
+          !choice_visible_ && !complete_ && unsupported_opcode_ < 0) {
         run_until_block();
       }
     }
@@ -3742,6 +3768,10 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
 
 void StoryRuntime::pointer_down() noexcept {
   if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) return;
+  if (story_text_wait_active_) {
+    finish_story_text_wait();
+    return;
+  }
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
@@ -4070,7 +4100,8 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 }
 
 void StoryRuntime::run_until_block() noexcept {
-  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) return;
+  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
+      story_portrait_motion_.active || story_text_wait_active_) return;
   while (!execution_frames_.empty()) {
     auto& frame = execution_frames_.back();
     if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
@@ -4093,7 +4124,8 @@ void StoryRuntime::run_until_block() noexcept {
     execute_instruction(node.instruction);
     if (dialogue_visible_ || complete_ || party_selection_pending_ ||
         victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
-        unsupported_opcode_ >= 0 || motion_.active) {
+        unsupported_opcode_ >= 0 || motion_.active ||
+        story_portrait_motion_.active || story_text_wait_active_) {
       return;
     }
   }
@@ -4812,6 +4844,47 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       return;
     }
+    case 41: {
+      // 0x417143 reads unit, x and y, rejects the 0x8000 sentinel, and creates
+      // a record in DAT_004B2B98 through 0x4331BE. The stored y includes the
+      // native portrait's +0x28 origin offset.
+      const auto unit = argument_word(instruction, 0x02);
+      const auto x = argument_word(instruction, kTagDword, 0);
+      const auto y = argument_word(instruction, kTagDword, 1);
+      if ((unit & 0xffffu) == 0x8000u || (x & 0xffffu) == 0x8000u ||
+          (y & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 41;
+        return;
+      }
+      if ((unit & 0xffffu) < 0x200u) {
+        create_story_portrait_actor(static_cast<std::uint16_t>(unit & 0xffffu),
+                                    static_cast<std::int32_t>(x & 0xffffu),
+                                    static_cast<std::int32_t>(y & 0xffffu));
+      }
+      return;
+    }
+    case 42: {
+      // 0x4171FF starts the blocking 0x432AF4 portrait movement. The table
+      // record uses destination y + 0x28, and one four-pixel-bounded path step
+      // is presented on each native tick.
+      const auto unit = argument_word(instruction, 0x02);
+      const auto x = argument_word(instruction, kTagDword, 0);
+      const auto y = argument_word(instruction, kTagDword, 1);
+      if ((unit & 0xffffu) == 0x8000u || (x & 0xffffu) == 0x8000u ||
+          (y & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 42;
+        return;
+      }
+      if ((unit & 0xffffu) < 0x200u) {
+        move_story_portrait_actor(static_cast<std::uint16_t>(unit & 0xffffu),
+                                  static_cast<std::int32_t>(x & 0xffffu),
+                                  static_cast<std::int32_t>(y & 0xffffu));
+      }
+      return;
+    }
+    case 44:
+      apply_story_text_44(instruction);
+      return;
     case 48: {
       const auto unit = argument_word(instruction, 0x02);
       const auto x = argument_word(instruction, 0x04, 0);
@@ -5174,6 +5247,153 @@ void StoryRuntime::advance_motion_tick() noexcept {
   project_actor(actor);
 }
 
+std::int32_t StoryRuntime::find_story_portrait_actor_slot(
+    std::uint16_t unit_id) const noexcept {
+  for (std::int32_t slot = 0; slot < kMaxStoryPortraitActors; ++slot) {
+    if (story_portrait_actors_[slot].unit_id == unit_id) return slot;
+  }
+  return -1;
+}
+
+void StoryRuntime::create_story_portrait_actor(std::uint16_t unit_id,
+                                               std::int32_t x,
+                                               std::int32_t y) noexcept {
+  for (auto& actor : story_portrait_actors_) {
+    if (actor.unit_id != 0xffff) continue;
+    actor.unit_id = unit_id;
+    actor.x = x;
+    actor.y = y + 0x28;
+    return;
+  }
+}
+
+void StoryRuntime::move_story_portrait_actor(std::uint16_t unit_id,
+                                             std::int32_t x,
+                                             std::int32_t y) noexcept {
+  const auto slot = find_story_portrait_actor_slot(unit_id);
+  if (slot < 0) return;
+  auto& actor = story_portrait_actors_[slot];
+  const auto target_y = y + 0x28;
+  if (actor.x == x && actor.y == target_y) return;
+
+  const auto magnitude = [](std::int32_t value) noexcept {
+    return value < 0 ? -value : value;
+  };
+  // 0x432AF4 divides both distances by four, chooses the larger quotient as
+  // the common frame count and derives an integer delta for x and y. This
+  // bounds each visible delta to four pixels on the dominant axis.
+  const auto x_frames = magnitude((x - actor.x) / 4);
+  const auto y_frames = magnitude((target_y - actor.y) / 4);
+  const auto frames = std::max(x_frames, y_frames);
+  auto step_x = frames == 0 ? 0 : (x - actor.x) / frames;
+  auto step_y = frames == 0 ? 0 : (target_y - actor.y) / frames;
+  if (step_x == 0) step_x = actor.x < x ? 1 : -1;
+  if (step_y == 0) step_y = actor.y < target_y ? 1 : -1;
+
+  story_portrait_motion_ = {};
+  story_portrait_motion_.active = true;
+  story_portrait_motion_.slot = slot;
+  story_portrait_motion_.target_x = x;
+  story_portrait_motion_.target_y = target_y;
+  story_portrait_motion_.step_x = step_x;
+  story_portrait_motion_.step_y = step_y;
+  story_portrait_motion_.next_tick_ms = update_ms_ + kNativeTickMs;
+}
+
+void StoryRuntime::advance_story_portrait_motion_tick() noexcept {
+  const auto slot = story_portrait_motion_.slot;
+  if (!story_portrait_motion_.active || slot < 0 ||
+      slot >= kMaxStoryPortraitActors) {
+    story_portrait_motion_ = {};
+    return;
+  }
+  auto& actor = story_portrait_actors_[slot];
+  if (actor.unit_id == 0xffff) {
+    story_portrait_motion_ = {};
+    return;
+  }
+
+  const auto magnitude = [](std::int32_t value) noexcept {
+    return value < 0 ? -value : value;
+  };
+  const auto remaining_x = story_portrait_motion_.target_x - actor.x;
+  const auto remaining_y = story_portrait_motion_.target_y - actor.y;
+  if (magnitude(remaining_x) < magnitude(story_portrait_motion_.step_x)) {
+    story_portrait_motion_.step_x = remaining_x;
+  }
+  if (magnitude(remaining_y) < magnitude(story_portrait_motion_.step_y)) {
+    story_portrait_motion_.step_y = remaining_y;
+  }
+  actor.x += story_portrait_motion_.step_x;
+  actor.y += story_portrait_motion_.step_y;
+  if (actor.x == story_portrait_motion_.target_x &&
+      actor.y == story_portrait_motion_.target_y) {
+    story_portrait_motion_ = {};
+  }
+}
+
+void StoryRuntime::apply_story_text_44(const Instruction& instruction) noexcept {
+  const auto* raw = argument_string(instruction);
+  const auto first = argument_word(instruction, 0x26, 0);
+  const auto second = argument_word(instruction, 0x26, 1);
+  const auto third = argument_word(instruction, 0x26, 2);
+  if (raw == nullptr || (first & 0xffffu) == 0x8000u ||
+      (second & 0xffffu) == 0x8000u || (third & 0xffffu) == 0x8000u) {
+    unsupported_opcode_ = 44;
+    return;
+  }
+  const auto normalize = [](std::uint32_t value) noexcept {
+    return (value & 0xffffu) == 0xffffu ? 0u : value & 0xffffu;
+  };
+  const auto clear_text = normalize(first) == 0;
+  const auto advance_row = normalize(second) != 0;
+  const auto wait_for_reader = normalize(third) != 0;
+
+  // 0x4327EF advances the row before testing the 0x1B7 overflow boundary.
+  if (advance_row) story_text_y_ += 0x18;
+  if (clear_text || (advance_row && story_text_y_ > 0x1b7)) {
+    story_text_rows_.clear();
+    story_text_x_ = 8;
+    story_text_y_ = 0x170;
+  }
+
+  auto text = *raw;
+  const auto boundary = text.find(std::string{static_cast<char>(10), '&'});
+  if (boundary != std::string::npos) text.resize(boundary);
+  if (!text.empty() && text.back() == '\n') text.pop_back();
+
+  std::size_t start = 0;
+  while (start <= text.size()) {
+    const auto newline = text.find('\n', start);
+    const auto end = newline == std::string::npos ? text.size() : newline;
+    StoryTextRowState row;
+    row.x = 8;
+    row.y = story_text_y_;
+    row.text.assign(text, start, end - start);
+    story_text_rows_.push_back(std::move(row));
+    if (newline == std::string::npos) break;
+    story_text_y_ += 0x18;
+    start = newline + 1;
+  }
+  story_text_x_ = 8;
+
+  if (wait_for_reader) {
+    // Default native message speed 1 selects the ten-tick 0x42C646 path.
+    story_text_wait_active_ = true;
+    story_text_wait_deadline_ms_ = update_ms_ + 10u * kNativeTickMs;
+  }
+}
+
+void StoryRuntime::finish_story_text_wait() noexcept {
+  if (!story_text_wait_active_) return;
+  story_text_wait_active_ = false;
+  story_text_wait_deadline_ms_ = 0;
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      unsupported_opcode_ < 0) {
+    run_until_block();
+  }
+}
+
 void StoryRuntime::project_actor(StoryActorState* actor) noexcept {
   if (actor == nullptr) return;
   // 0x4272C5, canonical mode-2 projection used by R_00's scene 30 entry.
@@ -5322,7 +5542,10 @@ void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
 }
 
 void StoryRuntime::advance_dialogue() noexcept {
-  if (!dialogue_visible_) return;
+  if (!dialogue_visible_) {
+    finish_story_text_wait();
+    return;
+  }
   if (dialogue_index_ + 1 < dialogue_lines_.size()) {
     select_dialogue_line(dialogue_index_ + 1);
     return;
@@ -5428,6 +5651,42 @@ std::int32_t StoryRuntime::scenario_text_size() const noexcept {
 const StoryActorState& StoryRuntime::actor(std::int32_t index) const noexcept {
   static const StoryActorState empty{};
   return index >= 0 && index < kMaxActors ? actors_[index] : empty;
+}
+
+const StoryPortraitActorState& StoryRuntime::story_portrait_actor(
+    std::int32_t slot) const noexcept {
+  static const StoryPortraitActorState empty{};
+  return slot >= 0 && slot < kMaxStoryPortraitActors
+             ? story_portrait_actors_[slot]
+             : empty;
+}
+
+std::int32_t StoryRuntime::story_portrait_for_unit(
+    std::uint16_t unit_id) const noexcept {
+  if (unit_id >= characters_.size()) return portrait_for_unit(unit_id);
+  const auto& character = characters_[unit_id];
+  const auto selector_unit = static_cast<std::uint16_t>(
+      (static_cast<std::uint16_t>(character[0]) |
+       (static_cast<std::uint16_t>(character[1]) << 8)) &
+      0x0fffu);
+  if (selector_unit == 0) return chapter_phase_ < 2 ? 0 : 4;
+  const auto stored = static_cast<std::uint32_t>(character[4]) |
+                      (static_cast<std::uint32_t>(character[5]) << 8) |
+                      (static_cast<std::uint32_t>(character[6]) << 16) |
+                      (static_cast<std::uint32_t>(character[7]) << 24);
+  return static_cast<std::int32_t>(stored + 7u);
+}
+
+std::int32_t StoryRuntime::story_text_row_count() const noexcept {
+  return static_cast<std::int32_t>(story_text_rows_.size());
+}
+
+const StoryTextRowState& StoryRuntime::story_text_row(
+    std::int32_t index) const noexcept {
+  static const StoryTextRowState empty{};
+  return index >= 0 && index < static_cast<std::int32_t>(story_text_rows_.size())
+             ? story_text_rows_[static_cast<std::size_t>(index)]
+             : empty;
 }
 
 const StoryBattleActorState& StoryRuntime::battle_actor(

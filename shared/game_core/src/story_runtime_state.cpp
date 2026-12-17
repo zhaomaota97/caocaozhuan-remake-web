@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 4;
+constexpr std::uint16_t kStateVersion = 6;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -476,6 +476,29 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u32(static_cast<std::uint32_t>(script_status_));
   writer.u8(static_cast<std::uint8_t>(battle_outcome_));
   writer.flag(battle_outcome_resolved_);
+  write_array(&writer, story_portrait_actors_,
+              [&](const StoryPortraitActorState& actor) {
+                writer.u16(actor.unit_id);
+                writer.i32(actor.x);
+                writer.i32(actor.y);
+              });
+  writer.flag(story_portrait_motion_.active);
+  writer.i32(story_portrait_motion_.slot);
+  writer.i32(story_portrait_motion_.target_x);
+  writer.i32(story_portrait_motion_.target_y);
+  writer.i32(story_portrait_motion_.step_x);
+  writer.i32(story_portrait_motion_.step_y);
+  writer.u32(story_portrait_motion_.next_tick_ms);
+  writer.u32(static_cast<std::uint32_t>(story_text_rows_.size()));
+  for (const auto& row : story_text_rows_) {
+    writer.i32(row.x);
+    writer.i32(row.y);
+    writer.string(row.text);
+  }
+  writer.i32(story_text_x_);
+  writer.i32(story_text_y_);
+  writer.flag(story_text_wait_active_);
+  writer.u32(story_text_wait_deadline_ms_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -497,7 +520,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   std::uint16_t battle_name_size = 0;
   if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
       !reader.u16(&version) ||
-      (version != 1 && version != 2 && version != 3 && version != kStateVersion)) {
+      (version != 1 && version != 2 && version != 3 && version != 4 &&
+       version != 5 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -979,6 +1003,46 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
         !reader.flag(&staged.battle_outcome_resolved_)) return false;
     staged.script_status_ = static_cast<std::int32_t>(value_u32);
     staged.battle_outcome_ = static_cast<std::int32_t>(value_u8);
+  }
+  if (version >= 5) {
+    if (!read_array<StoryPortraitActorState,
+                    StoryRuntime::kMaxStoryPortraitActors>(
+            &reader, &staged.story_portrait_actors_,
+            [&](StoryPortraitActorState* actor) {
+              return reader.u16(&actor->unit_id) && reader.i32(&actor->x) &&
+                     reader.i32(&actor->y);
+            }) ||
+        !reader.flag(&staged.story_portrait_motion_.active) ||
+        !reader.i32(&staged.story_portrait_motion_.slot) ||
+        !reader.i32(&staged.story_portrait_motion_.target_x) ||
+        !reader.i32(&staged.story_portrait_motion_.target_y) ||
+        !reader.i32(&staged.story_portrait_motion_.step_x) ||
+        !reader.i32(&staged.story_portrait_motion_.step_y) ||
+        !reader.u32(&staged.story_portrait_motion_.next_tick_ms)) {
+      return false;
+    }
+    if (staged.story_portrait_motion_.active &&
+        (staged.story_portrait_motion_.slot < 0 ||
+         staged.story_portrait_motion_.slot >=
+             StoryRuntime::kMaxStoryPortraitActors)) {
+      return false;
+    }
+  }
+  if (version >= 6) {
+    if (!reader.u32(&value_u32) || value_u32 > 0x100000u) return false;
+    staged.story_text_rows_.resize(value_u32);
+    for (auto& row : staged.story_text_rows_) {
+      if (!reader.i32(&row.x) || !reader.i32(&row.y) ||
+          !reader.string(&row.text)) {
+        return false;
+      }
+    }
+    if (!reader.i32(&staged.story_text_x_) ||
+        !reader.i32(&staged.story_text_y_) ||
+        !reader.flag(&staged.story_text_wait_active_) ||
+        !reader.u32(&staged.story_text_wait_deadline_ms_)) {
+      return false;
+    }
   }
   if (!reader.done()) {
     if (error != nullptr) *error = "trailing or truncated save state";

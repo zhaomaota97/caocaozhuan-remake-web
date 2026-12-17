@@ -279,7 +279,9 @@ function decodeSaveHeader(bytes) {
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = view.getUint16(4, true);
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4) return null;
+  // Keep every supported native core state version readable. The save header is
+  // stable across v1-v6; only the payload grew as later story opcodes were ported.
+  if (version < 1 || version > 6) return null;
   const titleLength = view.getUint16(14, true);
   const battleNameLength = view.getUint16(16, true);
   const battleNameOffset = 18 + titleLength;

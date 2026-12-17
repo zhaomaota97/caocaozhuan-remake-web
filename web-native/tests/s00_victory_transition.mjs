@@ -186,4 +186,16 @@ assert.equal(engine._cc_engine_story_chapter_banner_active(), 0);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
 
+for (let step = 0; step < 20000 &&
+     engine._cc_engine_story_unsupported_opcode() < 0 &&
+     engine._cc_engine_story_choice_visible() === 0 &&
+     engine._cc_engine_queued_story_selector() < 0; step += 1) {
+  if (engine._cc_engine_story_dialogue_visible() !== 0) {
+    engine._cc_engine_story_advance();
+  }
+  now += 50;
+  engine._cc_engine_update(now);
+}
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+
 console.log('PASS: real S_00 victory branch 1/9 crosses R_01 OPEN.AVI and chapter banner boundaries');

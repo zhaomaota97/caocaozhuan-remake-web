@@ -29,6 +29,18 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
 
 & (Join-Path (Split-Path $emcc -Parent) 'em++.exe') `
   (Join-Path $root 'src\engine.cpp') `
+  '-Wl,--export=cc_engine_story_portrait_actor_count' `
+  '-Wl,--export=cc_engine_story_portrait_actor_active' `
+  '-Wl,--export=cc_engine_story_portrait_actor_unit' `
+  '-Wl,--export=cc_engine_story_portrait_actor_portrait' `
+  '-Wl,--export=cc_engine_story_portrait_actor_x' `
+  '-Wl,--export=cc_engine_story_portrait_actor_y' `
+  '-Wl,--export=cc_engine_story_text_row_count' `
+  '-Wl,--export=cc_engine_story_text_row_x' `
+  '-Wl,--export=cc_engine_story_text_row_y' `
+  '-Wl,--export=cc_engine_story_text_row_text' `
+  '-Wl,--export=cc_engine_story_text_row_text_size' `
+  '-Wl,--export=cc_engine_story_text_wait_active' `
   (Join-Path $sharedCore 'src\startup_application.cpp') `
   (Join-Path $sharedCore 'src\story_runtime.cpp') `
   (Join-Path $sharedCore 'src\story_runtime_state.cpp') `

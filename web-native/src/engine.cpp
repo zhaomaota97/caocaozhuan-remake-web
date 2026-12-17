@@ -689,6 +689,56 @@ std::int32_t cc_engine_story_actor_cell_y(std::int32_t index) noexcept {
   return g_application.story().actor(index).cell_y;
 }
 
+std::int32_t cc_engine_story_portrait_actor_count() noexcept {
+  return caocao::game::StoryRuntime::kMaxStoryPortraitActors;
+}
+
+std::int32_t cc_engine_story_portrait_actor_active(std::int32_t slot) noexcept {
+  return g_application.story().story_portrait_actor(slot).unit_id != 0xffff ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_portrait_actor_unit(std::int32_t slot) noexcept {
+  return g_application.story().story_portrait_actor(slot).unit_id;
+}
+
+std::int32_t cc_engine_story_portrait_actor_portrait(std::int32_t slot) noexcept {
+  const auto unit = g_application.story().story_portrait_actor(slot).unit_id;
+  return unit == 0xffff ? -1 : g_application.story().story_portrait_for_unit(unit);
+}
+
+std::int32_t cc_engine_story_portrait_actor_x(std::int32_t slot) noexcept {
+  return g_application.story().story_portrait_actor(slot).x;
+}
+
+std::int32_t cc_engine_story_portrait_actor_y(std::int32_t slot) noexcept {
+  return g_application.story().story_portrait_actor(slot).y;
+}
+
+std::int32_t cc_engine_story_text_row_count() noexcept {
+  return g_application.story().story_text_row_count();
+}
+
+std::int32_t cc_engine_story_text_row_x(std::int32_t index) noexcept {
+  return g_application.story().story_text_row(index).x;
+}
+
+std::int32_t cc_engine_story_text_row_y(std::int32_t index) noexcept {
+  return g_application.story().story_text_row(index).y;
+}
+
+const char* cc_engine_story_text_row_text(std::int32_t index) noexcept {
+  return g_application.story().story_text_row(index).text.c_str();
+}
+
+std::int32_t cc_engine_story_text_row_text_size(std::int32_t index) noexcept {
+  return static_cast<std::int32_t>(
+      g_application.story().story_text_row(index).text.size());
+}
+
+std::int32_t cc_engine_story_text_wait_active() noexcept {
+  return g_application.story().story_text_wait_active() ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_dialogue_portrait() noexcept {
   return g_application.story().dialogue_portrait();
 }

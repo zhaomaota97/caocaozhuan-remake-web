@@ -20,6 +20,19 @@ struct StoryActorState {
   std::int32_t screen_y{0};
 };
 
+// DAT_004B2B98: eight native 0x0C-byte story-picture records.
+struct StoryPortraitActorState {
+  std::uint16_t unit_id{0xffff};
+  std::int32_t x{0};
+  std::int32_t y{0};
+};
+
+struct StoryTextRowState {
+  std::int32_t x{0};
+  std::int32_t y{0};
+  std::string text;
+};
+
 struct StoryEffectState {
   std::uint32_t mode{0};
   std::uint32_t actor_id{0xffff};
@@ -136,6 +149,7 @@ struct StoryInventoryItemState {
 class StoryRuntime {
  public:
   static constexpr std::int32_t kMaxActors = 16;
+  static constexpr std::int32_t kMaxStoryPortraitActors = 8;
   static constexpr std::size_t kScenarioRecordCount = 0x73;
   static constexpr std::size_t kScenarioRecordSize = 0x40;
   static constexpr std::size_t kBattleActorCount = 0x73;
@@ -288,6 +302,12 @@ class StoryRuntime {
 
   std::int32_t actor_count() const noexcept;
   const StoryActorState& actor(std::int32_t index) const noexcept;
+  const StoryPortraitActorState& story_portrait_actor(
+      std::int32_t slot) const noexcept;
+  std::int32_t story_portrait_for_unit(std::uint16_t unit_id) const noexcept;
+  std::int32_t story_text_row_count() const noexcept;
+  const StoryTextRowState& story_text_row(std::int32_t index) const noexcept;
+  bool story_text_wait_active() const noexcept { return story_text_wait_active_; }
   const StoryBattleActorState& battle_actor(std::int32_t slot) const noexcept;
   std::uint8_t battle_occupancy(std::int32_t index) const noexcept;
   std::int32_t battle_width() const noexcept { return battle_width_; }
@@ -532,6 +552,16 @@ class StoryRuntime {
     std::uint32_t next_tick_ms{0};
   };
 
+  struct StoryPortraitMotionState {
+    bool active{false};
+    std::int32_t slot{-1};
+    std::int32_t target_x{0};
+    std::int32_t target_y{0};
+    std::int32_t step_x{0};
+    std::int32_t step_y{0};
+    std::uint32_t next_tick_ms{0};
+  };
+
   struct ScenarioSetupRecord {
     std::array<std::uint8_t, kScenarioRecordSize> bytes{};
   };
@@ -690,6 +720,15 @@ class StoryRuntime {
   void begin_actor_motion(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
                           std::uint16_t direction) noexcept;
   void advance_motion_tick() noexcept;
+  void create_story_portrait_actor(std::uint16_t unit_id, std::int32_t x,
+                                   std::int32_t y) noexcept;
+  void move_story_portrait_actor(std::uint16_t unit_id, std::int32_t x,
+                                 std::int32_t y) noexcept;
+  void advance_story_portrait_motion_tick() noexcept;
+  std::int32_t find_story_portrait_actor_slot(
+      std::uint16_t unit_id) const noexcept;
+  void apply_story_text_44(const Instruction& instruction) noexcept;
+  void finish_story_text_wait() noexcept;
   void begin_dialogue(const std::string& raw) noexcept;
   void begin_choice(const Instruction& instruction) noexcept;
   void commit_choice(std::int32_t index) noexcept;
@@ -731,6 +770,7 @@ class StoryRuntime {
   std::array<std::uint32_t, 512> flags_{};
   std::vector<ExecutionFrame> execution_frames_;
   MotionState motion_;
+  StoryPortraitMotionState story_portrait_motion_;
   const Node* choice_node_{nullptr};
   std::vector<std::string> choice_options_;
   std::int32_t choice_hovered_{-1};
@@ -740,6 +780,13 @@ class StoryRuntime {
   std::uint32_t choice_ready_ms_{0};
   bool choice_visible_{false};
   std::array<StoryActorState, kMaxActors> actors_{};
+  std::array<StoryPortraitActorState, kMaxStoryPortraitActors>
+      story_portrait_actors_{};
+  std::vector<StoryTextRowState> story_text_rows_;
+  std::int32_t story_text_x_{8};
+  std::int32_t story_text_y_{0x170};
+  bool story_text_wait_active_{false};
+  std::uint32_t story_text_wait_deadline_ms_{0};
   std::array<StoryBattleActorState, kBattleActorCount> battle_actors_{};
   std::array<std::array<std::uint8_t, 0x48>, 0x200> characters_{};
   std::array<std::array<std::uint8_t, 0x48>, 0x200> character_sources_{};
