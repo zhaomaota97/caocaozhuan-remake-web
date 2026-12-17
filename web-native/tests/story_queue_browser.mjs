@@ -1040,11 +1040,11 @@ try {
   assert.ok(s05Entry.live.some((actor) => actor.affiliation < 2));
   assert.ok(s05Entry.live.some((actor) => actor.affiliation === 2));
 
-  for (let nextScenario = 6; nextScenario <= 9; nextScenario += 1) {
+  for (let nextScenario = 6; nextScenario <= 18; nextScenario += 1) {
     const currentScenario = nextScenario - 1;
-    const currentLabel = `S_0${currentScenario}`;
-    const nextLabel = `S_0${nextScenario}`;
-    const rAsset = `R_0${nextScenario}.EEX`;
+    const currentLabel = `S_${String(currentScenario).padStart(2, '0')}`;
+    const nextLabel = `S_${String(nextScenario).padStart(2, '0')}`;
+    const rAsset = `R_${String(nextScenario).padStart(2, '0')}.EEX`;
     const sAsset = `${nextLabel}.EEX`;
     const rSelector = nextScenario * 2;
     const sSelector = rSelector + 1;
@@ -1141,10 +1141,8 @@ try {
   }
 
   const battleEntryEvents = await page.evaluate(() => window.__battleEntryEvents);
-  for (const [selector, mapId] of [
-    [1, 0], [3, 1], [5, 2], [7, 3], [9, 4], [11, 5],
-    [13, 6], [15, 7], [17, 8], [19, 9],
-  ]) {
+  for (let mapId = 0; mapId <= 18; mapId += 1) {
+    const selector = mapId === 0 ? 1 : mapId * 2 + 1;
     const active = battleEntryEvents.find((event) =>
       event.selector === selector &&
       event.active === '1' &&
@@ -1165,31 +1163,15 @@ try {
       event.title === undefined));
   }
 
-  assert.deepEqual(storyRequests, [
-    'r_00.eex',
-    's_00.eex',
-    'r_01.eex',
-    's_01.eex',
-    'r_02.eex',
-    's_02.eex',
-    'r_03.eex',
-    's_03.eex',
-    'r_04.eex',
-    's_04.eex',
-    'r_05.eex',
-    's_05.eex',
-    'r_06.eex',
-    's_06.eex',
-    'r_07.eex',
-    's_07.eex',
-    'r_08.eex',
-    's_08.eex',
-    'r_09.eex',
-    's_09.eex',
-  ]);
+  const expectedStoryRequests = ['r_00.eex', 's_00.eex'];
+  for (let scenario = 1; scenario <= 18; scenario += 1) {
+    const suffix = String(scenario).padStart(2, '0');
+    expectedStoryRequests.push(`r_${suffix}.eex`, `s_${suffix}.eex`);
+  }
+  assert.deepEqual(storyRequests, expectedStoryRequests);
   assert.deepEqual(pageErrors, []);
   console.log(
-    'PASS: browser switched S_00 through S_09 across all queued R/S handoffs ' +
+    'PASS: browser switched S_00 through S_18 across all queued R/S handoffs ' +
     'with persistent party state and intact battle occupancy',
   );
 } finally {
