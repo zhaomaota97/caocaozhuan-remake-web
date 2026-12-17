@@ -1383,6 +1383,91 @@ function drawSaveSlotRows(context, engine, scene, x, y, resource, rows) {
   }
 }
 
+function nativeEnvironmentControlPressed(engine, controlId) {
+  return engine._cc_engine_native_dialog_pressed_control() === controlId &&
+    engine._cc_engine_native_dialog_hovered_control() === controlId;
+}
+
+function drawNativeEnvironmentToggleFace(
+  context,
+  x,
+  y,
+  selected,
+  radio,
+  pressed,
+) {
+  if (radio) {
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(x, y, 12, 12);
+    context.fillRect(x + 12, y, 1, 4);
+    context.fillRect(x + 12, y + 8, 1, 4);
+    context.fillStyle = pressed ? '#f0f0f0' : '#ffffff';
+    for (const [row, left, right] of [
+      [2, 5, 8], [3, 4, 9], [4, 3, 10], [5, 3, 10],
+      [6, 3, 10], [7, 3, 10], [8, 4, 9], [9, 5, 8],
+      [2, 11, 11], [3, 11, 11], [8, 11, 11], [9, 11, 11],
+      [10, 3, 4], [10, 9, 10], [11, 5, 8],
+    ]) {
+      context.fillRect(x + left, y + row, right - left + 1, 1);
+    }
+    for (const [dx, dy, shade] of [
+      [5, 0, 160], [6, 0, 160], [7, 0, 160], [8, 0, 160],
+      [3, 1, 160], [4, 1, 160], [5, 1, 105], [6, 1, 105],
+      [7, 1, 105], [8, 1, 105], [9, 1, 160], [10, 1, 160],
+      [2, 2, 160], [3, 2, 105], [4, 2, 105], [9, 2, 105],
+      [10, 2, 105], [2, 3, 160], [3, 3, 105], [10, 3, 227],
+      [1, 4, 160], [2, 4, 105], [11, 4, 227],
+      [1, 5, 160], [2, 5, 105], [11, 5, 227],
+      [1, 6, 160], [2, 6, 105], [11, 6, 227],
+      [1, 7, 160], [2, 7, 105], [11, 7, 227],
+      [2, 8, 160], [3, 8, 105], [10, 8, 227],
+      [2, 9, 160], [3, 9, 227], [4, 9, 227], [9, 9, 227],
+      [10, 9, 227], [5, 10, 227], [6, 10, 227], [7, 10, 227],
+      [8, 10, 227],
+    ]) {
+      context.fillStyle = shade === 160
+        ? '#a0a0a0'
+        : shade === 105
+          ? '#696969'
+          : '#e3e3e3';
+      context.fillRect(x + dx, y + dy, 1, 1);
+    }
+    if (selected) {
+      context.fillStyle = '#000000';
+      for (const [dx, dy] of [
+        [6, 4], [7, 4], [5, 5], [6, 5], [7, 5], [8, 5],
+        [5, 6], [6, 6], [7, 6], [8, 6], [6, 7], [7, 7],
+      ]) {
+        context.fillRect(x + dx, y + dy, 1, 1);
+      }
+    }
+    return;
+  }
+
+  context.fillStyle = pressed ? '#f0f0f0' : '#ffffff';
+  context.fillRect(x, y, 13, 13);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y, 12, 1);
+  context.fillRect(x, y, 1, 12);
+  context.fillStyle = '#696969';
+  context.fillRect(x + 1, y + 1, 10, 1);
+  context.fillRect(x + 1, y + 1, 1, 10);
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x + 11, y + 1, 1, 10);
+  context.fillRect(x + 1, y + 11, 11, 1);
+  if (selected) {
+    context.fillStyle = '#000000';
+    for (const [dx, dy] of [
+      [9, 3], [8, 4], [9, 4], [3, 5], [7, 5], [8, 5], [9, 5],
+      [3, 6], [4, 6], [6, 6], [7, 6], [8, 6],
+      [3, 7], [4, 7], [5, 7], [6, 7], [7, 7],
+      [4, 8], [5, 8], [6, 8], [5, 9],
+    ]) {
+      context.fillRect(x + dx, y + dy, 1, 1);
+    }
+  }
+}
+
 function drawEnvironmentDialogControls(context, engine, scene, clientX, clientY) {
   const checkboxIds = [1036, 1037, 1038, 1005, 1006];
   const radioIds = [1033, 1043, 1035, 1034, 1044, 1040];
@@ -1403,6 +1488,16 @@ function drawEnvironmentDialogControls(context, engine, scene, clientX, clientY)
         false,
       );
     }
+    if (nativeEnvironmentControlPressed(engine, controlId)) {
+      drawNativeEnvironmentToggleFace(
+        context,
+        x,
+        faceY,
+        engine._cc_engine_native_dialog_control_state(controlId) === 1,
+        false,
+        true,
+      );
+    }
   }
 
   for (const controlId of radioIds) {
@@ -1418,6 +1513,9 @@ function drawEnvironmentDialogControls(context, engine, scene, clientX, clientY)
         scene.nativeDialogs.environmentRadioDiff,
         selected,
       );
+    }
+    if (nativeEnvironmentControlPressed(engine, controlId)) {
+      drawNativeEnvironmentToggleFace(context, x, y, selected, true, true);
     }
   }
 

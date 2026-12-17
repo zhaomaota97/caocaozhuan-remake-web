@@ -89,6 +89,26 @@ try {
       ) * bounds.height / element.height,
     };
   }, { clientX, clientY });
+  const nativeToggleSnapshot = (controlId, radio) => page.evaluate(
+    ({ controlId, radio }) => {
+      const element = document.querySelector('#game-window');
+      const context = element.getContext('2d');
+      const { engine } = window.caocaoWebTarget;
+      const clientX = engine._cc_engine_native_dialog_control_x(controlId);
+      const clientY = engine._cc_engine_native_dialog_control_y(controlId);
+      const height = engine._cc_engine_native_dialog_control_height(controlId);
+      const x = engine._cc_engine_client_origin_x() + clientX;
+      const y = engine._cc_engine_client_origin_y() + clientY +
+        (radio ? 0 : Math.trunc((height - 12) / 2));
+      return {
+        clientX,
+        clientY,
+        face: Array.from(context.getImageData(x, y, 13, 13).data),
+        interior: Array.from(context.getImageData(x + 5, y + 2, 1, 1).data),
+      };
+    },
+    { controlId, radio },
+  );
 
   assert.equal(await page.evaluate(
     () => window.caocaoWebTarget.engine._cc_engine_top_menu_root_state(0),
@@ -402,19 +422,63 @@ try {
   );
   await page.mouse.up();
   assert.equal(await canvas.getAttribute('data-native-dialog-resource'), '107');
-  const environmentCheckbox = await page.evaluate(() => {
-    const { engine } = window.caocaoWebTarget;
-    return {
-      x: engine._cc_engine_native_dialog_control_x(1036),
-      y: engine._cc_engine_native_dialog_control_y(1036),
-    };
-  });
-  const checkboxPoint = await point(environmentCheckbox.x + 2, environmentCheckbox.y + 2);
+  const checkboxBefore = await nativeToggleSnapshot(1036, false);
+  const checkboxPoint = await point(
+    checkboxBefore.clientX + 3,
+    checkboxBefore.clientY + 8,
+  );
+  await page.mouse.move(checkboxPoint.x, checkboxPoint.y);
+  await page.mouse.down();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogPressedControl === '1036',
+  );
+  const checkboxPressed = await nativeToggleSnapshot(1036, false);
+  assert.notDeepEqual(checkboxPressed.face, checkboxBefore.face);
+  assert.deepEqual(checkboxPressed.interior.slice(0, 3), [240, 240, 240]);
+  const checkboxOutside = await point(20, 80);
+  await page.mouse.move(checkboxOutside.x, checkboxOutside.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogHoveredControl !== '1036',
+  );
+  const checkboxRestored = await nativeToggleSnapshot(1036, false);
+  assert.deepEqual(checkboxRestored.face, checkboxBefore.face);
+  await page.mouse.up();
+  assert.equal(await page.evaluate(
+    () => window.caocaoWebTarget.engine._cc_engine_native_dialog_control_state(1036),
+  ), 1);
   await page.mouse.click(checkboxPoint.x, checkboxPoint.y);
   await page.evaluate(() => window.caocaoWebTarget.render());
   assert.equal(await page.evaluate(
     () => window.caocaoWebTarget.engine._cc_engine_native_dialog_control_state(1036),
   ), 0);
+
+  const radioBefore = await nativeToggleSnapshot(1040, true);
+  const radioPoint = await point(
+    radioBefore.clientX + 5,
+    radioBefore.clientY + 5,
+  );
+  await page.mouse.move(radioPoint.x, radioPoint.y);
+  await page.mouse.down();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogPressedControl === '1040',
+  );
+  const radioPressed = await nativeToggleSnapshot(1040, true);
+  assert.notDeepEqual(radioPressed.face, radioBefore.face);
+  assert.deepEqual(radioPressed.interior.slice(0, 3), [240, 240, 240]);
+  await page.mouse.move(checkboxOutside.x, checkboxOutside.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogHoveredControl !== '1040',
+  );
+  const radioRestored = await nativeToggleSnapshot(1040, true);
+  assert.deepEqual(radioRestored.face, radioBefore.face);
+  await page.mouse.up();
+  assert.equal(await page.evaluate(
+    () => window.caocaoWebTarget.engine._cc_engine_native_dialog_control_state(1040),
+  ), 0);
+  await page.mouse.click(radioPoint.x, radioPoint.y);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_native_dialog_control_state(1040) === 1,
+  );
   await page.keyboard.press("Escape");
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "0",
