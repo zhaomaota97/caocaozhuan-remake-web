@@ -28,6 +28,10 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   -Destination (Join-Path $dist 'assets\native-scene\native-ui-templates.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\treasure-catalog.json') `
   -Destination (Join-Path $dist 'assets\native-scene\treasure-catalog.json') -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-unit-info-group-faces.json') `
+  -Destination (Join-Path $dist 'assets\native-scene\native-unit-info-group-faces.json') -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-unit-info-messages.json') `
+  -Destination (Join-Path $dist 'assets\native-scene\native-unit-info-messages.json') -Force
 
 & (Join-Path (Split-Path $emcc -Parent) 'em++.exe') `
   '-Wl,--export=cc_engine_treasure_catalog_hovered_index' `
@@ -189,6 +193,16 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\treasure-catalo
   '-Wl,--export=cc_engine_roster_overview_hovered_row' `
   '-Wl,--export=cc_engine_roster_overview_scroll_row' `
   '-Wl,--export=cc_engine_roster_overview_sort_column' `
+  '-Wl,--export=cc_engine_pointer_double_click' `
+  '-Wl,--export=cc_engine_unit_info_unit_id' `
+  '-Wl,--export=cc_engine_unit_info_roster_row' `
+  '-Wl,--export=cc_engine_unit_info_actor_slot' `
+  '-Wl,--export=cc_engine_unit_info_page' `
+  '-Wl,--export=cc_engine_unit_info_can_previous' `
+  '-Wl,--export=cc_engine_unit_info_can_next' `
+  '-Wl,--export=cc_engine_story_battle_actor_native_byte' `
+  '-Wl,--export=cc_engine_story_class_growth_byte' `
+  '-Wl,--export=cc_engine_story_portrait_for_unit' `
   '-Wl,--export=cc_engine_story_character_byte' `
   (Join-Path $sharedCore 'src\startup_application.cpp') `
   (Join-Path $sharedCore 'src\story_runtime.cpp') `

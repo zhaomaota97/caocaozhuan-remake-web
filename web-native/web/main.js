@@ -1364,6 +1364,19 @@ async function start() {
       engine._cc_engine_story_advance();
     }
   });
+  canvas.addEventListener('dblclick', (event) => {
+    if (event.button !== 0 || battlePresentationBlocked()) {
+      return;
+    }
+    if (engine._cc_engine_native_dialog_resource() !== 186) {
+      return;
+    }
+    event.preventDefault();
+    const point = canvasPointToClient(engine, event);
+    engine._cc_engine_set_pointer(point.x, point.y);
+    engine._cc_engine_pointer_double_click();
+    render();
+  });
   canvas.addEventListener("pointercancel", () => {
     playbackControlPressed = false;
     playbackControlHovered = false;

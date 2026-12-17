@@ -24,6 +24,7 @@ constexpr std::int32_t kItemOverviewDialog = 325;
 constexpr std::int32_t kTerrainOverviewDialog = 335;
 constexpr std::int32_t kTreasureCatalogDialog = 333;
 constexpr std::int32_t kRosterOverviewDialog = 186;
+constexpr std::int32_t kUnitInfoDialog = 166;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -115,6 +116,16 @@ constexpr std::int32_t kRosterOverviewColumnCount = 11;
 constexpr std::array<std::int32_t, kRosterOverviewColumnCount>
     kRosterOverviewRequestedColumnWidths{
         60, 76, 28, 36, 66, 66, 44, 44, 44, 44, 44};
+constexpr std::int32_t kUnitInfoWindowWidth = 285;
+constexpr std::int32_t kUnitInfoWindowHeight = 340;
+constexpr Rect kUnitInfoClientRect{3, 26, 279, 311};
+constexpr Rect kUnitInfoPreviousRect{6, 284, 60, 20};
+constexpr Rect kUnitInfoNextRect{66, 284, 60, 20};
+constexpr Rect kUnitInfoConfirmRect{171, 284, 68, 20};
+constexpr Rect kUnitInfoTabRect{125, 5, 150, 273};
+constexpr std::int32_t kUnitInfoTabControl = 1029;
+constexpr std::int32_t kUnitInfoPreviousControl = 1027;
+constexpr std::int32_t kUnitInfoNextControl = 1028;
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
@@ -352,6 +363,12 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   roster_overview_scroll_row_ = 0;
   roster_overview_sort_column_ = 0;
   roster_overview_slots_.clear();
+  unit_info_unit_id_ = -1;
+  unit_info_roster_row_ = -1;
+  unit_info_page_ = 0;
+  unit_info_hovered_tab_ = -1;
+  unit_info_pressed_tab_ = -1;
+  native_dialog_parent_resource_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
   environment_combo_open_ = false;
@@ -542,6 +559,12 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   roster_overview_scroll_row_ = 0;
   roster_overview_sort_column_ = 0;
   roster_overview_slots_.clear();
+  unit_info_unit_id_ = -1;
+  unit_info_roster_row_ = -1;
+  unit_info_page_ = 0;
+  unit_info_hovered_tab_ = -1;
+  unit_info_pressed_tab_ = -1;
+  native_dialog_parent_resource_ = 0;
   if (resource == kRosterOverviewDialog) rebuild_roster_overview();
   if (resource == kLoadDialog || resource == kSaveDialog) {
     save_dialog_selected_row_ = 0;
@@ -568,6 +591,12 @@ void StartupApplication::close_native_dialog() noexcept {
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_detail_index_ = -1;
   roster_overview_hovered_row_ = -1;
+  unit_info_unit_id_ = -1;
+  unit_info_roster_row_ = -1;
+  unit_info_page_ = 0;
+  unit_info_hovered_tab_ = -1;
+  unit_info_pressed_tab_ = -1;
+  native_dialog_parent_resource_ = 0;
 }
 
 std::int32_t StartupApplication::roster_overview_row_count() const noexcept {
@@ -587,6 +616,71 @@ std::int32_t StartupApplication::roster_overview_row_actor_byte(
   const auto slot = roster_overview_row_slot(row);
   if (slot < 0 || offset < 0 || offset >= 0x24) return -1;
   return story_.battle_actor(slot).bytes[static_cast<std::size_t>(offset)];
+}
+
+std::int32_t StartupApplication::unit_info_actor_slot() const noexcept {
+  return roster_overview_row_slot(unit_info_roster_row_);
+}
+
+bool StartupApplication::unit_info_can_previous() const noexcept {
+  return native_dialog_resource_ == kUnitInfoDialog &&
+         unit_info_roster_row_ > 0;
+}
+
+bool StartupApplication::unit_info_can_next() const noexcept {
+  return native_dialog_resource_ == kUnitInfoDialog &&
+         unit_info_roster_row_ >= 0 &&
+         unit_info_roster_row_ + 1 < roster_overview_row_count();
+}
+
+void StartupApplication::open_unit_info_from_roster(
+    std::int32_t row) noexcept {
+  const auto slot = roster_overview_row_slot(row);
+  if (slot < 0) return;
+  const auto unit_id = story_.battle_actor(slot).unit_id;
+  if (unit_id >= 0x200) return;
+  native_dialog_parent_resource_ = native_dialog_resource_;
+  native_dialog_resource_ = kUnitInfoDialog;
+  native_dialog_hovered_control_ = -1;
+  native_dialog_pressed_control_ = -1;
+  native_dialog_close_hovered_ = false;
+  native_dialog_close_pressed_ = false;
+  unit_info_roster_row_ = row;
+  unit_info_unit_id_ = unit_id;
+  unit_info_page_ = 0;
+  unit_info_hovered_tab_ = -1;
+  unit_info_pressed_tab_ = -1;
+  roster_overview_selected_row_ = row;
+  keep_roster_overview_selection_visible();
+}
+
+void StartupApplication::select_unit_info_roster_row(
+    std::int32_t row) noexcept {
+  const auto slot = roster_overview_row_slot(row);
+  if (slot < 0) return;
+  const auto unit_id = story_.battle_actor(slot).unit_id;
+  if (unit_id >= 0x200) return;
+  unit_info_roster_row_ = row;
+  unit_info_unit_id_ = unit_id;
+  roster_overview_selected_row_ = row;
+  keep_roster_overview_selection_visible();
+}
+
+void StartupApplication::close_native_top_dialog() noexcept {
+  if (native_dialog_resource_ == kUnitInfoDialog &&
+      native_dialog_parent_resource_ == kRosterOverviewDialog) {
+    native_dialog_resource_ = kRosterOverviewDialog;
+    native_dialog_parent_resource_ = 0;
+    native_dialog_pressed_control_ = -1;
+    native_dialog_close_pressed_ = false;
+    unit_info_unit_id_ = -1;
+    unit_info_page_ = 0;
+    unit_info_hovered_tab_ = -1;
+    unit_info_pressed_tab_ = -1;
+    set_pointer(pointer_x_, pointer_y_);
+    return;
+  }
+  close_native_dialog();
 }
 
 void StartupApplication::rebuild_roster_overview() noexcept {
@@ -699,9 +793,50 @@ std::int32_t StartupApplication::hit_test_roster_overview_row(
   return row < roster_overview_row_count() ? row : -1;
 }
 
+std::int32_t StartupApplication::hit_test_unit_info_tab(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kUnitInfoDialog) return -1;
+  const auto client = native_dialog_client_rect();
+  const auto local_x = x - client.x - kUnitInfoTabRect.x;
+  const auto local_y = y - client.y - kUnitInfoTabRect.y;
+  constexpr Rect kTabs[] = {
+      {2, 20, 49, 18},
+      {51, 20, 49, 18},
+      {100, 20, 48, 18},
+      {2, 2, 73, 18},
+      {75, 2, 73, 18},
+  };
+  for (std::int32_t tab = 0; tab < static_cast<std::int32_t>(std::size(kTabs));
+       ++tab) {
+    if (contains(kTabs[tab], local_x, local_y)) return tab;
+  }
+  return -1;
+}
+
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
   const auto dialog = native_dialog_rect();
+  if (native_dialog_resource_ == kUnitInfoDialog) {
+    const auto client = native_dialog_client_rect();
+    if (hit_test_unit_info_tab(x, y) >= 0) return kUnitInfoTabControl;
+    if (contains(Rect{client.x + kUnitInfoPreviousRect.x,
+                      client.y + kUnitInfoPreviousRect.y,
+                      kUnitInfoPreviousRect.width,
+                      kUnitInfoPreviousRect.height}, x, y)) {
+      return kUnitInfoPreviousControl;
+    }
+    if (contains(Rect{client.x + kUnitInfoNextRect.x,
+                      client.y + kUnitInfoNextRect.y,
+                      kUnitInfoNextRect.width, kUnitInfoNextRect.height},
+                 x, y)) {
+      return kUnitInfoNextControl;
+    }
+    return contains(Rect{client.x + kUnitInfoConfirmRect.x,
+                         client.y + kUnitInfoConfirmRect.y,
+                         kUnitInfoConfirmRect.width,
+                         kUnitInfoConfirmRect.height}, x, y)
+               ? kNativeDialogConfirmControl : -1;
+  }
   if (native_dialog_resource_ == kRosterOverviewDialog) {
     const auto client = native_dialog_client_rect();
     if (contains(Rect{client.x + kRosterOverviewListRect.x,
@@ -939,6 +1074,11 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
         hit_test_treasure_catalog_card(client_x, client_y);
     roster_overview_hovered_row_ =
         hit_test_roster_overview_row(client_x, client_y);
+    unit_info_hovered_tab_ = hit_test_unit_info_tab(client_x, client_y);
+    if (unit_info_pressed_tab_ >= 0 &&
+        unit_info_pressed_tab_ != unit_info_hovered_tab_) {
+      unit_info_pressed_tab_ = -1;
+    }
     if (native_dialog_resource_ == kTreasureCatalogDialog &&
         treasure_catalog_detail_open()) {
       native_dialog_close_hovered_ = false;
@@ -1018,6 +1158,12 @@ void StartupApplication::pointer_down() noexcept {
       native_dialog_pressed_control_ = -1;
       return;
     }
+    if (native_dialog_resource_ == kUnitInfoDialog &&
+        unit_info_hovered_tab_ >= 0) {
+      unit_info_pressed_tab_ = unit_info_hovered_tab_;
+      native_dialog_pressed_control_ = kUnitInfoTabControl;
+      return;
+    }
     if (native_dialog_resource_ == kRosterOverviewDialog) {
       const auto column =
           hit_test_roster_overview_header(pointer_x_, pointer_y_);
@@ -1080,9 +1226,21 @@ void StartupApplication::pointer_up() noexcept {
         apply_native_dialog_control(kNativeDialogConfirmControl);
       } else if (native_dialog_resource_ == kRosterOverviewDialog) {
         apply_native_dialog_control(kNativeDialogConfirmControl);
+      } else if (native_dialog_resource_ == kUnitInfoDialog) {
+        close_native_top_dialog();
       } else {
         close_native_dialog();
       }
+      return;
+    }
+    if (native_dialog_resource_ == kUnitInfoDialog &&
+        unit_info_pressed_tab_ >= 0) {
+      if (unit_info_pressed_tab_ == unit_info_hovered_tab_) {
+        unit_info_page_ = unit_info_pressed_tab_;
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      }
+      unit_info_pressed_tab_ = -1;
+      native_dialog_pressed_control_ = -1;
       return;
     }
     const auto pressed = native_dialog_pressed_control_;
@@ -1107,7 +1265,8 @@ void StartupApplication::pointer_up() noexcept {
          native_dialog_resource_ == kItemOverviewDialog ||
          native_dialog_resource_ == kTerrainOverviewDialog ||
          native_dialog_resource_ == kTreasureCatalogDialog ||
-         native_dialog_resource_ == kRosterOverviewDialog) &&
+         native_dialog_resource_ == kRosterOverviewDialog ||
+         native_dialog_resource_ == kUnitInfoDialog) &&
         pressed >= 0 && pressed == hovered) {
       apply_native_dialog_control(pressed);
     }
@@ -1155,8 +1314,35 @@ void StartupApplication::pointer_up() noexcept {
   }
 }
 
+void StartupApplication::pointer_double_click() noexcept {
+  if (native_dialog_resource_ != kRosterOverviewDialog) return;
+  const auto row = roster_overview_hovered_row_;
+  if (row < 0 || row >= roster_overview_row_count()) return;
+  queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+  open_unit_info_from_roster(row);
+}
+
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
+  if (native_dialog_resource_ == kUnitInfoDialog) {
+    if (control_id == kNativeDialogConfirmControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      close_native_top_dialog();
+      return;
+    }
+    if (control_id == kUnitInfoPreviousControl &&
+        unit_info_can_previous()) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      select_unit_info_roster_row(unit_info_roster_row_ - 1);
+      return;
+    }
+    if (control_id == kUnitInfoNextControl && unit_info_can_next()) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      select_unit_info_roster_row(unit_info_roster_row_ + 1);
+      return;
+    }
+    return;
+  }
   if (native_dialog_resource_ == kRosterOverviewDialog) {
     if (control_id == kNativeDialogConfirmControl) {
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -1466,6 +1652,7 @@ bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
 void StartupApplication::cancel_pointer() noexcept {
   native_dialog_pressed_control_ = -1;
   native_dialog_close_pressed_ = false;
+  unit_info_pressed_tab_ = -1;
   pressed_menu_ = -1;
   close_top_menu();
   top_menu_hovered_root_ = -1;
@@ -1517,6 +1704,21 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   }
 
   if (native_dialog_visible()) {
+    if (native_dialog_resource_ == kUnitInfoDialog) {
+      if (virtual_key == vk_escape || virtual_key == vk_f10 ||
+          virtual_key == vk_enter || virtual_key == vk_space) {
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        close_native_top_dialog();
+        return true;
+      }
+      if (virtual_key == vk_left || virtual_key == vk_right) {
+        unit_info_page_ = (unit_info_page_ +
+                           (virtual_key == vk_left ? 4 : 1)) % 5;
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        return true;
+      }
+      return false;
+    }
     if (native_dialog_resource_ == kTreasureCatalogDialog) {
       if (treasure_catalog_detail_index_ >= 0) {
         if (virtual_key == vk_escape || virtual_key == vk_f10) {
@@ -1911,6 +2113,11 @@ void StartupApplication::set_native_dialog_message_width(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
+  if (native_dialog_resource_ == kUnitInfoDialog) {
+    return {(client_width() - kUnitInfoWindowWidth) / 2,
+            (client_height() - kUnitInfoWindowHeight) / 2,
+            kUnitInfoWindowWidth, kUnitInfoWindowHeight};
+  }
   if (native_dialog_resource_ == kRosterOverviewDialog) {
     return {(client_width() - kRosterOverviewWindowWidth) / 2,
             (client_height() - kRosterOverviewWindowHeight) / 2,
@@ -1965,7 +2172,9 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client =
-      native_dialog_resource_ == kRosterOverviewDialog
+      native_dialog_resource_ == kUnitInfoDialog
+          ? kUnitInfoClientRect
+          : native_dialog_resource_ == kRosterOverviewDialog
           ? kRosterOverviewClientRect
           : native_dialog_resource_ == kTreasureCatalogDialog
           ? kTreasureCatalogClientRect
@@ -1990,6 +2199,12 @@ Rect StartupApplication::native_dialog_client_rect() const noexcept {
 }
 
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
+  if (native_dialog_resource_ == kUnitInfoDialog) {
+    const auto client = native_dialog_client_rect();
+    return {client.x + kUnitInfoConfirmRect.x,
+            client.y + kUnitInfoConfirmRect.y,
+            kUnitInfoConfirmRect.width, kUnitInfoConfirmRect.height};
+  }
   if (native_dialog_resource_ == kRosterOverviewDialog) {
     const auto client = native_dialog_client_rect();
     return {client.x + kRosterOverviewConfirmRect.x,
@@ -2040,7 +2255,8 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
   if (native_dialog_resource_ == kItemOverviewDialog ||
       native_dialog_resource_ == kTerrainOverviewDialog ||
       native_dialog_resource_ == kTreasureCatalogDialog ||
-      native_dialog_resource_ == kRosterOverviewDialog) {
+      native_dialog_resource_ == kRosterOverviewDialog ||
+      native_dialog_resource_ == kUnitInfoDialog) {
     return native_dialog_confirm_rect();
   }
   if (native_dialog_resource_ != kEnvironmentDialog &&
@@ -2055,6 +2271,22 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_control_rect(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kUnitInfoDialog) {
+    const auto client = native_dialog_client_rect();
+    const auto* control = control_id == kUnitInfoPreviousControl
+                              ? &kUnitInfoPreviousRect
+                              : control_id == kUnitInfoNextControl
+                                    ? &kUnitInfoNextRect
+                                    : control_id == kNativeDialogConfirmControl
+                                          ? &kUnitInfoConfirmRect
+                                          : control_id == kUnitInfoTabControl
+                                                ? &kUnitInfoTabRect
+                                                : nullptr;
+    return control == nullptr
+               ? Rect{}
+               : Rect{client.x + control->x, client.y + control->y,
+                      control->width, control->height};
+  }
   if (native_dialog_resource_ == kRosterOverviewDialog) {
     const auto client = native_dialog_client_rect();
     if (control_id == kRosterOverviewListControl) {
@@ -2173,6 +2405,16 @@ Rect StartupApplication::native_dialog_control_rect(
 
 std::int32_t StartupApplication::native_dialog_control_state(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kUnitInfoDialog) {
+    if (control_id == kUnitInfoTabControl) return unit_info_page_;
+    if (control_id == kUnitInfoPreviousControl) {
+      return unit_info_can_previous() ? 1 : 0;
+    }
+    if (control_id == kUnitInfoNextControl) {
+      return unit_info_can_next() ? 1 : 0;
+    }
+    return 0;
+  }
   if (native_dialog_resource_ == kRosterOverviewDialog) {
     if (control_id == kRosterOverviewFriendlyControl) {
       return roster_overview_friendly_ ? 1 : 0;
@@ -2206,6 +2448,8 @@ std::int32_t StartupApplication::native_dialog_control_state(
 bool StartupApplication::native_dialog_control_default(
     std::int32_t control_id) const noexcept {
   switch (native_dialog_resource_) {
+    case kUnitInfoDialog:
+      return control_id == kNativeDialogConfirmControl;
     case kRosterOverviewDialog:
       return control_id == kNativeDialogConfirmControl;
     case kTerrainOverviewDialog:
@@ -2223,7 +2467,8 @@ bool StartupApplication::native_dialog_control_default(
 }
 
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
-  return native_dialog_resource_ == kRosterOverviewDialog ||
+  return native_dialog_resource_ == kUnitInfoDialog ||
+         native_dialog_resource_ == kRosterOverviewDialog ||
          native_dialog_resource_ == kTreasureCatalogDialog ||
          native_dialog_resource_ == kTerrainOverviewDialog ||
          native_dialog_resource_ == kItemOverviewDialog ||

@@ -2475,6 +2475,488 @@ function nativeRosterCellColor(column, row, selected) {
   return '#202020';
 }
 
+const NATIVE_UNIT_INFO_TAB_LABELS = Object.freeze([
+  '能力', '装备', '策略', '武将列传', '部队特性',
+]);
+const NATIVE_UNIT_INFO_PAGE_RESOURCES = Object.freeze([178, 179, 200, 205, 284]);
+const NATIVE_UNIT_INFO_AFFILIATIONS = Object.freeze([
+  '[ 我军 ]', '[ 友军 ]', '[ 敌军 ]', '[ 敌军 ]',
+]);
+const NATIVE_CLASS_EQUIPMENT_LABELS = Object.freeze([
+  '剑', '枪', '弓', '棍', '炮车', '扇', '宝剑', '铠甲', '衣服', '辅助', '道具',
+]);
+const NATIVE_CLASS_ATTRIBUTE_LABELS = Object.freeze([
+  '地下', 'C', 'B', 'A', 'S', '君主', '步兵', '弓兵', '骑兵', '弓骑兵',
+  '炮车', '武术家', '贼兵', '策士', '风水士', '道士',
+]);
+
+function nativeUnitInfoBytes(value) {
+  if (value instanceof Uint8Array) return value;
+  return encodeNativeGbkText(String(value ?? ''));
+}
+
+function nativeUnitInfoMessage(scene, index) {
+  const entries = scene.nativeDialogs.unitInfo?.messages?.entries ?? [];
+  return entries.find((entry) => entry.index === index)?.text ?? '';
+}
+
+function nativeUnitInfoStatusText(engine, slot) {
+  if (slot < 0) return '正常';
+  const byte = (offset) =>
+    engine._cc_engine_story_battle_actor_native_byte(slot, offset);
+  const append = [];
+  const stateMask = byte(0x1e);
+  if (stateMask & 0x08) append.push('混乱 ');
+  if (stateMask & 0x02) append.push('麻痹 ');
+  if (stateMask & 0x10) append.push('中毒 ');
+  if (stateMask & 0x04) append.push('禁咒 ');
+  for (const [offset, label] of [
+    [0x18, '攻击力'], [0x1a, '精神力'], [0x19, '防御力'],
+    [0x1b, '爆发力'], [0x1c, '士气'],
+  ]) {
+    const value = byte(offset);
+    if (value < 3) append.push(`${label}减少 `);
+    else if (value > 3) append.push(`${label}增加 `);
+  }
+  if ((byte(0x0d) & 0x02) !== 0) append.push(' 行动完毕');
+  return append.length ? append.join('') : '正常';
+}
+
+function nativeUnitInfoSnapshot(engine, scene) {
+  const unitId = engine._cc_engine_unit_info_unit_id();
+  const slot = engine._cc_engine_unit_info_actor_slot();
+  if (unitId < 0 || unitId >= 0x200 || slot < 0) return null;
+  const characterByte = (offset) =>
+    engine._cc_engine_story_character_byte(unitId, offset);
+  const classId = engine._cc_engine_story_battle_actor_class(slot) & 0xff;
+  const equipment = [0, 1, 2].map((index) => {
+    const itemId = characterByte(0x2e + index * 3) & 0xff;
+    const item = scene.nativeDialogs.itemCatalog.entries.find(
+      (candidate) => candidate.id === itemId,
+    );
+    return {
+      itemId,
+      level: characterByte(0x2f + index * 3) & 0xff,
+      experience: characterByte(0x30 + index * 3) & 0xff,
+      item,
+      name: item?.name ?? '',
+      iconIndex: item ? (nativeItemRecordBytes(item)[0x13] ?? 0xff) : 0xff,
+      effectText: item?.categoryLabel ?? '',
+    };
+  });
+  const rank = (index) => {
+    const value = characterByte(0x21 + index) & 0xff;
+    return value < 0x80 ? value * 2 : ((value - 0x100) * 2) & 0xff;
+  };
+  const tierLabel = (index) => NATIVE_CLASS_ATTRIBUTE_LABELS[
+    characterByte(2 + index) & 0xff
+  ] ?? '';
+  const weaponType = () => {
+    for (let index = 0; index < 7; index += 1) {
+      if ((engine._cc_engine_story_class_growth_byte(classId, 9 + (index << 1)) ?? 0) !== 0) {
+        return NATIVE_CLASS_EQUIPMENT_LABELS[index] ?? '--';
+      }
+    }
+    return '--';
+  };
+  const armorType = () => {
+    for (let index = 7; index < 9; index += 1) {
+      if ((engine._cc_engine_story_class_growth_byte(classId, 9 + (index << 1)) ?? 0) !== 0) {
+        return NATIVE_CLASS_EQUIPMENT_LABELS[index] ?? '--';
+      }
+    }
+    return '--';
+  };
+  return {
+    unitId,
+    slot,
+    classId,
+    name: scene.targetPanel.characters.get(unitId) ?? nativeUnitInfoBytes(unitId),
+    className: scene.targetPanel.classes.get(classId) ?? nativeUnitInfoBytes(classId),
+    portraitIndex: engine._cc_engine_story_portrait_for_unit(unitId),
+    level: engine._cc_engine_story_battle_actor_level(slot) & 0xff,
+    experience: engine._cc_engine_story_battle_actor_experience(slot),
+    hp: engine._cc_engine_story_battle_actor_hp(slot) >>> 0,
+    maxHp: engine._cc_engine_story_battle_actor_max_hp(slot) >>> 0,
+    mp: engine._cc_engine_story_battle_actor_mp(slot) >>> 0,
+    maxMp: engine._cc_engine_story_battle_actor_max_mp(slot) >>> 0,
+    attack: engine._cc_engine_story_battle_actor_attack(slot) & 0xffff,
+    spirit: engine._cc_engine_story_battle_actor_spirit(slot) & 0xffff,
+    defense: engine._cc_engine_story_battle_actor_defense(slot) & 0xffff,
+    agility: engine._cc_engine_story_battle_actor_agility(slot) & 0xffff,
+    luck: engine._cc_engine_story_battle_actor_luck(slot) & 0xffff,
+    baseStats: [rank(0), rank(2), rank(1), rank(3), rank(4)],
+    affiliation: engine._cc_engine_story_battle_actor_affiliation(slot) & 0xff,
+    statusText: nativeUnitInfoStatusText(engine, slot),
+    equipment,
+    biography: nativeUnitInfoMessage(scene, 450 + unitId),
+    classDescription: nativeUnitInfoMessage(scene, 350 + classId),
+    battleSummary: (characterByte(0x2a) & 0xff) === 0
+      ? `出阵数 ${String(characterByte(0x27) & 0xff).padStart(2, ' ')}  ` +
+        `撤退数 ${String(characterByte(0x29) & 0xff).padStart(2, ' ')}`
+      : '',
+    classTraits: {
+      weaponType: weaponType(),
+      armorType: armorType(),
+      attackRank: tierLabel(0),
+      spiritRank: tierLabel(2),
+      defenseRank: tierLabel(1),
+      agilityRank: tierLabel(3),
+      luckRank: tierLabel(4),
+      move: engine._cc_engine_story_class_growth_byte(classId, 0) & 0xff,
+    },
+  };
+}
+
+function nativeUnitInfoDrawText(
+  context, scene, bytes, x, y, maxWidth, color = '#000000', lineAdvance = 12,
+) {
+  drawGlyphBytes(
+    context, scene.dialogFont, bytes, x, y, color, maxWidth,
+    scene.dialogFont.cellWidth, lineAdvance,
+  );
+}
+
+function nativeUnitInfoControlText(
+  context, scene, control, originX, originY, value, color = '#000000',
+) {
+  const rect = control.nativeRectPixels;
+  if (!rect) return;
+  const bytes = nativeUnitInfoBytes(value ?? control.text ?? '');
+  const width = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  const groupBox = (Number(control.style ?? 0) & 0x0f) === 7;
+  const alignRight = (Number(control.exStyle ?? 0) & 0x1000) !== 0;
+  const textX = originX + rect[0] + (groupBox ? 7 : alignRight
+    ? Math.max(1, rect[2] - width - 1) : 0);
+  const textY = originY + rect[1] + (groupBox ? 4
+    : Math.trunc((rect[3] - scene.dialogFont.height) / 2));
+  nativeUnitInfoDrawText(
+    context, scene, bytes, textX, textY,
+    Math.max(1, rect[2] - (textX - originX - rect[0])), color,
+  );
+}
+
+function nativeUnitInfoDrawWrapped(
+  context, scene, bytes, rect, originX, originY,
+) {
+  if (!rect) return;
+  const lines = nativeWrappedGlyphLines(
+    bytes, scene.dialogFont.cellWidth, Math.max(8, rect[2] - 2),
+  );
+  const maximum = Math.max(1, Math.trunc((rect[3] - 2) / 12));
+  lines.slice(0, maximum).forEach((line, index) => {
+    nativeUnitInfoDrawText(
+      context, scene, line, originX + rect[0] + 1,
+      originY + rect[1] + 1 + index * 12, rect[2] - 2,
+    );
+  });
+}
+
+function nativeUnitInfoDrawGauge(
+  context, scene, x, y, width, height, current, maximum, label,
+) {
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#696969';
+  context.fillRect(x, y, width - 1, 1);
+  context.fillRect(x, y, 1, height - 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+  const ratio = maximum > 0 ? Math.max(0, Math.min(1, current / maximum)) : 0;
+  for (let barY = y + 1; barY < y + height - 1; barY += 2) {
+    context.fillStyle = (barY & 2) === 0 ? '#3f7fc4' : '#77a9dd';
+    context.fillRect(x + 1, barY, Math.trunc((width - 2) * ratio), 1);
+  }
+  const bytes = nativeUnitInfoBytes(label);
+  const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  nativeUnitInfoDrawText(
+    context, scene, bytes,
+    x + Math.max(1, Math.trunc((width - textWidth) / 2)),
+    y + Math.trunc((height - scene.dialogFont.height) / 2),
+    width - 2, '#ffff00',
+  );
+}
+
+function nativeUnitInfoDrawButton(
+  context, engine, scene, control, originX, originY, enabled,
+) {
+  const rect = control.nativeRectPixels;
+  if (!rect) return;
+  const x = originX + rect[0];
+  const y = originY + rect[1];
+  const pressed = enabled &&
+    engine._cc_engine_native_dialog_hovered_control() === control.id &&
+    engine._cc_engine_native_dialog_pressed_control() === control.id;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, rect[2], rect[3]);
+  context.fillStyle = pressed ? '#696969' : '#ffffff';
+  context.fillRect(x, y, rect[2] - 1, 1);
+  context.fillRect(x, y, 1, rect[3] - 1);
+  context.fillStyle = pressed ? '#ffffff' : '#696969';
+  context.fillRect(x, y + rect[3] - 1, rect[2], 1);
+  context.fillRect(x + rect[2] - 1, y, 1, rect[3]);
+  const bytes = nativeUnitInfoBytes(control.text ?? '');
+  const width = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  nativeUnitInfoDrawText(
+    context, scene, bytes,
+    x + Math.trunc((rect[2] - width) / 2),
+    y + Math.trunc((rect[3] - scene.dialogFont.height) / 2),
+    rect[2] - 4, enabled ? '#000000' : '#808080',
+  );
+}
+
+function nativeUnitInfoPageValue(resource, controlId, view) {
+  if (resource === 178) {
+    return ({
+      1382: view.attack, 1383: view.spirit, 1384: view.defense,
+      1385: view.agility, 1386: view.luck,
+      1008: view.classTraits.move,
+    })[controlId];
+  }
+  if (resource === 179) {
+    if (controlId === 1391) return view.equipment[0].name;
+    if (controlId === 1394) return view.equipment[1].name;
+    if (controlId === 1397) return view.equipment[2].name;
+    if (controlId === 1392) return String(view.equipment[0].level);
+    if (controlId === 1395) return String(view.equipment[1].level);
+    if (controlId === 1418) return view.equipment[0].itemId === 0xff ? '' : 'Lv';
+    if (controlId === 1419) return view.equipment[0].itemId === 0xff ? '' : 'Exp';
+    if (controlId === 1420) return view.equipment[1].itemId === 0xff ? '' : 'Lv';
+    if (controlId === 1421) return view.equipment[1].itemId === 0xff ? '' : 'Exp';
+    if (controlId === 1401) return view.equipment[0].effectText;
+    if (controlId === 1400) return view.equipment[1].effectText;
+    if (controlId === 1402) return view.equipment[2].effectText;
+  }
+  if (resource === 205) {
+    return ({
+      1018: view.baseStats[0], 1377: view.baseStats[1],
+      1009: view.baseStats[2], 1378: view.baseStats[3],
+      1379: view.baseStats[4], 1446: view.biography,
+      1486: view.battleSummary,
+    })[controlId];
+  }
+  if (resource === 284) {
+    return ({
+      1016: view.className, 1448: view.classTraits.weaponType,
+      1447: view.classTraits.armorType, 1140: view.classTraits.attackRank,
+      1377: view.classTraits.spiritRank, 1009: view.classTraits.defenseRank,
+      1378: view.classTraits.agilityRank, 1379: view.classTraits.luckRank,
+      1380: String(view.classTraits.move), 1446: view.classDescription,
+    })[controlId];
+  }
+  return undefined;
+}
+
+function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
+  const page = engine._cc_engine_unit_info_page();
+  const resource = NATIVE_UNIT_INFO_PAGE_RESOURCES[page];
+  const template = scene.nativeDialogs.templates.get(resource);
+  const assets = scene.nativeDialogs.unitInfo;
+  if (!template || !assets) return;
+  context.drawImage(assets.pageBackground, x, y);
+  if (resource === 178) {
+    for (const group of assets.groupFaces.groups) {
+      const image = assets.groups[group.index];
+      if (image) context.drawImage(image, x + group.rect[0], y + group.rect[1]);
+    }
+  }
+  if (resource === 205) {
+    context.drawImage(assets.additionalGroup, x + 11, y + 6);
+    context.drawImage(assets.staticBackgrounds[0], x + 12, y + 79);
+  }
+  if (resource === 284) {
+    context.drawImage(assets.staticBackgrounds[1], x + 12, y + 154);
+    const move = template.controls.find((control) => control.id === 1018);
+    const range = template.controls.find((control) => control.id === 1449);
+    if (move?.nativeRectPixels) {
+      context.drawImage(
+        assets.movementBackground, x + move.nativeRectPixels[0] + 1,
+        y + move.nativeRectPixels[1],
+      );
+    }
+    if (range?.nativeRectPixels) {
+      context.fillStyle = '#f0f0f0';
+      context.fillRect(
+        x + range.nativeRectPixels[0], y + range.nativeRectPixels[1],
+        range.nativeRectPixels[2], range.nativeRectPixels[3],
+      );
+    }
+  }
+  if (resource === 200) {
+    const list = template.controls.find((control) => control.id === 1313);
+    const rect = list?.nativeRectPixels;
+    if (rect) {
+      context.fillStyle = '#ffffff';
+      context.fillRect(x + rect[0], y + rect[1], rect[2], rect[3]);
+      context.fillStyle = '#a0a0a0';
+      context.fillRect(x + rect[0], y + rect[1], rect[2], 1);
+      context.fillRect(x + rect[0], y + rect[1], 1, rect[3]);
+      context.drawImage(assets.strategyHeader, x + rect[0] + 1, y + rect[1] + 1);
+    }
+  }
+  if (resource === 179) {
+    view.equipment.forEach((equipment, index) => {
+      const control = template.controls.find(
+        (candidate) => candidate.id === 1410 + index,
+      );
+      const icon = scene.nativeDialogs.itemIcons.get(equipment.iconIndex);
+      const rect = control?.nativeRectPixels;
+      if (!rect || !icon || equipment.itemId === 0xff) return;
+      context.fillStyle = '#a0a0a0';
+      context.fillRect(x + rect[0], y + rect[1], rect[2] + 3, 1);
+      context.fillRect(x + rect[0], y + rect[1], 1, rect[3] + 3);
+      context.fillStyle = '#ffffff';
+      context.fillRect(x + rect[0], y + rect[1] + rect[3] + 3, rect[2] + 4, 1);
+      context.fillRect(x + rect[0] + rect[2] + 3, y + rect[1], 1, rect[3] + 4);
+      context.drawImage(icon, x + rect[0], y + rect[1]);
+    });
+  }
+  for (const control of template.controls) {
+    if (control.id === 1313) continue;
+    const value = nativeUnitInfoPageValue(resource, control.id, view);
+    if (value === undefined && control.id !== 4294967295 && control.id !== 65535 &&
+        typeof control.text !== 'string') continue;
+    if (resource === 178 && control.id >= 1382 && control.id <= 1386) {
+      const rect = control.nativeRectPixels;
+      const current = value;
+      const attribute = [0, 2, 1, 3, 4][control.id - 1382];
+      const base = Math.max(1, engineClassGrowthBase(engine, view.classId, attribute));
+      const maximum = Math.min(400, Math.max(current, base * Math.max(1, view.level)));
+      nativeUnitInfoDrawGauge(
+        context, scene, x + rect[0], y + rect[1], rect[2], rect[3],
+        current, maximum, current,
+      );
+      continue;
+    }
+    if ((resource === 205 || resource === 284) && control.id === 1446) {
+      nativeUnitInfoDrawWrapped(
+        context, scene, nativeUnitInfoBytes(value ?? ''),
+        control.nativeRectPixels, x, y,
+      );
+      continue;
+    }
+    nativeUnitInfoControlText(
+      context, scene, control, x, y, value,
+      value === undefined ? '#000000' : '#000000',
+    );
+  }
+}
+
+function engineClassGrowthBase(engine, classId, attribute) {
+  return engine._cc_engine_story_class_growth_byte(classId, 2 + attribute) ?? 1;
+}
+
+function drawNativeUnitInfoDialog(context, engine, scene) {
+  const template = scene.nativeDialogs.templates.get(166);
+  const assets = scene.nativeDialogs.unitInfo;
+  const view = nativeUnitInfoSnapshot(engine, scene);
+  if (!template || !assets || !view) return false;
+  const page = engine._cc_engine_unit_info_page();
+  const canvas = context.canvas;
+  const originX = engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_x();
+  const originY = engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_y();
+  const clientX = engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_client_x();
+  const clientY = engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_client_y();
+  const clientWidth = engine._cc_engine_native_dialog_client_width();
+  const clientHeight = engine._cc_engine_native_dialog_client_height();
+  drawSmallDialogFrame(
+    context, scene, originX, originY,
+    engine._cc_engine_native_dialog_width(), engine._cc_engine_native_dialog_height(),
+    template.title || '武将情报',
+  );
+  fillNativePattern(
+    context, saveListSurface(scene, 'dialogFace'),
+    clientX, clientY, clientWidth, clientHeight, 0, 0,
+  );
+  for (const group of assets.groupFaces.rootGroups) {
+    const image = assets.rootGroups[group.index];
+    if (image) context.drawImage(image, clientX + group.rect[0], clientY + group.rect[1]);
+  }
+  const portraitRect = template.controls.find((control) => control.id === 1076)
+    ?.nativeRectPixels ?? [5, 5, 57, 86];
+  const face = scene.faces.get(view.portraitIndex);
+  if (face) {
+    const portrait = scene.portraitCache.get(view.portraitIndex) ??
+      portraitCanvas(face, scene.portraitPalette);
+    scene.portraitCache.set(view.portraitIndex, portrait);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(clientX + portraitRect[0], clientY + portraitRect[1], portraitRect[2] - 1, 1);
+    context.fillRect(clientX + portraitRect[0], clientY + portraitRect[1] + 1, 1, portraitRect[3] - 1);
+    context.fillStyle = '#ffffff';
+    context.fillRect(clientX + portraitRect[0], clientY + portraitRect[1] + portraitRect[3] - 1, portraitRect[2], 1);
+    const portraitX = Math.trunc((
+      portraitRect[0] - 2 + portraitRect[0] + portraitRect[2] - portrait.width
+    ) / 2);
+    const portraitY = Math.trunc((
+      portraitRect[1] - 2 + portraitRect[1] + portraitRect[3] - portrait.height
+    ) / 2);
+    context.drawImage(portrait, clientX + portraitX, clientY + portraitY);
+  }
+  const values = new Map([
+    [1002, view.name], [1015, NATIVE_UNIT_INFO_AFFILIATIONS[view.affiliation]],
+    [1016, view.className], [1017, String(view.level)],
+    [1381, String(view.experience)], [1376, `${view.hp}/${view.maxHp}`],
+    [1380, `${view.mp}/${view.maxMp}`], [1443, view.statusText],
+  ]);
+  if (view.unitId === 0) {
+    values.set(1323, '现金');
+    values.set(1074, String(engine._cc_engine_story_money() >>> 0));
+  }
+  for (const control of template.controls) {
+    if ([2, 1027, 1028, 1029, 1076].includes(control.id)) continue;
+    if (control.id === 1376 || control.id === 1380 || control.id === 1381) continue;
+    if (values.has(control.id)) {
+      if (control.id === 1443) {
+        nativeUnitInfoDrawWrapped(
+          context, scene, nativeUnitInfoBytes(values.get(control.id)),
+          control.nativeRectPixels, clientX, clientY,
+        );
+      } else {
+        nativeUnitInfoControlText(
+          context, scene, control, clientX, clientY, values.get(control.id),
+        );
+      }
+      continue;
+    }
+    if ([1002, 1015, 1016, 1017, 1381, 1323, 1074].includes(control.id)) continue;
+    nativeUnitInfoControlText(context, scene, control, clientX, clientY);
+  }
+  const gaugeValues = [
+    [1376, view.hp, view.maxHp, `${view.hp}/${view.maxHp}`],
+    [1380, view.mp, view.maxMp, `${view.mp}/${view.maxMp}`],
+    [1381, view.experience, 100, `${view.experience}/100`],
+  ];
+  for (const [id, current, maximum, label] of gaugeValues) {
+    const rect = template.controls.find((control) => control.id === id)?.nativeRectPixels;
+    if (rect) nativeUnitInfoDrawGauge(
+      context, scene, clientX + rect[0], clientY + rect[1], rect[2], rect[3],
+      current, maximum, label,
+    );
+  }
+  const tab = template.controls.find((control) => control.id === 1029);
+  const tabRect = tab?.nativeRectPixels ?? [125, 5, 150, 273];
+  const pageX = clientX + tabRect[0] + 2;
+  const pageY = clientY + tabRect[1] + 38;
+  drawNativeUnitInfoPage(context, engine, scene, view, pageX, pageY);
+  const frame = assets.tabFrames[page];
+  if (frame) context.drawImage(frame, clientX + tabRect[0], clientY + tabRect[1]);
+  for (const id of [1027, 1028, 2]) {
+    const control = template.controls.find((candidate) => candidate.id === id);
+    if (!control) continue;
+    const enabled = id === 1027 ? engine._cc_engine_unit_info_can_previous() !== 0
+      : id === 1028 ? engine._cc_engine_unit_info_can_next() !== 0 : true;
+    nativeUnitInfoDrawButton(context, engine, scene, control, clientX, clientY, enabled);
+  }
+  canvas.dataset.unitInfoUnitId = String(view.unitId);
+  canvas.dataset.unitInfoRosterRow = String(engine._cc_engine_unit_info_roster_row());
+  canvas.dataset.unitInfoPage = String(page);
+  canvas.dataset.unitInfoPageResource = String(NATIVE_UNIT_INFO_PAGE_RESOURCES[page]);
+  canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
+  canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
+  return true;
+}
+
 function drawNativeRosterOverviewDialog(context, engine, scene) {
   const template = scene.nativeDialogs.templates.get(186);
   if (!template) return false;
@@ -2676,6 +3158,10 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   }
   if (resource === 186) {
     drawNativeRosterOverviewDialog(context, engine, scene);
+    return;
+  }
+  if (resource === 166) {
+    drawNativeUnitInfoDialog(context, engine, scene);
     return;
   }
   if ((resource !== 348 && resource !== 107 && resource !== 337 &&
@@ -3484,6 +3970,7 @@ export async function loadNativeScene(engine) {
     saveLoad, saveSave, saveConfirm, saveNotice,
     saveConfirmClient, saveNoticeClient, itemOverviewWindow,
     terrainOverviewWindow, treasureCatalogWindow, terrainMovement, terrainIcons,
+    unitInfoAssets,
   ] =
     await Promise.all([
       loadBytes('system-face-pattern-48x48.bin'),
@@ -3516,6 +4003,32 @@ export async function loadNativeScene(engine) {
           `../ui/dll/mapatr/${String(terrainId).padStart(4, '0')}.png`,
         ),
       )),
+      Promise.all([
+        loadJsonAsset('native-unit-info-group-faces.json'),
+        loadJsonAsset('native-unit-info-messages.json'),
+        loadImageAsset('../ui/unit-info/page-background.png'),
+        loadImageAsset('../ui/unit-info/movement-background-48x48.png'),
+        loadImageAsset('../ui/unit-info/strategy-header.png'),
+        Promise.all(Array.from({ length: 5 }, (_, index) =>
+          loadImageAsset(`../ui/native-unit-info-tab-strip-${index}.png`))),
+        Promise.all(Array.from({ length: 5 }, (_, index) =>
+          loadImageAsset(`../ui/unit-info/tab-frame-${index}.png`))),
+        Promise.all(Array.from({ length: 6 }, (_, index) =>
+          loadImageAsset(`../ui/unit-info/group-face-${index}.png`))),
+        Promise.all(Array.from({ length: 3 }, (_, index) =>
+          loadImageAsset(`../ui/unit-info/root-group-face-${index}.png`))),
+        loadImageAsset('../ui/unit-info/group-face-205-0.png'),
+        Promise.all([3, 4].map((index) =>
+          loadImageAsset(`../ui/unit-info/static-1446-background-${index}.png`))),
+      ]).then(([
+        groupFaces, messages, pageBackground, movementBackground,
+        strategyHeader, tabStrips, tabFrames, groups, rootGroups,
+        additionalGroup, staticBackgrounds,
+      ]) => ({
+        groupFaces, messages, pageBackground, movementBackground,
+        strategyHeader, tabStrips, tabFrames, groups, rootGroups,
+        additionalGroup, staticBackgrounds,
+      })),
     ]);
   const nativeUiTemplates = JSON.parse(
     new TextDecoder().decode(await loadBytes('native-ui-templates.json')),
@@ -4587,6 +5100,7 @@ export async function loadNativeScene(engine) {
       unusedSaveDescription,
       dialogGbkCodes,
       templates: nativeDialogTemplates,
+      unitInfo: unitInfoAssets,
     },
     nativeMenu: {
       popups: nativeMenuPopups,
@@ -6910,7 +7424,9 @@ function drawBattleItemMenu(context, engine, scene, clientX, clientY) {
 }
 
 function nativeWrappedGlyphLines(text, cellWidth, maxWidth) {
-  const source = encodeNativeGbkText(text);
+  const source = text instanceof Uint8Array
+    ? text
+    : encodeNativeGbkText(String(text ?? ''));
   const maximumCells = Math.max(1, Math.floor(maxWidth / cellWidth));
   const lines = [];
   let line = [];

@@ -12544,6 +12544,16 @@ std::int32_t StoryRuntime::battle_actor_experience(
   return unit_id < characters_.size() ? characters_[unit_id][0x2d] : -1;
 }
 
+std::int32_t StoryRuntime::class_growth_byte(
+    std::int32_t class_id, std::int32_t offset) const noexcept {
+  if (class_id < 0 || class_id >= static_cast<std::int32_t>(class_growth_.size()) ||
+      offset < 0 || offset >= static_cast<std::int32_t>(class_growth_[0].size())) {
+    return -1;
+  }
+  return class_growth_[static_cast<std::size_t>(class_id)]
+                      [static_cast<std::size_t>(offset)];
+}
+
 std::int32_t StoryRuntime::battle_actor_equipment_experience(
     std::int32_t slot, std::int32_t equipment_slot) const noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||

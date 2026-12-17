@@ -62,6 +62,7 @@ class StartupApplication {
   void set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept;
   void pointer_down() noexcept;
   void pointer_up() noexcept;
+  void pointer_double_click() noexcept;
   void cancel_pointer() noexcept;
   bool scroll_native_dialog(std::int32_t direction) noexcept;
   bool key_down(std::int32_t virtual_key) noexcept;
@@ -190,6 +191,16 @@ class StartupApplication {
   std::int32_t roster_overview_sort_column() const noexcept {
     return roster_overview_sort_column_;
   }
+  std::int32_t unit_info_unit_id() const noexcept {
+    return unit_info_unit_id_;
+  }
+  std::int32_t unit_info_roster_row() const noexcept {
+    return unit_info_roster_row_;
+  }
+  std::int32_t unit_info_actor_slot() const noexcept;
+  std::int32_t unit_info_page() const noexcept { return unit_info_page_; }
+  bool unit_info_can_previous() const noexcept;
+  bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
     return save_dialog_selected_row_;
   }
@@ -248,6 +259,7 @@ class StartupApplication {
   void activate_top_menu_item(std::int32_t root, std::int32_t index) noexcept;
   void open_native_dialog(std::int32_t resource) noexcept;
   void close_native_dialog() noexcept;
+  void close_native_top_dialog() noexcept;
   bool hit_test_native_dialog_close(std::int32_t x, std::int32_t y) const noexcept;
   std::int32_t hit_test_native_dialog_control(std::int32_t x,
                                               std::int32_t y) const noexcept;
@@ -269,11 +281,15 @@ class StartupApplication {
                                                 std::int32_t y) const noexcept;
   std::int32_t hit_test_roster_overview_row(std::int32_t x,
                                             std::int32_t y) const noexcept;
+  std::int32_t hit_test_unit_info_tab(std::int32_t x,
+                                      std::int32_t y) const noexcept;
   void rebuild_roster_overview() noexcept;
   void sort_roster_overview(std::int32_t column) noexcept;
   void select_roster_overview_row(std::int32_t row) noexcept;
   void keep_roster_overview_selection_visible() noexcept;
   void select_roster_overview_faction(bool friendly) noexcept;
+  void open_unit_info_from_roster(std::int32_t row) noexcept;
+  void select_unit_info_roster_row(std::int32_t row) noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
 
   struct EnvironmentSettings {
@@ -325,6 +341,12 @@ class StartupApplication {
   std::int32_t roster_overview_scroll_row_{0};
   std::int32_t roster_overview_sort_column_{0};
   std::vector<std::int32_t> roster_overview_slots_{};
+  std::int32_t unit_info_unit_id_{-1};
+  std::int32_t unit_info_roster_row_{-1};
+  std::int32_t unit_info_page_{0};
+  std::int32_t unit_info_hovered_tab_{-1};
+  std::int32_t unit_info_pressed_tab_{-1};
+  std::int32_t native_dialog_parent_resource_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};
   std::int32_t native_dialog_message_extra_width_{0};

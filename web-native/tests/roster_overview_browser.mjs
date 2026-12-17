@@ -9,7 +9,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
   const pageErrors = [];
-  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('pageerror', (error) => pageErrors.push(error.stack ?? error.message));
   await page.goto(targetUrl, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.caocaoWebTarget);
 
@@ -67,6 +67,17 @@ try {
       engine._cc_engine_update(time);
     }
   }, [...s00]);
+
+  await page.waitForFunction(
+    () => document.querySelector('#game-window').dataset.battleEntryTransition === '1',
+    null,
+    { timeout: 10000 },
+  );
+  await page.waitForFunction(
+    () => !document.querySelector('#game-window').dataset.battleEntryTransition,
+    null,
+    { timeout: 10000 },
+  );
 
   const opened = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
@@ -131,6 +142,154 @@ try {
     };
   });
   assert.deepEqual(selected, { hovered: 0, selected: 0, datasetSelected: '0' });
+
+  const unitInfoOpened = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const x = engine._cc_engine_native_dialog_control_x(1026) + 10;
+    const y = engine._cc_engine_native_dialog_control_y(1026) + 25;
+    engine._cc_engine_set_pointer(x, y);
+    const rect = canvas.getBoundingClientRect();
+    const windowX = x + engine._cc_engine_client_origin_x();
+    const windowY = y + engine._cc_engine_client_origin_y();
+    const clientX = rect.left + windowX * rect.width / canvas.width;
+    const clientY = rect.top + windowY * rect.height / canvas.height;
+    canvas.dispatchEvent(new MouseEvent('dblclick', {
+      bubbles: true,
+      button: 0,
+      clientX,
+      clientY,
+    }));
+    return {
+      resource: engine._cc_engine_native_dialog_resource(),
+      row: engine._cc_engine_unit_info_roster_row(),
+      unitId: engine._cc_engine_unit_info_unit_id(),
+      actorSlot: engine._cc_engine_unit_info_actor_slot(),
+      page: engine._cc_engine_unit_info_page(),
+      width: engine._cc_engine_native_dialog_width(),
+      height: engine._cc_engine_native_dialog_height(),
+      datasetResource: canvas.dataset.nativeDialogResource,
+      datasetPage: canvas.dataset.unitInfoPage,
+      datasetPageResource: canvas.dataset.unitInfoPageResource,
+    };
+  });
+  assert.deepEqual(unitInfoOpened, {
+    resource: 166,
+    row: 0,
+    unitId: unitInfoOpened.unitId,
+    actorSlot: unitInfoOpened.actorSlot,
+    page: 0,
+    width: 285,
+    height: 340,
+    datasetResource: '166',
+    datasetPage: '0',
+    datasetPageResource: '178',
+  });
+  assert.ok(unitInfoOpened.unitId >= 0, 'unit info must select a live unit');
+  assert.ok(unitInfoOpened.actorSlot >= 0, 'unit info must select a live actor');
+
+  const unitInfoPages = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const originX = engine._cc_engine_native_dialog_control_x(1029);
+    const originY = engine._cc_engine_native_dialog_control_y(1029);
+    const tabOffsets = [[10, 27], [60, 27], [110, 27], [30, 10], [100, 10]];
+    return tabOffsets.map(([x, y]) => {
+      engine._cc_engine_set_pointer(originX + x, originY + y);
+      engine._cc_engine_pointer_down();
+      engine._cc_engine_pointer_up();
+      render();
+      return {
+        page: engine._cc_engine_unit_info_page(),
+        datasetPage: canvas.dataset.unitInfoPage,
+        datasetResource: canvas.dataset.unitInfoPageResource,
+      };
+    });
+  });
+  assert.deepEqual(unitInfoPages, [
+    { page: 0, datasetPage: '0', datasetResource: '178' },
+    { page: 1, datasetPage: '1', datasetResource: '179' },
+    { page: 2, datasetPage: '2', datasetResource: '200' },
+    { page: 3, datasetPage: '3', datasetResource: '205' },
+    { page: 4, datasetPage: '4', datasetResource: '284' },
+  ]);
+
+  const unitInfoNavigation = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const click = (controlId) => {
+      const x = engine._cc_engine_native_dialog_control_x(controlId) + 4;
+      const y = engine._cc_engine_native_dialog_control_y(controlId) + 4;
+      engine._cc_engine_set_pointer(x, y);
+      engine._cc_engine_pointer_down();
+      engine._cc_engine_pointer_up();
+      render();
+    };
+    const tabX = engine._cc_engine_native_dialog_control_x(1029);
+    const tabY = engine._cc_engine_native_dialog_control_y(1029);
+    engine._cc_engine_set_pointer(tabX + 10, tabY + 27);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    const rows = engine._cc_engine_roster_overview_row_count();
+    const before = {
+      row: engine._cc_engine_unit_info_roster_row(),
+      unitId: engine._cc_engine_unit_info_unit_id(),
+      nextState: engine._cc_engine_native_dialog_control_state(1028),
+      previousState: engine._cc_engine_native_dialog_control_state(1027),
+    };
+    click(1028);
+    const afterNext = {
+      row: engine._cc_engine_unit_info_roster_row(),
+      unitId: engine._cc_engine_unit_info_unit_id(),
+      nextState: engine._cc_engine_native_dialog_control_state(1028),
+      previousState: engine._cc_engine_native_dialog_control_state(1027),
+    };
+    click(1027);
+    const afterPrevious = {
+      row: engine._cc_engine_unit_info_roster_row(),
+      unitId: engine._cc_engine_unit_info_unit_id(),
+      previousState: engine._cc_engine_native_dialog_control_state(1027),
+    };
+    return { rows, before, afterNext, afterPrevious };
+  });
+  assert.ok(unitInfoNavigation.rows > 1, 'unit-info navigation needs another roster row');
+  assert.deepEqual(unitInfoNavigation.before, {
+    row: 0,
+    unitId: unitInfoOpened.unitId,
+    nextState: 1,
+    previousState: 0,
+  });
+  assert.deepEqual(unitInfoNavigation.afterNext, {
+    row: 1,
+    unitId: unitInfoNavigation.afterNext.unitId,
+    nextState: 1,
+    previousState: 1,
+  });
+  assert.notEqual(
+    unitInfoNavigation.afterNext.unitId,
+    unitInfoOpened.unitId,
+    'next must select the following roster unit',
+  );
+  assert.deepEqual(unitInfoNavigation.afterPrevious, {
+    row: 0,
+    unitId: unitInfoOpened.unitId,
+    previousState: 0,
+  });
+
+  const unitInfoClosed = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const x = engine._cc_engine_native_dialog_confirm_x();
+    const y = engine._cc_engine_native_dialog_confirm_y();
+    engine._cc_engine_set_pointer(x + 4, y + 4);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    return {
+      resource: engine._cc_engine_native_dialog_resource(),
+      page: engine._cc_engine_unit_info_page(),
+    };
+  });
+  assert.deepEqual(unitInfoClosed, { resource: 186, page: 0 });
 
   const enemy = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;

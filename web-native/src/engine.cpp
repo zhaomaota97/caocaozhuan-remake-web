@@ -421,6 +421,30 @@ cc_engine_roster_overview_sort_column() noexcept {
   return g_application.roster_overview_sort_column();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_unit_id() noexcept {
+  return g_application.unit_info_unit_id();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_roster_row() noexcept {
+  return g_application.unit_info_roster_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_actor_slot() noexcept {
+  return g_application.unit_info_actor_slot();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_page() noexcept {
+  return g_application.unit_info_page();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_can_previous() noexcept {
+  return g_application.unit_info_can_previous() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_can_next() noexcept {
+  return g_application.unit_info_can_next() ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_save_dialog_selected_row() noexcept {
   return g_application.save_dialog_selected_row();
 }
@@ -534,6 +558,10 @@ std::int32_t cc_engine_pressed_menu() noexcept { return g_application.pressed_me
 void cc_engine_pointer_down() noexcept { g_application.pointer_down(); }
 
 void cc_engine_pointer_up() noexcept { g_application.pointer_up(); }
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_pointer_double_click() noexcept {
+  g_application.pointer_double_click();
+}
 
 void cc_engine_cancel_pointer() noexcept { g_application.cancel_pointer(); }
 
@@ -1562,6 +1590,27 @@ std::int32_t cc_engine_story_battle_actor_spirit(std::int32_t slot) noexcept {
 std::int32_t cc_engine_story_battle_actor_status_flags(
     std::int32_t slot) noexcept {
   return g_application.story().battle_actor(slot).status_flags;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_battle_actor_native_byte(std::int32_t slot,
+                                         std::int32_t offset) noexcept {
+  if (offset < 0 || offset >= 0x24) return -1;
+  return g_application.story().battle_actor(slot)
+      .bytes[static_cast<std::size_t>(offset)];
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_growth_byte(
+    std::int32_t class_id, std::int32_t offset) noexcept {
+  return g_application.story().class_growth_byte(class_id, offset);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_portrait_for_unit(
+    std::int32_t unit_id) noexcept {
+  return unit_id >= 0 && unit_id < 0x200
+             ? g_application.story().story_portrait_for_unit(
+                   static_cast<std::uint16_t>(unit_id))
+             : -1;
 }
 
 std::int32_t cc_engine_story_battle_actor_terrain_adaptation(
