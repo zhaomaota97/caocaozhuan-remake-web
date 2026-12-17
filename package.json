@@ -14,6 +14,7 @@
     "test:save-load": "node ./web-native/tests/save_load_browser.mjs",
     "test:battle": "node ./web-native/tests/battle_interaction_browser.mjs",
     "test:action-menu": "node ./web-native/tests/action_menu_browser.mjs",
+    "test:turn-commands": "node ./web-native/tests/battle_turn_commands_browser.mjs",
     "test:attack": "node ./web-native/tests/attack_browser.mjs",
     "test:combo": "node ./web-native/tests/combo_browser.mjs",
     "test:combo-lethal": "node ./web-native/tests/combo_lethal_browser.mjs",

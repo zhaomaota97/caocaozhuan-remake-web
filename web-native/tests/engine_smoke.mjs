@@ -393,8 +393,19 @@ assert.deepEqual(
 );
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 assert.equal(engine._cc_engine_story_complete(), 1);
-assert.equal(engine._cc_engine_story_orientation_count(), 7);
-assert.equal(engine._cc_engine_story_action_count(), 11);
+// The native opening continues through the S_00 1/1 branch before the first
+// player command boundary, so the full branch contributes one more portrait
+// orientation than the old truncated smoke path.
+assert.equal(engine._cc_engine_story_orientation_count(), 8);
+assert.equal(engine._cc_engine_story_action_count(), 13);
+assert.deepEqual(
+  Array.from({ length: 9 }, (_, index) => [
+    engine._cc_engine_story_action_unit(index + 4),
+    engine._cc_engine_story_action_value(index + 4),
+  ]),
+  [[477, 6], [477, 0], [334, 3], [334, 4], [234, 9],
+   [147, 7], [147, 0], [210, 6], [210, 0]],
+);
 assert.equal(engine._cc_engine_story_retirement_count(), 2);
 const scenarioTextPointer = engine._cc_engine_story_scenario_text();
 const scenarioTextSize = engine._cc_engine_story_scenario_text_size();
@@ -596,7 +607,9 @@ for (let index = 0; index < 50000 && engine._cc_engine_story_battle_ai_active();
 }
 assert.equal(engine._cc_engine_story_battle_ai_active(), 0);
 assert.equal(engine._cc_engine_story_battle_turn_side(), 0);
-assert.equal(engine._cc_engine_story_battle_round(), 2);
+// The opening side passes are initial deployments and do not advance the
+// native round counter. The first explicit enemy turn ends at round one.
+assert.equal(engine._cc_engine_story_battle_round(), 1);
 assert.ok(aiSlots.length > 0, "enemy AI selected no actors");
 const aiCells = new Set();
 let aiMoved = 0;

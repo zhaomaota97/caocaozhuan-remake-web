@@ -475,6 +475,10 @@ std::int32_t cc_engine_story_complete() noexcept {
   return g_application.story().complete() ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_player_command_ready() noexcept {
+  return g_application.story().player_command_ready() ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_unsupported_opcode() noexcept {
   return g_application.story().unsupported_opcode();
 }

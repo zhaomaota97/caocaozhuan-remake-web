@@ -55,6 +55,15 @@ async function openBattle(page) {
       time += 50;
       engine._cc_engine_update(time);
     }
+    for (let step = 0; step < 60000; step += 1) {
+      if (
+        engine._cc_engine_story_dialogue_visible() === 0 &&
+        engine._cc_engine_story_player_command_ready() === 1
+      ) break;
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
     window.caocaoWebTarget.render();
   }, [...s00]);
   await page.waitForFunction(

@@ -239,7 +239,11 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
   }
   if (stage_ == Stage::opening_scene) {
     story_.update(now_ms);
-    if (story_.complete()) queue_completed_story();
+    // A battlefield EEX block terminator is not the scenario boundary. S_00's
+    // opening continues through side passes and returns to player command while
+    // scene mode remains 3. Only non-battle story programs may advance the
+    // R_xx/S_xx queue from interpreter completion.
+    if (story_.complete() && story_.scene_mode() != 3) queue_completed_story();
   }
 }
 
@@ -304,6 +308,7 @@ bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t
   queued_story_asset_.clear();
   story_completion_handled_ = false;
   story_.start();
+  if (scenario == 0) story_.begin_scenario_opening();
   top_menu_enabled_ = true;
   return true;
 }
@@ -463,6 +468,8 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 107) open_native_dialog(kEnvironmentDialog);
   if (command == 101) open_native_dialog(kSaveDialog);
   if (command == 102) open_native_dialog(kLoadDialog);
+  if (command == 109) story_.end_player_turn();
+  if (command == 110) story_.select_next_unacted_friendly();
   if (command == 101 || command == 102) queued_command_ = 0;
 }
 
@@ -1007,13 +1014,18 @@ std::int32_t StartupApplication::top_menu_item_state(
   const auto* items = top_menu_items(root, &count);
   if (items == nullptr || index < 0 || index >= count) return 3;
   if (items[index].state == 3) return 3;
-  if (items[index].state != 0 || !top_menu_enabled_) return 1;
+  if (!top_menu_enabled_) return 1;
   const auto command = items[index].command;
   const bool runtime_mode_is_three = story_.scene_mode() == 3;
-  if (root == 1 && (command == 110 || command == 109) &&
-      !runtime_mode_is_three) {
-    return 1;
+  // These four rows are captured disabled in APPMENU itself; the native
+  // battle controller enables them from the live scene state.
+  if (root == 1 && command == 109) {
+    return story_.can_end_player_turn() ? 0 : 1;
   }
+  if (root == 1 && command == 110) {
+    return story_.has_unacted_friendly() ? 0 : 1;
+  }
+  if (items[index].state != 0) return 1;
   if (root == 2 && (command == 106 || command == 108) &&
       !runtime_mode_is_three) {
     return 1;

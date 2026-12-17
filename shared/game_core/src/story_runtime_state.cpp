@@ -291,6 +291,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(battle_hover_y_);
   writer.i32(battle_hover_slot_);
   writer.i32(battle_selected_slot_);
+  writer.u8(battle_selection_rotation_);
   writer.i32(battle_phase_);
   writer.flag(battle_ai_active_);
   writer.i32(battle_ai_slot_);
@@ -683,6 +684,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       !reader.i32(&staged.battle_hover_y_) ||
       !reader.i32(&staged.battle_hover_slot_) ||
       !reader.i32(&staged.battle_selected_slot_) ||
+      !reader.u8(&staged.battle_selection_rotation_) ||
       !reader.i32(&staged.battle_phase_) ||
       !reader.flag(&staged.battle_ai_active_) ||
       !reader.i32(&staged.battle_ai_slot_) ||
