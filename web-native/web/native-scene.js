@@ -1931,6 +1931,21 @@ function actorFrames(bytes, palette) {
   });
 }
 
+/**
+ * Native 0x426C6A expands two PMAPOBJ resources into four twenty-frame
+ * direction banks. The second resource supplies facing 0, the first supplies
+ * mirrored facing 1, the first supplies facing 2, and the second supplies
+ * mirrored facing 3. Keeping this mapping explicit prevents diagonal and
+ * left-facing story actors from selecting an unrelated source bank.
+ */
+export function nativePmapObjectDirectionBank(direction) {
+  const facing = direction & 3;
+  return {
+    secondResource: facing === 0 || facing === 3,
+    mirrored: facing === 1 || facing === 3,
+  };
+}
+
 function unitMovementFrames(bytes, palette) {
   const frameSize = BATTLE_TILE * BATTLE_TILE;
   if (bytes.length !== frameSize * 11) {
@@ -2270,11 +2285,12 @@ export async function loadNativeScene(engine) {
   const getActorBank = (unit, direction) => {
     const pair = ACTOR_RESOURCES.get(unit);
     if (!pair) return null;
-    const resource = direction === 0 ? pair[1] : pair[0];
+    const selection = nativePmapObjectDirectionBank(direction);
+    const resource = pair[selection.secondResource ? 1 : 0];
     if (!actorBankCache.has(resource)) {
       actorBankCache.set(resource, actorFrames(resources.get(resource), activePalette));
     }
-    return { frames: actorBankCache.get(resource), mirrored: (direction & 1) !== 0 };
+    return { frames: actorBankCache.get(resource), mirrored: selection.mirrored };
   };
   let battleMap = null;
   let battleMapId = -1;

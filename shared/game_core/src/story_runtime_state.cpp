@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 13;
+constexpr std::uint16_t kStateVersion = 14;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -559,6 +559,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
     writer.i32(effect.screen_x);
     writer.i32(effect.screen_y);
     writer.u8(effect.frame);
+    writer.u16(effect.animation_index);
     writer.flag(effect.moving);
     writer.u32(static_cast<std::uint32_t>(effect.path.size()));
     writer.bytes(effect.path.data(), effect.path.size());
@@ -591,6 +592,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       (version != 1 && version != 2 && version != 3 && version != 4 &&
        version != 5 && version != 6 && version != 7 && version != 8 &&
        version != 9 && version != 10 && version != 11 && version != 12 &&
+       version != 13 &&
        version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
@@ -1272,6 +1274,9 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       if (version >= 12 &&
           (!reader.i32(&effect.screen_x) ||
            !reader.i32(&effect.screen_y) || !reader.u8(&effect.frame))) {
+        return false;
+      }
+      if (version >= 14 && !reader.u16(&effect.animation_index)) {
         return false;
       }
       if (version == 11) project_story_map_effect(&effect);

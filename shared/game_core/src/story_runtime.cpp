@@ -17,6 +17,30 @@ constexpr std::uint32_t kChapterLabelTicks = 20;
 constexpr std::uint32_t kChapterTitleTicks = 40;
 constexpr std::uint32_t kNativeTickMs = 20;
 constexpr std::uint32_t kBattleConditionTicks = 20;
+
+// Ekd5.exe:0x48B920 effect resource definitions, consumed by 0x42A4F5.
+// Subtype zero is the only multi-frame movement cycle; subtypes 1..0x11 are
+// single-frame poses and subtype 0x12 has no frame. Keeping this as recovered
+// table logic avoids the former unrelated 0..3 render-frame rotation.
+std::uint16_t story_effect_sequence_count(std::uint8_t subtype) noexcept {
+  if (subtype == 0) return 4;
+  if (subtype < 0x12) return 1;
+  return 0;
+}
+
+std::uint8_t story_effect_sequence_frame(std::uint8_t subtype,
+                                         std::uint16_t index) noexcept {
+  if (subtype == 0) {
+    constexpr std::array<std::uint8_t, 4> kCycle{{0, 1, 0, 2}};
+    return index < kCycle.size() ? kCycle[index] : std::uint8_t{0xff};
+  }
+  if (subtype < 0x12) {
+    return index == 0 ? static_cast<std::uint8_t>(subtype + 2)
+                      : std::uint8_t{0xff};
+  }
+  return 0;
+}
+
 constexpr std::array<std::uint8_t, 7> kScenarioPresentationModes{{
     3, 1, 2, 0, 0, 4, 4,
 }};
@@ -5235,7 +5259,8 @@ bool StoryRuntime::spawn_story_map_effect(
   slot->y = y;
   slot->facing = static_cast<std::uint8_t>(facing & 3u);
   slot->subtype = subtype > 0x12 ? std::uint8_t{0} : subtype;
-  slot->frame = 0;
+  slot->animation_index = 0;
+  slot->frame = story_effect_sequence_frame(slot->subtype, 0);
   slot->moving = false;
   slot->path.clear();
   slot->path_offset = 0;
@@ -6931,6 +6956,14 @@ bool StoryRuntime::advance_story_map_effect_motion_tick(
         default: break;
       }
       effect.facing = command;
+      const auto sequence_count =
+          story_effect_sequence_count(effect.subtype);
+      auto animation_index =
+          static_cast<std::uint16_t>(effect.animation_index + 1u);
+      if (sequence_count <= animation_index) animation_index = 0;
+      effect.animation_index = animation_index;
+      effect.frame =
+          story_effect_sequence_frame(effect.subtype, animation_index);
     } else if ((step & 0xf0u) == 0x10u) {
       effect.facing = command;
       // 0x42A361 scans the next byte in the same call. The native writer
@@ -6940,7 +6973,6 @@ bool StoryRuntime::advance_story_map_effect_motion_tick(
     } else if (step == 0xefu) {
       effect.moving = false;
     }
-    effect.frame = static_cast<std::uint8_t>((effect.frame + 1) & 0x03u);
     project_story_map_effect(&effect);
   }
   return has_story_map_effect_motion();

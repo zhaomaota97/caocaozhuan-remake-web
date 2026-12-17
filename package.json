@@ -9,6 +9,7 @@
     "export:combat": "node ./web-native/tools/export-native-combat-data.mjs",
     "export:party-template": "node ./web-native/tools/export-party-setup-template.mjs",
     "test:engine": "node ./web-native/tests/engine_smoke.mjs",
+    "test:pmap-object-bank": "node ./web-native/tests/pmap_object_bank.mjs",
     "test:scenario-assets": "node ./web-native/tests/scenario_assets.mjs",
     "test:story": "node ./web-native/tests/story_branch_selection.mjs",
     "test:browser": "node ./web-native/tests/browser_smoke.mjs",

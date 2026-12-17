@@ -47,6 +47,24 @@ assert.equal(
   '0x80 duplicate identity is a successful native result',
 );
 assert.equal(
+  effectEngine._cc_engine_story_battle_test_execute_map_scene_48(
+    0x21, 5, 6, 2, 1,
+  ),
+  1,
+);
+const singleFrameEffect = Array.from(
+  { length: effectEngine._cc_engine_story_map_effect_count() },
+  (_, index) => index,
+).find(
+  (index) => effectEngine._cc_engine_story_map_effect_active(index) === 1 &&
+    effectEngine._cc_engine_story_map_effect_identity(index) === 0x1021,
+);
+assert.equal(
+  effectEngine._cc_engine_story_map_effect_frame(singleFrameEffect),
+  3,
+  'effect subtype 1 initializes from the native 0x48B920 frame table',
+);
+assert.equal(
   effectEngine._cc_engine_story_battle_test_execute_effect_49(
     0, 0x20, 0, 0, 0, 0, 0,
   ),
@@ -219,6 +237,13 @@ assert.equal(engine._cc_engine_story_map_effect_y(0), 5,
   "motion waits for the 50 ms tick");
 for (let tick = 1; tick <= 128; tick += 1) {
   engine._cc_engine_update(tick * 50);
+  if (tick <= 4) {
+    assert.equal(
+      engine._cc_engine_story_map_effect_frame(0),
+      [1, 0, 2, 0][tick - 1],
+      'subtype zero follows the native 0,1,0,2 movement sequence',
+    );
+  }
   if (tick === 11) {
     assert.equal(activeStoryMapEffectCount(), 3);
     assert.equal(engine._cc_engine_story_dialogue_visible(), 0);

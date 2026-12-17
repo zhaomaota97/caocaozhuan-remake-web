@@ -67,6 +67,7 @@ struct StoryMapEffectState {
   std::uint8_t facing{0};
   std::uint8_t subtype{0};
   std::uint8_t frame{0};
+  std::uint16_t animation_index{0};
   bool moving{false};
   std::vector<std::uint8_t> path;
   std::uint32_t path_offset{0};

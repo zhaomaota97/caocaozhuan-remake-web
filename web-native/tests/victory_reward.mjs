@@ -97,9 +97,10 @@ assert.equal(engine._cc_engine_story_victory_reward_serial(), 1);
 assert.equal(engine._cc_engine_story_victory_reward_visible(), 1);
 
 // The public v10 format is a useful compatibility boundary. v11/v12 append
-// 2322 bytes for this fixture, and v13 appends 13 bytes plus an optional path
-// for each of the 128 map-effect slots plus the three global wait fields.
-const legacyState = state.slice(0, state.length - (2322 + 128 * 13 + 3));
+// 2322 bytes for this fixture. v13 appends 13 bytes plus an optional path for
+// each of the 128 map-effect slots plus three global wait fields; v14 appends
+// the two-byte native 0x48B920 animation cursor for each map-effect slot.
+const legacyState = state.slice(0, state.length - (2322 + 128 * 15 + 3));
 new DataView(legacyState.buffer, legacyState.byteOffset, legacyState.byteLength)
   .setUint16(4, 10, true);
 const v10Pointer = engine._malloc(legacyState.length);
