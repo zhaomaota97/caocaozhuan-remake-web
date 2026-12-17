@@ -3431,6 +3431,9 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
 }
 
 void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  // 0x4262A2 clamps unset cursor requests to the system arrow. Battlefield
+  // transactions replace it with the native hand/edge resources below.
+  cursor_mode_ = 0x0c;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_) {
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
@@ -3450,6 +3453,34 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
     }
     const auto battlefield_y = client_y - 40;
     if (client_x >= 0 && client_x < 640 && battlefield_y >= 0 && battlefield_y < 400) {
+      // 0x454709 derives the four edge bands before 0x454003 materializes the
+      // hover cache. Compute the edge mode from the current camera, commit at
+      // most one camera cell, then derive the cell from the committed camera so
+      // a moving viewport can never leave a second stale hover cell behind.
+      std::int32_t vertical = 0;
+      std::int32_t horizontal = 0;
+      if (client_x < 0x30 && battle_camera_x_ > 0) vertical = 6;
+      if (client_x >= 640 - 0x30 &&
+          battle_camera_x_ < std::max(0, battle_width_ * 0x30 - 640)) {
+        vertical = 2;
+      }
+      if (battlefield_y < 0x30 && battle_camera_y_ > 0) horizontal = 4;
+      if (battlefield_y >= 400 - 0x30 &&
+          battle_camera_y_ < std::max(0, battle_height_ * 0x30 - 400)) {
+        horizontal = 8;
+      }
+      if (vertical != 0 && horizontal != 0) {
+        cursor_mode_ = horizontal == 8 && vertical == 2
+                           ? 9
+                           : (vertical + horizontal) / 2;
+      } else {
+        cursor_mode_ = vertical != 0 ? vertical : horizontal;
+      }
+      if (vertical == 2) update_battle_camera(1);
+      else if (vertical == 6) update_battle_camera(3);
+      if (horizontal == 4) update_battle_camera(0);
+      else if (horizontal == 8) update_battle_camera(2);
+
       const auto world_x = (client_x + battle_camera_x_) / 0x30;
       const auto world_y = (battlefield_y + battle_camera_y_) / 0x30;
       if (world_x >= 0 && world_y >= 0 && world_x < battle_width_ &&
@@ -3480,6 +3511,25 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
       offset < row_height) {
     choice_hovered_ = row;
   }
+}
+
+bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
+                                             std::int32_t vertical) noexcept {
+  // Browser wheel input is an adapter for the original grid camera movement.
+  // Modal, story, battle-presentation and AI states consume the wheel without
+  // changing the view; only the ordinary battlefield owns camera movement.
+  if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
+      battle_ai_active_ || battle_action_menu_visible_ ||
+      battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7) {
+    return false;
+  }
+  const auto old_x = battle_camera_x_;
+  const auto old_y = battle_camera_y_;
+  if (horizontal < 0) update_battle_camera(3);
+  else if (horizontal > 0) update_battle_camera(1);
+  if (vertical < 0) update_battle_camera(0);
+  else if (vertical > 0) update_battle_camera(2);
+  return battle_camera_x_ != old_x || battle_camera_y_ != old_y;
 }
 
 void StoryRuntime::pointer_down() noexcept {

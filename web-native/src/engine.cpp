@@ -847,6 +847,19 @@ std::int32_t cc_engine_story_battle_hover_slot() noexcept {
   return g_application.story().battle_hover_slot();
 }
 
+std::int32_t cc_engine_story_cursor_mode() noexcept {
+  return g_application.story().cursor_mode();
+}
+
+std::int32_t cc_engine_story_scroll_battlefield(std::int32_t horizontal,
+                                                std::int32_t vertical) noexcept {
+  if (g_application.top_menu_open_root() >= 0 ||
+      g_application.native_dialog_visible()) {
+    return 0;
+  }
+  return g_application.story().scroll_battlefield_camera(horizontal, vertical) ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_battle_selected_slot() noexcept {
   return g_application.story().battle_selected_slot();
 }

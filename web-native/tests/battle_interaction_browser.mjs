@@ -61,6 +61,15 @@ try {
       time += 50;
       engine._cc_engine_update(time);
     }
+    for (let step = 0; step < 60000; step += 1) {
+      if (
+        engine._cc_engine_story_dialogue_visible() === 0 &&
+        engine._cc_engine_story_player_command_ready() === 1
+      ) break;
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
     render();
   }, [...s00]);
 
@@ -79,6 +88,24 @@ try {
       worldX = x;
       worldY = y;
       break;
+    }
+    if (slot >= 0) {
+      const maxCameraX = Math.max(0, engine._cc_engine_story_battle_width() * 48 - 640);
+      const maxCameraY = Math.max(0, engine._cc_engine_story_battle_height() * 48 - 400);
+      const targetCameraX = Math.max(0, Math.min(maxCameraX, (worldX - 6) * 48));
+      const targetCameraY = Math.max(0, Math.min(maxCameraY, (worldY - 4) * 48));
+      while (engine._cc_engine_story_battle_camera_x() > targetCameraX) {
+        engine._cc_engine_story_scroll_battlefield(-1, 0);
+      }
+      while (engine._cc_engine_story_battle_camera_x() < targetCameraX) {
+        engine._cc_engine_story_scroll_battlefield(1, 0);
+      }
+      while (engine._cc_engine_story_battle_camera_y() > targetCameraY) {
+        engine._cc_engine_story_scroll_battlefield(0, -1);
+      }
+      while (engine._cc_engine_story_battle_camera_y() < targetCameraY) {
+        engine._cc_engine_story_scroll_battlefield(0, 1);
+      }
     }
     const canvas = document.querySelector("#game-window");
     const bounds = canvas.getBoundingClientRect();
@@ -152,6 +179,8 @@ try {
     const height = engine._cc_engine_story_battle_height();
     const originX = engine._cc_engine_story_battle_actor_x(slot);
     const originY = engine._cc_engine_story_battle_actor_y(slot);
+    let result = null;
+    let bestDistance = -1;
     for (let index = 0; index < width * height; index += 1) {
       if (engine._cc_engine_story_battle_move_cell(index) === 0) continue;
       const x = index % width;
@@ -160,9 +189,12 @@ try {
       const viewX = x * 48 - engine._cc_engine_story_battle_camera_x();
       const viewY = y * 48 - engine._cc_engine_story_battle_camera_y();
       if (viewX < 0 || viewX >= 640 || viewY < 0 || viewY >= 400) continue;
+      const distance = Math.abs(x - originX) + Math.abs(y - originY);
+      if (distance <= bestDistance) continue;
+      bestDistance = distance;
       const canvas = document.querySelector("#game-window");
       const bounds = canvas.getBoundingClientRect();
-      return {
+      result = {
         worldX: x,
         worldY: y,
         viewX,
@@ -177,11 +209,11 @@ try {
         ) * bounds.height / canvas.height,
       };
     }
-    return null;
+    return result;
   }, target.slot);
   assert.ok(destination);
   await page.mouse.click(destination.x, destination.y);
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(10);
   const moving = await page.evaluate((slot) => {
     const { engine, render } = window.caocaoWebTarget;
     render();

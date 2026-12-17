@@ -163,6 +163,8 @@ class StoryRuntime {
   void update(std::uint32_t now_ms) noexcept;
   void advance_dialogue() noexcept;
   void set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept;
+  bool scroll_battlefield_camera(std::int32_t horizontal,
+                                 std::int32_t vertical) noexcept;
   void pointer_down() noexcept;
   void pointer_up() noexcept;
   void pointer_secondary() noexcept;
@@ -225,6 +227,7 @@ class StoryRuntime {
   std::int32_t battle_hover_x() const noexcept { return battle_hover_x_; }
   std::int32_t battle_hover_y() const noexcept { return battle_hover_y_; }
   std::int32_t battle_hover_slot() const noexcept { return battle_hover_slot_; }
+  std::int32_t cursor_mode() const noexcept { return cursor_mode_; }
   std::int32_t battle_selected_slot() const noexcept { return battle_selected_slot_; }
   std::int32_t battle_phase() const noexcept { return battle_phase_; }
   bool battle_ai_active() const noexcept { return battle_ai_active_; }
@@ -646,6 +649,7 @@ class StoryRuntime {
   std::int32_t battle_hover_x_{-1};
   std::int32_t battle_hover_y_{-1};
   std::int32_t battle_hover_slot_{-1};
+  std::int32_t cursor_mode_{0x0c};
   std::int32_t battle_selected_slot_{-1};
   std::uint8_t battle_selection_rotation_{0};
   std::int32_t battle_phase_{0};

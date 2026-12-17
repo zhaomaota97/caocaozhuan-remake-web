@@ -30,6 +30,26 @@ function assetUrl(path) {
   return new URL(path, import.meta.url).href;
 }
 
+function buildNativeCursorStyles(manifest) {
+  const resources = new Map(manifest.cursors.map((cursor) => [cursor.resourceId, cursor]));
+  const styles = new Map();
+  for (const mode of manifest.modes) {
+    if (mode.systemCursor) {
+      const fallback = mode.systemCursor === "up-arrow" ? "default" : mode.systemCursor;
+      styles.set(mode.mode, fallback);
+      continue;
+    }
+    const resource = resources.get(mode.resourceId);
+    if (!resource) continue;
+    const hotspot = resource.hotspot ?? [0, 0];
+    const asset = resource.asset ?? resource.png?.split("/").at(-1);
+    if (!asset) continue;
+    const url = assetUrl(`assets/native-cursors/${asset}`);
+    styles.set(mode.mode, `url("${url}") ${hotspot[0]} ${hotspot[1]}, default`);
+  }
+  return styles;
+}
+
 async function loadStory(engine, asset, queued = false) {
   // The native selector renders the extension as `.EEX`, while the extracted
   // files keep the DOS-era lowercase suffix. Normalize only the transport path
@@ -435,6 +455,42 @@ async function start() {
   });
   engine._cc_engine_reset(performance.now());
   await loadStory(engine, "R_00.eex");
+  const cursorManifest = await fetch(assetUrl("assets/native-cursors/manifest.json"))
+    .then((response) => {
+      if (!response.ok) throw new Error(`Unable to load native cursor table: HTTP ${response.status}`);
+      return response.json();
+    });
+  const nativeCursorStyles = buildNativeCursorStyles(cursorManifest);
+  const edgeScrollModes = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
+  let edgeScrollPoint = null;
+  let edgeScrollTimer = null;
+  const stopEdgeScroll = () => {
+    if (edgeScrollTimer !== null) {
+      window.clearInterval(edgeScrollTimer);
+      edgeScrollTimer = null;
+    }
+    edgeScrollPoint = null;
+  };
+  const syncEdgeScroll = (point) => {
+    // 0x454709 starts a two-tick edge transaction after pointer movement, then
+    // keeps invoking it while the native direction cursor remains active.
+    edgeScrollPoint = point;
+    if (!edgeScrollModes.has(engine._cc_engine_story_cursor_mode())) {
+      stopEdgeScroll();
+      return;
+    }
+    if (edgeScrollTimer !== null) return;
+    edgeScrollTimer = window.setInterval(() => {
+      if (!edgeScrollPoint) {
+        stopEdgeScroll();
+        return;
+      }
+      engine._cc_engine_set_pointer(edgeScrollPoint.x, edgeScrollPoint.y);
+      if (!edgeScrollModes.has(engine._cc_engine_story_cursor_mode())) {
+        stopEdgeScroll();
+      }
+    }, 100);
+  };
   const nativeScene = await loadNativeScene(engine);
   const saveDatabase = await openSaveDatabase();
   let saveRows = Array(10).fill(null);
@@ -601,6 +657,9 @@ async function start() {
     canvas.dataset.battleSelectedSlot = String(
       engine._cc_engine_story_battle_selected_slot(),
     );
+    const cursorMode = engine._cc_engine_story_cursor_mode();
+    canvas.dataset.cursorMode = String(cursorMode);
+    canvas.style.cursor = nativeCursorStyles.get(cursorMode) ?? "default";
   };
 
   const frame = (time) => {
@@ -613,6 +672,7 @@ async function start() {
   canvas.addEventListener("pointermove", (event) => {
     const point = canvasPointToClient(engine, event);
     engine._cc_engine_set_pointer(point.x, point.y);
+    syncEdgeScroll(point);
     canvas.dataset.clientX = String(point.x);
     canvas.dataset.clientY = String(point.y);
     canvas.dataset.hover = String(engine._cc_engine_hovered_menu());
@@ -644,6 +704,7 @@ async function start() {
   });
   canvas.addEventListener("pointercancel", () => engine._cc_engine_cancel_pointer());
   canvas.addEventListener("pointerleave", () => {
+    stopEdgeScroll();
     if (engine._cc_engine_pressed_menu() < 0) {
       engine._cc_engine_set_pointer(-1, -1);
     }
@@ -674,8 +735,21 @@ async function start() {
       if (command !== 0) void handleCommand(command);
     }
   });
-  canvas.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
-  window.addEventListener("blur", () => engine._cc_engine_set_focus(0));
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      ? Math.sign(event.deltaX)
+      : 0;
+    const vertical = horizontal === 0 ? Math.sign(event.deltaY) : 0;
+    engine._cc_engine_story_scroll_battlefield(horizontal, vertical);
+    const point = canvasPointToClient(engine, event);
+    engine._cc_engine_set_pointer(point.x, point.y);
+    syncEdgeScroll(point);
+  }, { passive: false });
+  window.addEventListener("blur", () => {
+    stopEdgeScroll();
+    engine._cc_engine_set_focus(0);
+  });
   window.addEventListener("focus", () => engine._cc_engine_set_focus(1));
   window.addEventListener("resize", fitCanvas);
   document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
