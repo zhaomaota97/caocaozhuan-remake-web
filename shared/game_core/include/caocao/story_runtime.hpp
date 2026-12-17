@@ -117,6 +117,11 @@ struct StoryBattleRemovalFrame {
   std::int16_t sound{-1};
 };
 
+struct StoryBattleCameraStep {
+  std::int32_t x{0};
+  std::int32_t y{0};
+};
+
 // R_00 is a native EEX program. The decoder below is a bounded, lossless port
 // of the recovered cursor and format tables (docs/reverse-engineering/
 // tool-sources/export_eex_bodies.py and export_eex_predicates.py). The runtime
@@ -187,6 +192,9 @@ class StoryRuntime {
   std::int32_t battle_phase() const noexcept { return battle_phase_; }
   std::int32_t battle_camera_x() const noexcept { return battle_camera_x_; }
   std::int32_t battle_camera_y() const noexcept { return battle_camera_y_; }
+  bool battle_camera_motion_active() const noexcept {
+    return battle_camera_motion_active_;
+  }
   std::int32_t battle_move_cell(std::int32_t index) const noexcept;
   std::int32_t battle_attack_cell(std::int32_t index) const noexcept;
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
@@ -404,6 +412,11 @@ class StoryRuntime {
                             std::uint8_t parameter2 = 0) noexcept;
   void build_battle_removal_timeline(std::uint8_t mode) noexcept;
   void apply_battle_removal_frame() noexcept;
+  std::vector<StoryBattleCameraStep> battle_camera_path(
+      std::int32_t target_x, std::int32_t target_y, bool center) const noexcept;
+  void begin_battle_removal_camera(std::int32_t slot, std::uint8_t mode) noexcept;
+  void begin_battle_removal_animation() noexcept;
+  void advance_battle_removal_camera() noexcept;
   void finish_battle_removal() noexcept;
   void retire_battle_actor(std::int32_t slot) noexcept;
   void finish_battle_action(std::int32_t acted_slot) noexcept;
@@ -520,6 +533,9 @@ class StoryRuntime {
   std::int32_t battle_phase_{0};
   std::int32_t battle_camera_x_{0};
   std::int32_t battle_camera_y_{0};
+  std::vector<StoryBattleCameraStep> battle_camera_steps_;
+  std::size_t battle_camera_step_offset_{0};
+  bool battle_camera_motion_active_{false};
   std::int32_t battle_origin_x_{0};
   std::int32_t battle_origin_y_{0};
   std::uint8_t battle_origin_direction_{2};

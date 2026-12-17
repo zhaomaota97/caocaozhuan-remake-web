@@ -1124,6 +1124,9 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_removal_frames_.clear();
   battle_removal_frame_offset_ = 0;
   battle_removal_sound_id_ = -1;
+  battle_camera_steps_.clear();
+  battle_camera_step_offset_ = 0;
+  battle_camera_motion_active_ = false;
 }
 
 void StoryRuntime::initialize_battle_camera() noexcept {
@@ -1162,6 +1165,102 @@ void StoryRuntime::update_battle_camera(std::uint8_t direction) noexcept {
   const auto max_y = std::max(0, static_cast<int>(battle_height_) * kTileSize - 400);
   battle_camera_x_ = std::clamp(battle_camera_x_ + delta[0] * kTileSize, 0, max_x);
   battle_camera_y_ = std::clamp(battle_camera_y_ + delta[1] * kTileSize, 0, max_y);
+}
+
+std::vector<StoryBattleCameraStep> StoryRuntime::battle_camera_path(
+    std::int32_t target_x, std::int32_t target_y, bool center) const noexcept {
+  // 0x454F10 keeps the actor inside the viewport with the smallest possible
+  // shift. 0x45503F instead centers the target and clamps the viewport to the
+  // battlefield. Both call 0x454CEF, whose commit steps are at most four cells.
+  constexpr std::int32_t kTileSize = 0x30;
+  constexpr std::int32_t kColumns = kClientWidth / kTileSize;
+  constexpr std::int32_t kRows = 400 / kTileSize;
+  std::vector<StoryBattleCameraStep> steps;
+  if (battle_width_ == 0 || battle_height_ == 0) return steps;
+
+  const auto current_x = static_cast<std::int32_t>(battle_camera_x_) / kTileSize;
+  const auto current_y = static_cast<std::int32_t>(battle_camera_y_) / kTileSize;
+  std::int32_t destination_x = current_x;
+  std::int32_t destination_y = current_y;
+  if (center) {
+    destination_x = std::max(0, target_x - kColumns / 2);
+    destination_y = std::max(0, target_y - kRows / 2);
+    if (destination_x + kColumns > battle_width_) {
+      destination_x = std::max(0, static_cast<int>(battle_width_) - kColumns);
+    }
+    if (destination_y + kRows > battle_height_) {
+      destination_y = std::max(0, static_cast<int>(battle_height_) - kRows);
+    }
+  } else {
+    while (target_x < destination_x) --destination_x;
+    while (destination_x + kColumns <= target_x) ++destination_x;
+    while (target_y < destination_y) --destination_y;
+    while (destination_y + kRows <= target_y) ++destination_y;
+  }
+
+  auto step_x = current_x;
+  auto step_y = current_y;
+  while (step_x != destination_x || step_y != destination_y) {
+    const auto delta_x = std::abs(step_x - destination_x);
+    const auto delta_y = std::abs(step_y - destination_y);
+    const auto amount_x = std::min<std::int32_t>(4, delta_x / 4 + 1);
+    const auto amount_y = std::min<std::int32_t>(4, delta_y / 4 + 1);
+    if (step_x < destination_x) step_x = std::min(destination_x, step_x + amount_x);
+    else if (step_x > destination_x) step_x = std::max(destination_x, step_x - amount_x);
+    if (step_y < destination_y) step_y = std::min(destination_y, step_y + amount_y);
+    else if (step_y > destination_y) step_y = std::max(destination_y, step_y - amount_y);
+    steps.push_back({step_x * kTileSize, step_y * kTileSize});
+    if (steps.size() > 0xff) break;
+  }
+  return steps;
+}
+
+void StoryRuntime::begin_battle_removal_camera(std::int32_t slot,
+                                               std::uint8_t mode) noexcept {
+  battle_camera_steps_.clear();
+  battle_camera_step_offset_ = 0;
+  battle_camera_motion_active_ = false;
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    begin_battle_removal_animation();
+    return;
+  }
+  const auto& target = battle_actors_[slot];
+  battle_camera_steps_ = battle_camera_path(target.x, target.y, mode == 2);
+  if (battle_camera_steps_.empty()) {
+    begin_battle_removal_animation();
+    return;
+  }
+  battle_camera_motion_active_ = true;
+  battle_next_tick_ms_ = update_ms_ + 50;
+}
+
+void StoryRuntime::begin_battle_removal_animation() noexcept {
+  if (battle_removal_frames_.empty()) {
+    battle_next_tick_ms_ = update_ms_;
+    return;
+  }
+  apply_battle_removal_frame();
+  const auto hold = std::max<std::uint8_t>(
+      1, battle_removal_frames_.front().hold_ticks);
+  battle_next_tick_ms_ = update_ms_ + static_cast<std::uint32_t>(hold) * 50;
+}
+
+void StoryRuntime::advance_battle_removal_camera() noexcept {
+  if (!battle_camera_motion_active_ ||
+      battle_camera_step_offset_ >= battle_camera_steps_.size()) {
+    return;
+  }
+  const auto step = battle_camera_steps_[battle_camera_step_offset_++];
+  battle_camera_x_ = step.x;
+  battle_camera_y_ = step.y;
+  if (battle_camera_step_offset_ >= battle_camera_steps_.size()) {
+    battle_camera_steps_.clear();
+    battle_camera_step_offset_ = 0;
+    battle_camera_motion_active_ = false;
+    begin_battle_removal_animation();
+  } else {
+    battle_next_tick_ms_ = update_ms_ + 50;
+  }
 }
 
 bool StoryRuntime::battle_actor_has_equipment_category(
@@ -1596,7 +1695,9 @@ void StoryRuntime::finish_battle_movement_step() noexcept {
 void StoryRuntime::update_battle_interaction() noexcept {
   if (battle_phase_ == 7 && battle_removal_slot_ >= 0) {
     if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) >= 0) {
-      if (battle_removal_frames_.empty() ||
+      if (battle_camera_motion_active_) {
+        advance_battle_removal_camera();
+      } else if (battle_removal_frames_.empty() ||
           battle_removal_frame_offset_ + 1 >= battle_removal_frames_.size()) {
         finish_battle_removal();
       } else {
@@ -2017,14 +2118,7 @@ bool StoryRuntime::begin_battle_removal(std::int32_t slot,
   battle_attack_result_visible_ = false;
   build_battle_removal_timeline(mode);
   battle_phase_ = 7;
-  if (!battle_removal_frames_.empty()) {
-    apply_battle_removal_frame();
-    const auto hold = std::max<std::uint8_t>(
-        1, battle_removal_frames_.front().hold_ticks);
-    battle_next_tick_ms_ = update_ms_ + static_cast<std::uint32_t>(hold) * 50;
-  } else {
-    battle_next_tick_ms_ = update_ms_;
-  }
+  begin_battle_removal_camera(slot, mode);
   return true;
 }
 
@@ -2092,6 +2186,9 @@ void StoryRuntime::apply_battle_removal_frame() noexcept {
 void StoryRuntime::finish_battle_removal() noexcept {
   const auto acted_slot = battle_selected_slot_;
   const auto retired_slot = battle_removal_slot_;
+  battle_camera_steps_.clear();
+  battle_camera_step_offset_ = 0;
+  battle_camera_motion_active_ = false;
   if (retired_slot >= 0) retire_battle_actor(retired_slot);
   finish_battle_action(acted_slot);
 }
@@ -2255,7 +2352,10 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
   if (scene_mode_ == 3) {
     update_battle_interaction();
-    if (battle_phase_ == 2 || battle_phase_ == 5 || battle_phase_ == 6) return;
+    if (battle_phase_ == 2 || battle_phase_ == 5 || battle_phase_ == 6 ||
+        battle_phase_ == 7) {
+      return;
+    }
   }
   if (choice_pending_ >= 0 &&
       static_cast<std::int32_t>(now_ms - choice_ready_ms_) >= 0) {

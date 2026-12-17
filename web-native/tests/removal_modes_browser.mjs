@@ -71,9 +71,25 @@ async function runRemoval(page, slot, parameter1, parameter2) {
     engine._cc_engine_update = () => {};
     let time = window.__caocaoRemovalTime ?? performance.now();
     let soundSerial = engine._cc_engine_story_battle_removal_sound_serial();
+    const cameraBefore = {
+      x: engine._cc_engine_story_battle_camera_x(),
+      y: engine._cc_engine_story_battle_camera_y(),
+    };
+    const target = {
+      x: engine._cc_engine_story_battle_actor_x(targetSlot),
+      y: engine._cc_engine_story_battle_actor_y(targetSlot),
+    };
+    const map = {
+      width: engine._cc_engine_story_battle_width(),
+      height: engine._cc_engine_story_battle_height(),
+    };
     if (engine._cc_engine_story_battle_test_begin_removal(
       targetSlot, first, second,
     ) !== 1) throw new Error('removal did not start');
+    const cameraImmediate = {
+      x: engine._cc_engine_story_battle_camera_x(),
+      y: engine._cc_engine_story_battle_camera_y(),
+    };
     const mode = engine._cc_engine_story_battle_removal_mode();
     const count = engine._cc_engine_story_battle_removal_frame_count();
     const kinds = [];
@@ -88,10 +104,20 @@ async function runRemoval(page, slot, parameter1, parameter2) {
       sounds.push(engine._cc_engine_story_battle_removal_sound_id());
     }
     let ready = 0;
+    const cameraSteps = [];
+    let cameraX = cameraImmediate.x;
+    let cameraY = cameraImmediate.y;
     for (let tick = 0; tick < 160; tick += 1) {
       time += 50;
       update(time);
       window.caocaoWebTarget.render();
+      const nextCameraX = engine._cc_engine_story_battle_camera_x();
+      const nextCameraY = engine._cc_engine_story_battle_camera_y();
+      if (nextCameraX !== cameraX || nextCameraY !== cameraY) {
+        cameraSteps.push({ x: nextCameraX, y: nextCameraY });
+        cameraX = nextCameraX;
+        cameraY = nextCameraY;
+      }
       ready ||= Number(canvas.dataset.battleRemovalReady ?? 0);
       const serial = engine._cc_engine_story_battle_removal_sound_serial();
       if (serial > soundSerial) {
@@ -108,6 +134,12 @@ async function runRemoval(page, slot, parameter1, parameter2) {
       heights,
       sounds,
       ready,
+      cameraBefore,
+      cameraImmediate,
+      cameraSteps,
+      cameraFinal: { x: cameraX, y: cameraY },
+      target,
+      map,
       phase: engine._cc_engine_story_battle_phase(),
       status: engine._cc_engine_story_battle_actor_status(targetSlot),
       hp: engine._cc_engine_story_battle_actor_hp(targetSlot),
@@ -137,6 +169,7 @@ try {
   assert.deepEqual(retreat.heights, [48, 48, 44, 40, 36, 32, 28, 24, 20, 16, 12, 8, 4]);
   assert.deepEqual(retreat.sounds, [6, 17]);
   assert.ok(retreat.ready > 0);
+  assert.deepEqual(retreat.cameraImmediate, retreat.cameraBefore);
   assert.equal(retreat.phase, 0);
   assert.equal(retreat.status, 3);
 
@@ -150,6 +183,27 @@ try {
   ]);
   assert.deepEqual(dissolve.sounds, [22], JSON.stringify(dissolve));
   assert.ok(dissolve.ready > 0);
+  assert.deepEqual(dissolve.cameraImmediate, dissolve.cameraBefore);
+  const columns = Math.trunc(640 / 48);
+  const rows = Math.trunc(400 / 48);
+  const expectedCamera = {
+    x: Math.max(0, Math.min(
+      dissolve.map.width - columns,
+      dissolve.target.x - Math.trunc(columns / 2),
+    )) * 48,
+    y: Math.max(0, Math.min(
+      dissolve.map.height - rows,
+      dissolve.target.y - Math.trunc(rows / 2),
+    )) * 48,
+  };
+  assert.ok(dissolve.cameraSteps.length > 0, JSON.stringify(dissolve));
+  assert.deepEqual(dissolve.cameraFinal, expectedCamera, JSON.stringify(dissolve));
+  for (let index = 1; index < dissolve.cameraSteps.length; index += 1) {
+    const previous = dissolve.cameraSteps[index - 1];
+    const current = dissolve.cameraSteps[index];
+    assert.ok(Math.abs(current.x - previous.x) <= 4 * 48);
+    assert.ok(Math.abs(current.y - previous.y) <= 4 * 48);
+  }
   assert.equal(dissolve.phase, 0);
   assert.equal(dissolve.status, 3);
   assert.deepEqual(pageErrors, []);
