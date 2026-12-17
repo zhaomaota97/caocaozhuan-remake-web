@@ -10,10 +10,12 @@ const s01Link = scenarioLinks.find((entry) => entry.script === 'S_01.eex');
 const s02Link = scenarioLinks.find((entry) => entry.script === 'S_02.eex');
 const s03Link = scenarioLinks.find((entry) => entry.script === 'S_03.eex');
 const s04Link = scenarioLinks.find((entry) => entry.script === 'S_04.eex');
+const s05Link = scenarioLinks.find((entry) => entry.script === 'S_05.eex');
 assert.ok(s01Link);
 assert.ok(s02Link);
 assert.ok(s03Link);
 assert.ok(s04Link);
+assert.ok(s05Link);
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -964,8 +966,69 @@ try {
   assert.ok(s04Entry.live.some((actor) => actor.affiliation < 2));
   assert.ok(s04Entry.live.some((actor) => actor.affiliation === 2));
 
+  const s04Victory = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const removed = window.__caocaoRemoveHostiles('S_04');
+    window.__caocaoDriveStory('queue', 'S_04 victory');
+    return {
+      removed,
+      rewardSerial: engine._cc_engine_story_victory_reward_serial(),
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.ok(s04Victory.removed.length > 0);
+  assert.ok(s04Victory.rewardSerial > 0);
+  assert.equal(s04Victory.selector, 10);
+  assert.equal(s04Victory.asset, 'R_05.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'R_05.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 10;
+  }, null, { timeout: 15000 });
+
+  const r05Transition = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    window.__caocaoDriveStory('queue', 'R_05');
+    return {
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.equal(r05Transition.selector, 11);
+  assert.equal(r05Transition.asset, 'S_05.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine, scene } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'S_05.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 11 &&
+      engine._cc_engine_story_pmap_resource() === 5 &&
+      scene.battleMapId === 5 &&
+      canvas.dataset.battleMapReady === '1';
+  }, null, { timeout: 15000 });
+
+  const s05Entry = await page.evaluate(() => {
+    window.__caocaoDriveStory('player', 'S_05');
+    return window.__caocaoBattleState('S_05');
+  });
+  assert.equal(s05Entry.ready, 1);
+  assert.equal(s05Entry.unsupported, -1);
+  assert.equal(s05Entry.sceneMode, 3);
+  assert.equal(s05Entry.pmapId, 5);
+  assert.equal(s05Entry.width, s05Link.width);
+  assert.equal(s05Entry.height, s05Link.height);
+  assert.equal(s05Entry.turnSide, 0);
+  assert.ok(s05Entry.round >= 1);
+  assert.ok(s05Entry.live.some((actor) => actor.affiliation < 2));
+  assert.ok(s05Entry.live.some((actor) => actor.affiliation === 2));
+
   const battleEntryEvents = await page.evaluate(() => window.__battleEntryEvents);
-  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2], [7, 3], [9, 4]]) {
+  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2], [7, 3], [9, 4], [11, 5]]) {
     const active = battleEntryEvents.find((event) =>
       event.selector === selector &&
       event.active === '1' &&
@@ -997,10 +1060,12 @@ try {
     's_03.eex',
     'r_04.eex',
     's_04.eex',
+    'r_05.eex',
+    's_05.eex',
   ]);
   assert.deepEqual(pageErrors, []);
   console.log(
-    'PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02 -> R_03 -> S_03 -> R_04 -> S_04 ' +
+    'PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02 -> R_03 -> S_03 -> R_04 -> S_04 -> R_05 -> S_05 ' +
     'with persistent party state and intact battle occupancy',
   );
 } finally {
