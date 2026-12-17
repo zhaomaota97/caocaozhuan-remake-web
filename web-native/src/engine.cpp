@@ -1192,6 +1192,10 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_character_active() no
   return g_application.story().dialogue_character_active() ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_battle_text() noexcept {
+  return g_application.story().dialogue_battle_text() ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_dialogue_pane_right() noexcept {
   return g_application.story().dialogue_left_pane() ? 0 : 1;
 }
@@ -1250,6 +1254,14 @@ EMSCRIPTEN_KEEPALIVE void cc_engine_story_test_begin_dialogue(
   if (raw == nullptr) return;
   g_application.story().begin_dialogue_for_testing(
       raw, speaker, static_cast<std::uint8_t>(speed), force_wait != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_story_test_begin_battle_message(
+    const char* raw, std::int32_t first_unit, std::int32_t second_unit) noexcept {
+  if (raw == nullptr) return;
+  g_application.story().begin_battle_message_for_testing(
+      raw, static_cast<std::uint16_t>(first_unit & 0xffff),
+      static_cast<std::uint16_t>(second_unit & 0xffff));
 }
 
 EMSCRIPTEN_KEEPALIVE void cc_engine_story_test_update(std::uint32_t now_ms) noexcept {

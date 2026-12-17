@@ -93,6 +93,297 @@ try {
     '1',
   );
 
+  const dialogueTails = await page.evaluate(() => {
+    const { engine, render, scene } = window.caocaoWebTarget;
+    let liveUnit = 0xffff;
+    for (let index = 0; index < engine._cc_engine_story_battle_actor_count(); index += 1) {
+      if (engine._cc_engine_story_battle_actor_status(index) === 2) {
+        liveUnit = engine._cc_engine_story_battle_actor_unit(index);
+        break;
+      }
+    }
+    if (liveUnit === 0xffff) throw new Error('expected a live battle actor');
+    const canvas = document.querySelector('#game-window');
+    const context = canvas.getContext('2d');
+    const pointer = engine._malloc(2);
+    engine.HEAPU8.set([0x41, 0], pointer);
+    const samples = [];
+    for (const unit of [0, liveUnit]) {
+      engine._cc_engine_story_test_begin_dialogue(pointer, unit, 0, 0);
+      render();
+      const paneRight = engine._cc_engine_story_dialogue_pane_right() !== 0;
+      const panelX = engine._cc_engine_client_origin_x() +
+        engine._cc_engine_story_dialogue_x();
+      const panelY = engine._cc_engine_client_origin_y() +
+        engine._cc_engine_story_dialogue_y();
+      const tile = paneRight ? scene.tailRight : scene.tailLeft;
+      const pixels = tile.getContext('2d').getImageData(0, 0, 16, 16).data;
+      for (let offset = 0; offset < pixels.length; offset += 4) {
+        if (pixels[offset + 3] === 0) continue;
+        const index = offset / 4;
+        samples.push({
+          paneRight,
+          expected: Array.from(pixels.slice(offset, offset + 3)),
+          actual: Array.from(context.getImageData(
+            panelX + (paneRight ? 336 : 80) + index % 16,
+            panelY + 60 + Math.trunc(index / 16),
+            1,
+            1,
+          ).data.slice(0, 3)),
+        });
+        break;
+      }
+      for (let step = 0; step < 2 && engine._cc_engine_story_dialogue_visible(); step += 1) {
+        engine._cc_engine_story_advance();
+      }
+      render();
+    }
+    engine._free(pointer);
+    return samples;
+  });
+  assert.equal(dialogueTails.length, 2);
+  assert.deepEqual(
+    dialogueTails.map((sample) => sample.paneRight),
+    [false, true],
+    'unit zero forces the left pane and a nonzero record toggles to the right pane',
+  );
+  for (const sample of dialogueTails) {
+    assert.deepEqual(sample.actual, sample.expected);
+  }
+
+  const battleText = await page.evaluate(() => {
+    const { engine, render, scene } = window.caocaoWebTarget;
+    let slot = -1;
+    let unit = 0xffff;
+    for (let index = 0; index < engine._cc_engine_story_battle_actor_count(); index += 1) {
+      if (engine._cc_engine_story_battle_actor_status(index) !== 2) continue;
+      slot = index;
+      unit = engine._cc_engine_story_battle_actor_unit(index);
+      break;
+    }
+    if (slot < 0) throw new Error('expected a live battle actor');
+    const pointer = engine._malloc(3);
+    engine.HEAPU8.set([0x41, 0x42, 0], pointer);
+    engine._cc_engine_story_test_begin_battle_message(pointer, unit, unit);
+    engine._free(pointer);
+    render();
+
+    const canvas = document.querySelector('#game-window');
+    const context = canvas.getContext('2d');
+    const clientX = engine._cc_engine_client_origin_x();
+    const clientY = engine._cc_engine_client_origin_y();
+    const unitX = engine._cc_engine_story_battle_actor_x(slot);
+    const unitY = engine._cc_engine_story_battle_actor_y(slot);
+    const columns = engine._cc_engine_story_battle_width() & 0xff;
+    const rows = engine._cc_engine_story_battle_height() & 0xff;
+    const halfRows = Math.trunc(rows / 2) & 0xff;
+    const worldWidth = engine._cc_engine_story_battle_width() * 0x30;
+    const cameraY = engine._cc_engine_story_battle_camera_y();
+    const cameraX = engine._cc_engine_story_battle_camera_x();
+    const deltaX = (unitX - (Math.trunc(cameraX / 0x30) & 0xff)) & 0xff;
+    const deltaY = (unitY - (Math.trunc(cameraY / 0x30) & 0xff)) & 0xff;
+    let panelX;
+    let panelY;
+    let captureX;
+    let captureY;
+    let orientation;
+    if (deltaX < 2 || columns - 2 <= deltaX) {
+      if (deltaX < 2) {
+        captureX = (deltaX + 1) * 0x30;
+        panelX = captureX + 0x10;
+        orientation = 3;
+      } else {
+        panelX = deltaX * 0x30 - 0x1c0;
+        captureX = deltaX * 0x30 - 0x10;
+        orientation = 1;
+      }
+      panelY = deltaY < halfRows
+        ? deltaY * 0x30 + 8
+        : (deltaY + 1) * 0x30 - 0x68;
+      captureY = deltaY * 0x30 + 0x10;
+    } else {
+      if (deltaX * 0x30 < 200) {
+        panelX = (deltaX - 1) * 0x30 + 8;
+      } else if ((deltaX + 1) * 0x30 + 200 < worldWidth) {
+        panelX = deltaX * 0x30 - 0xb8;
+      } else {
+        panelX = (columns - 1) * 0x30 - 0x1b8;
+      }
+      captureX = deltaX * 0x30 + 0x10;
+      if (deltaY < halfRows) {
+        captureY = (deltaY + 1) * 0x30;
+        panelY = captureY + 0x10;
+        orientation = 0;
+      } else {
+        panelY = deltaY * 0x30 - 0x70;
+        captureY = deltaY * 0x30 - 0x10;
+        orientation = 2;
+      }
+    }
+    const expected = {
+      panelX,
+      panelY: panelY + 40,
+      captureX,
+      captureY: captureY + 40,
+      orientation,
+    };
+    const panel = canvas.dataset.storyDialoguePanel.split(',').map(Number);
+    const layout = {
+      panelX: panel[0],
+      panelY: panel[1],
+      captureX: Number(canvas.dataset.storyDialoguePointer.split(',')[0]),
+      captureY: Number(canvas.dataset.storyDialoguePointer.split(',')[1]),
+      orientation: Number(canvas.dataset.storyDialoguePointer.split(',')[2]),
+    };
+    const palette = new Uint8Array(scene.palette);
+    const expectedSurface = [
+      palette[0x12 * 3 + 1] & 0xf0,
+      palette[0x12 * 3 + 2] & 0xf0,
+      palette[0x12 * 3] & 0xf0,
+    ];
+    const pixels = context.getImageData(
+      clientX + layout.panelX, clientY + layout.panelY, 432, 96,
+    ).data;
+    let surfacePixels = 0;
+    let blackPixels = 0;
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      if (pixels[offset] === expectedSurface[0] &&
+          pixels[offset + 1] === expectedSurface[1] &&
+          pixels[offset + 2] === expectedSurface[2]) surfacePixels += 1;
+      if (pixels[offset] === 0 && pixels[offset + 1] === 0 &&
+          pixels[offset + 2] === 0) blackPixels += 1;
+    }
+
+    const tile = layout.orientation === 0 || layout.orientation === 2
+      ? scene.battleTextPointerVertical
+      : scene.battleTextPointerHorizontal;
+    const tilePixels = tile.getContext('2d').getImageData(0, 0, 16, 16).data;
+    let pointerPixel = null;
+    for (let pixel = 0; pixel < 16 * 16; pixel += 1) {
+      const x = pixel % 16;
+      const y = Math.trunc(pixel / 16);
+      const sourceX = layout.orientation === 1 ? 15 - x : x;
+      const sourceY = layout.orientation === 0 ? 15 - y : y;
+      const sourceOffset = (sourceY * 16 + sourceX) * 4;
+      if (tilePixels[sourceOffset + 3] === 0) continue;
+      pointerPixel = {
+        expected: Array.from(tilePixels.slice(sourceOffset, sourceOffset + 3)),
+        actual: Array.from(context.getImageData(
+          clientX + layout.captureX + x,
+          clientY + layout.captureY + y,
+          1,
+          1,
+        ).data.slice(0, 3)),
+      };
+      break;
+    }
+    const state = {
+      battleText: engine._cc_engine_story_dialogue_battle_text(),
+      characterActive: engine._cc_engine_story_dialogue_character_active(),
+      paneRight: engine._cc_engine_story_dialogue_pane_right(),
+      unitId: unit,
+      layout: canvas.dataset.storyDialogueLayout,
+      actual: layout,
+      expected,
+      unit: { x: unitX, y: unitY },
+      camera: { x: cameraX, y: cameraY },
+      surfacePixels,
+      expectedSurface,
+      actualSurface: Array.from(context.getImageData(
+        clientX + layout.panelX +
+          (engine._cc_engine_story_dialogue_pane_right() ? 0 : 0x50) + 0x110,
+        clientY + layout.panelY + 0x22,
+        1,
+        1,
+      ).data.slice(0, 3)),
+      blackPixels,
+      pointerPixel,
+      textOrigin: canvas.dataset.storyDialogueTextOrigin,
+      nameOrigin: canvas.dataset.storyDialogueNameOrigin,
+    };
+    for (let step = 0; step < 8 && engine._cc_engine_story_dialogue_visible(); step += 1) {
+      engine._cc_engine_story_advance();
+    }
+    render();
+    state.visibleAfterClose = engine._cc_engine_story_dialogue_visible();
+    return state;
+  });
+  assert.equal(battleText.battleText, 1);
+  assert.equal(battleText.characterActive, 1);
+  assert.equal(battleText.layout, 'battle-text');
+  assert.deepEqual(battleText.actual, battleText.expected);
+  assert.ok(
+    battleText.actual.panelX >= 0 && battleText.actual.panelY >= 40 &&
+      battleText.actual.panelX + 432 <= 640 &&
+      battleText.actual.panelY + 96 <= 440,
+    `0x42CB6D panel must lie inside the 640x400 battlefield ${JSON.stringify(battleText)}`,
+  );
+  assert.equal(
+    battleText.actualSurface.join(','),
+    battleText.expectedSurface.join(','),
+    `0x42CB6D fills the text interior with native palette index 0x12 ${JSON.stringify(battleText)}`,
+  );
+  assert.ok(battleText.surfacePixels > 17000);
+  assert.ok(battleText.blackPixels > 20);
+  assert.ok(battleText.pointerPixel);
+  assert.deepEqual(battleText.pointerPixel.actual, battleText.pointerPixel.expected);
+  assert.match(battleText.textOrigin, /,\d+$/);
+  assert.match(battleText.nameOrigin, /,\d+$/);
+  assert.equal(battleText.visibleAfterClose, 0);
+
+  const oppositeTail = await page.evaluate((initialPaneRight) => {
+    const { engine, render, scene } = window.caocaoWebTarget;
+    const targetPaneRight = initialPaneRight === 0 ? 1 : 0;
+    const canvas = document.querySelector('#game-window');
+    const pointer = engine._malloc(3);
+    engine.HEAPU8.set([0x41, 0x42, 0], pointer);
+    for (let index = 0; index < engine._cc_engine_story_battle_actor_count(); index += 1) {
+      if (engine._cc_engine_story_battle_actor_status(index) !== 2) continue;
+      const unit = engine._cc_engine_story_battle_actor_unit(index);
+      engine._cc_engine_story_test_begin_battle_message(pointer, unit, unit);
+      render();
+      const panel = canvas.dataset.storyDialoguePanel?.split(',').map(Number);
+      const visible = panel && panel[0] >= 0 && panel[1] >= 0 &&
+        panel[0] + 432 <= 640 && panel[1] + 96 <= 440;
+      if (engine._cc_engine_story_dialogue_pane_right() === targetPaneRight && visible) break;
+    }
+    engine._free(pointer);
+    render();
+
+    const paneRight = engine._cc_engine_story_dialogue_pane_right() !== 0;
+    const horizontal = paneRight ? 0 : 0x50;
+    const panel = canvas.dataset.storyDialoguePanel.split(',').map(Number);
+    const clientX = engine._cc_engine_client_origin_x();
+    const clientY = engine._cc_engine_client_origin_y();
+    const tile = horizontal === 0 ? scene.tailRight : scene.tailLeft;
+    const context = canvas.getContext('2d');
+    const tilePixels = tile.getContext('2d').getImageData(0, 0, 16, 16).data;
+    let pixel = null;
+    for (let offset = 0; offset < tilePixels.length; offset += 4) {
+      if (tilePixels[offset + 3] === 0) continue;
+      const index = offset / 4;
+      pixel = {
+        expected: Array.from(tilePixels.slice(offset, offset + 3)),
+        actual: Array.from(context.getImageData(
+          clientX + panel[0] + horizontal + 0x150 + index % 16,
+          clientY + panel[1] + 0x3c + Math.trunc(index / 16),
+          1,
+          1,
+        ).data.slice(0, 3)),
+      };
+      break;
+    }
+    for (let step = 0; step < 8 && engine._cc_engine_story_dialogue_visible(); step += 1) {
+      engine._cc_engine_story_advance();
+    }
+    render();
+    return { paneRight: Number(paneRight), horizontal, pixel };
+  }, battleText.paneRight);
+  assert.equal(oppositeTail.paneRight, battleText.paneRight === 0 ? 1 : 0);
+  assert.equal(oppositeTail.horizontal, oppositeTail.paneRight ? 0 : 0x50);
+  assert.ok(oppositeTail.pixel);
+  assert.deepEqual(oppositeTail.pixel.actual, oppositeTail.pixel.expected);
+
   const target = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
     let slot = -1;

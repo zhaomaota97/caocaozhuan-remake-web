@@ -206,7 +206,20 @@ try {
       engine._cc_engine_client_origin_x() + engine._cc_engine_story_dialogue_x();
     const leftPanelY =
       engine._cc_engine_client_origin_y() + engine._cc_engine_story_dialogue_y();
-    const leftTailActual = sample(leftPanelX + 80, leftPanelY + 60);
+    let leftTailPixel = null;
+    for (let pixel = 0; pixel < 16 * 16; pixel += 1) {
+      const source = mark[0x198c0 + pixel];
+      if (source === 0 || source === mark[0x199c0 + pixel]) continue;
+      leftTailPixel = {
+        expected: rgb(source),
+        wrongResource: rgb(mark[0x199c0 + pixel]),
+        actual: sample(
+          leftPanelX + 80 + pixel % 16,
+          leftPanelY + 60 + Math.trunc(pixel / 16),
+        ),
+      };
+      break;
+    }
     const leftBodyOrigin = document.querySelector('#game-window').dataset
       .storyDialogueTextOrigin;
     return {
@@ -222,9 +235,7 @@ try {
       },
       leftTail: {
         paneRight: engine._cc_engine_story_dialogue_pane_right(),
-        expected: rgb(mark[0x199c0]),
-        mirroredExpected: rgb(mark[0x198c0]),
-        actual: leftTailActual,
+        ...leftTailPixel,
       },
       rightPane,
       marker: {
@@ -283,13 +294,13 @@ try {
   );
   assert.equal(nativePixels.leftTail.paneRight, 0);
   assert.notEqual(
+    nativePixels.leftTail.wrongResource.join(','),
     nativePixels.leftTail.expected.join(','),
-    nativePixels.leftTail.mirroredExpected.join(','),
   );
   assert.equal(
     nativePixels.leftTail.actual.join(','),
     nativePixels.leftTail.expected.join(','),
-    'the native left pane keeps the unchanging MARK.E5 0x199C0 tail resource',
+    'the native left pane selects MARK.E5 0x198C0 rather than the right 0x199C0 resource',
   );
   for (const sample of nativePixels.portraitSamples) {
     assert.equal(sample.actual.join(','), sample.expected.join(','));

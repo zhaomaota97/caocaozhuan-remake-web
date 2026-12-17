@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 25;
+constexpr std::uint16_t kStateVersion = 26;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -485,6 +485,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u8(dialogue_text_speed_);
   writer.flag(dialogue_text_paced_);
   writer.flag(dialogue_text_skipped_);
+  writer.flag(dialogue_battle_text_);
   writer.u32(money_);
   writer.u32(static_cast<std::uint32_t>(victory_reward_serial_));
   writer.u32(victory_reward_money_);
@@ -640,7 +641,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 13 && version != 14 && version != 15 &&
        version != 16 && version != 17 && version != 18 &&
        version != 19 && version != 20 && version != 21 && version != 22 &&
-       version != 23 && version != 24 && version != kStateVersion)) {
+       version != 23 && version != 24 && version != 25 &&
+       version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1194,6 +1196,10 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
     }
     staged.dialogue_text_page_start_ = page_start;
     if (version < 24) staged.dialogue_character_unit_ = 0xffff;
+    if (version >= 26 && !reader.flag(&staged.dialogue_battle_text_)) {
+      return false;
+    }
+    if (version < 26) staged.dialogue_battle_text_ = false;
   } else if (staged.dialogue_visible_) {
     // Version 22 saved the complete text immediately. Preserve that visible
     // state when loading an older page instead of replaying it as unread.

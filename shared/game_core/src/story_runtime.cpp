@@ -3946,6 +3946,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   scene_ready_ = false;
   dialogue_visible_ = false;
   dialogue_character_active_ = false;
+  dialogue_battle_text_ = false;
   dialogue_character_unit_ = 0xffff;
   dialogue_left_pane_ = true;
   dialogue_text_page_start_ = 0;
@@ -8971,6 +8972,7 @@ std::uint16_t StoryRuntime::portrait_for_unit(std::uint16_t unit_id) const noexc
 
 void StoryRuntime::begin_dialogue(const std::string& raw,
                                   std::int32_t speaker_override) noexcept {
+  dialogue_battle_text_ = false;
   ++dialogue_serial_;
   dialogue_speaker_override_ = speaker_override;
   dialogue_lines_.clear();
@@ -9033,6 +9035,13 @@ void StoryRuntime::begin_battle_message(const std::string& raw,
     }
   }
   begin_dialogue(raw, speaker_unit == 0xffff ? -1 : speaker_unit);
+  dialogue_battle_text_ = true;
+}
+
+void StoryRuntime::begin_battle_message_for_testing(
+    const std::string& raw, std::uint16_t first_unit,
+    std::uint16_t second_unit) noexcept {
+  begin_battle_message(raw, first_unit, second_unit);
 }
 
 void StoryRuntime::begin_choice(const Instruction& instruction) noexcept {

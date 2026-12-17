@@ -347,6 +347,9 @@ class StoryRuntime {
                                   std::int32_t speaker,
                                   std::uint8_t speed,
                                   bool force_wait) noexcept;
+  void begin_battle_message_for_testing(const std::string& raw,
+                                        std::uint16_t first_unit,
+                                        std::uint16_t second_unit) noexcept;
 
   bool loaded() const noexcept { return loaded_; }
   bool started() const noexcept { return started_; }
@@ -850,6 +853,7 @@ class StoryRuntime {
   bool dialogue_character_active() const noexcept {
     return dialogue_character_active_;
   }
+  bool dialogue_battle_text() const noexcept { return dialogue_battle_text_; }
   std::uint16_t dialogue_character_unit() const noexcept {
     return dialogue_character_unit_;
   }
@@ -1294,6 +1298,7 @@ class StoryRuntime {
   bool dialogue_visible_{false};
   std::uint32_t dialogue_serial_{0};
   bool dialogue_character_active_{false};
+  bool dialogue_battle_text_{false};
   std::uint16_t dialogue_character_unit_{0xffff};
   bool dialogue_left_pane_{false};
   std::size_t dialogue_text_page_start_{0};

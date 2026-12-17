@@ -18,6 +18,7 @@ const ACTOR_RESOURCES = new Map([
 const BATTLE_TILE = 48;
 const BATTLE_VIEW_WIDTH = 640;
 const BATTLE_VIEW_HEIGHT = 400;
+const BATTLE_VIEW_TOP = 40;
 const BATTLE_PHASE_HATCH_CACHE = new Map();
 const BATTLE_CONDITION_PATTERN_CACHE = new Map();
 const NATIVE_BATTLE_END_GBK = Uint8Array.from([
@@ -2517,6 +2518,8 @@ export async function loadNativeScene(engine) {
       rightCap: indexedTile(mark, 0x19ec0, 16, 64, activePalette, 0),
       dialogueMarkerFacing: indexedTile(mark, 0x840, 24, 24, activePalette, 0),
       dialogueMarkerOther: indexedTile(mark, 0xa80, 24, 24, activePalette, 0),
+      battleTextPointerHorizontal: indexedTile(mark, 0x196c0, 16, 16, activePalette, 0),
+      battleTextPointerVertical: indexedTile(mark, 0x197c0, 16, 16, activePalette, 0),
       moveHatch: checkerHatch(nativePaletteRgb(activePalette, 0x5a)),
       scriptFlashHatch: checkerHatch(nativePaletteRgb(activePalette, 0x28)),
       attackCursor: indexedTile(mark, 0x0cc0, 48, 48, activePalette, 0),
@@ -3294,6 +3297,12 @@ export async function loadNativeScene(engine) {
     get dialogueMarkerOther() {
       return getSceneDerivedAssets().dialogueMarkerOther;
     },
+    get battleTextPointerHorizontal() {
+      return getSceneDerivedAssets().battleTextPointerHorizontal;
+    },
+    get battleTextPointerVertical() {
+      return getSceneDerivedAssets().battleTextPointerVertical;
+    },
     faces: new Map(portraits.faces.map((face) => [face.index, face])),
     get portraitPalette() {
       return activePortraitPalette;
@@ -3919,9 +3928,180 @@ function activeDialogueMarker(engine) {
   return null;
 }
 
+function battleDialogueLayout(engine, paneRight) {
+  const unit = engine._cc_engine_story_dialogue_character_unit();
+  let slot = -1;
+  let actorX = 0;
+  let actorY = 0;
+  for (let index = 0; index < engine._cc_engine_story_battle_actor_count(); index += 1) {
+    if (engine._cc_engine_story_battle_actor_status(index) !== 2 ||
+        engine._cc_engine_story_battle_actor_unit(index) !== unit) {
+      continue;
+    }
+    slot = index;
+    actorX = engine._cc_engine_story_battle_actor_x(index);
+    actorY = engine._cc_engine_story_battle_actor_y(index);
+    break;
+  }
+  if (slot < 0) return null;
+
+  // 0x42CB6D's live actor branch subtracts the native camera cell at view
+  // +0x04/+0x08, then translates the result by the battlefield client origin
+  // at +0x3C/+0x40. In the browser that client origin is the game client at
+  // (0, BATTLE_VIEW_TOP), not the camera itself.
+  const columns = engine._cc_engine_story_battle_width() & 0xff;
+  const rows = engine._cc_engine_story_battle_height() & 0xff;
+  const halfColumns = Math.trunc(columns / 2) & 0xff;
+  const halfRows = Math.trunc(rows / 2) & 0xff;
+  const worldWidth = engine._cc_engine_story_battle_width() * 0x30;
+  const cameraX = engine._cc_engine_story_battle_camera_x();
+  const cameraY = engine._cc_engine_story_battle_camera_y();
+  const deltaX = (actorX - (Math.trunc(cameraX / 0x30) & 0xff)) & 0xff;
+  const deltaY = (actorY - (Math.trunc(cameraY / 0x30) & 0xff)) & 0xff;
+  let panelX;
+  let panelY;
+  let captureX;
+  let captureY;
+  let orientation;
+  if (deltaX < 2 || columns - 2 <= deltaX) {
+    if (deltaX < 2) {
+      captureX = (deltaX + 1) * 0x30;
+      panelX = captureX + 0x10;
+      orientation = 3;
+    } else {
+      panelX = deltaX * 0x30 - 0x1c0;
+      captureX = deltaX * 0x30 - 0x10;
+      orientation = 1;
+    }
+    panelY = deltaY < halfRows
+      ? deltaY * 0x30 + 8
+      : (deltaY + 1) * 0x30 - 0x68;
+    captureY = deltaY * 0x30 + 0x10;
+  } else {
+    if (deltaX * 0x30 < 200) {
+      panelX = (deltaX - 1) * 0x30 + 8;
+    } else if ((deltaX + 1) * 0x30 + 200 < worldWidth) {
+      panelX = deltaX * 0x30 - 0xb8;
+    } else {
+      panelX = (columns - 1) * 0x30 - 0x1b8;
+    }
+    captureX = deltaX * 0x30 + 0x10;
+    if (deltaY < halfRows) {
+      captureY = (deltaY + 1) * 0x30;
+      panelY = captureY + 0x10;
+      orientation = 0;
+    } else {
+      panelY = deltaY * 0x30 - 0x70;
+      captureY = deltaY * 0x30 - 0x10;
+      orientation = 2;
+    }
+  }
+  return {
+    slot,
+    panelX,
+    panelY: panelY + BATTLE_VIEW_TOP,
+    captureX,
+    captureY: captureY + BATTLE_VIEW_TOP,
+    horizontal: paneRight ? 0 : 0x50,
+    orientation,
+  };
+}
+
+function drawBattleTextPointer(context, scene, orientation, x, y) {
+  const vertical = orientation === 0 || orientation === 2;
+  const source = vertical ? scene.battleTextPointerVertical : scene.battleTextPointerHorizontal;
+  context.save();
+  context.imageSmoothingEnabled = false;
+  if (orientation === 0) {
+    context.translate(x, y + 16);
+    context.scale(1, -1);
+  } else if (orientation === 1) {
+    context.translate(x + 16, y);
+    context.scale(-1, 1);
+  } else {
+    context.translate(x, y);
+  }
+  context.drawImage(source, 0, 0);
+  context.restore();
+}
+
+function drawBattleDialogue(context, engine, scene, clientX, clientY, paneRight,
+                            text, paragraphStart, visibleEnd) {
+  const layout = battleDialogueLayout(engine, paneRight);
+  if (!layout) return false;
+  const panelX = clientX + layout.panelX;
+  const panelY = clientY + layout.panelY;
+  const horizontal = layout.horizontal;
+  drawPanel(context, scene, panelX, panelY, 0x1b0, 0x60);
+  drawBattleTextPointer(
+    context, scene, layout.orientation,
+    clientX + layout.captureX, clientY + layout.captureY,
+  );
+
+  const portraitIndex = engine._cc_engine_story_dialogue_portrait();
+  const face = scene.faces.get(portraitIndex);
+  if (face) {
+    if (!scene.portraitCache.has(portraitIndex)) {
+      scene.portraitCache.set(portraitIndex, portraitCanvas(face, scene.portraitPalette));
+    }
+    context.drawImage(
+      scene.portraitCache.get(portraitIndex),
+      panelX + horizontal + 0x168,
+      panelY + 8,
+    );
+  }
+
+  const speaker = readString(
+    engine,
+    engine._cc_engine_story_dialogue_speaker(),
+    engine._cc_engine_story_dialogue_speaker_size(),
+  );
+  const speakerRgb = nativePaletteRgb(scene.palette, 0x3a);
+  drawGlyphBytes(
+    context, scene.nameFont, speaker,
+    panelX + horizontal + 0x10, panelY + 6,
+    `rgb(${speakerRgb[0]},${speakerRgb[1]},${speakerRgb[2]})`,
+    0x150, 8, 16,
+  );
+
+  const surface = nativePaletteRgb(scene.palette, 0x12);
+  context.fillStyle = `rgb(${surface[0]},${surface[1]},${surface[2]})`;
+  context.fillRect(panelX + horizontal + 0x20, panelY + 0x1a, 0x120, 0x40);
+  context.drawImage(
+    horizontal === 0 ? scene.tailRight : scene.tailLeft,
+    panelX + horizontal + 0x150, panelY + 0x3c,
+  );
+  context.drawImage(scene.leftCap, panelX + horizontal + 0x10, panelY + 0x1a);
+  context.drawImage(scene.rightCap, panelX + horizontal + 0x140, panelY + 0x1a);
+
+  const body = nativePaletteRgb(scene.palette, 0x1f);
+  if (visibleEnd > paragraphStart) {
+    drawGlyphBytes(
+      context, scene.nameFont, text.subarray(paragraphStart, visibleEnd),
+      panelX + horizontal + 0x20, panelY + 0x1e,
+      `rgb(${body[0]},${body[1]},${body[2]})`,
+      0x120, 8, 0x14,
+    );
+  }
+  context.canvas.dataset.storyDialogueLayout = 'battle-text';
+  context.canvas.dataset.storyDialoguePanel =
+    `${layout.panelX},${layout.panelY},0x1b0,0x60`;
+  context.canvas.dataset.storyDialoguePointer =
+    `${layout.captureX},${layout.captureY},${layout.orientation}`;
+  context.canvas.dataset.storyDialogueNameOrigin =
+    `${panelX + horizontal + 0x10},${panelY + 6}`;
+  context.canvas.dataset.storyDialogueTextOrigin =
+    `${panelX + horizontal + 0x20},${panelY + 0x1e}`;
+  delete context.canvas.dataset.storyDialogueMarker;
+  return true;
+}
+
 function drawDialogue(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_dialogue_visible()) {
     delete context.canvas.dataset.storyDialogueMarker;
+    delete context.canvas.dataset.storyDialogueLayout;
+    delete context.canvas.dataset.storyDialoguePanel;
+    delete context.canvas.dataset.storyDialoguePointer;
     return;
   }
   const paneRight = engine._cc_engine_story_dialogue_pane_right() !== 0;
@@ -3958,7 +4138,17 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
       `${paragraphStart}:${visibleLength}:${engine._cc_engine_story_dialogue_text_complete()}`;
     return;
   }
+  if (engine._cc_engine_story_dialogue_battle_text() !== 0 &&
+      drawBattleDialogue(
+        context, engine, scene, clientX, clientY, paneRight,
+        text, paragraphStart, visibleEnd,
+      )) {
+    return;
+  }
   const contentOffset = paneRight ? 0 : 0x50;
+  delete context.canvas.dataset.storyDialogueLayout;
+  delete context.canvas.dataset.storyDialoguePanel;
+  delete context.canvas.dataset.storyDialoguePointer;
   const marker = activeDialogueMarker(engine);
   if (marker) {
     context.drawImage(
@@ -3986,9 +4176,9 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   context.drawImage(scene.leftCap, panelX + contentOffset + 16, panelY + 26);
   context.drawImage(scene.rightCap, panelX + contentOffset + 320, panelY + 26);
   context.drawImage(
-    // 0x42D5F1 always blits MARK.E5 + 0x199C0 for the 16x16 tail. The
-    // native left/right branch changes only the destination coordinates.
-    scene.tailRight,
+    // 0x42D5F1 selects MARK.E5 + 0x199C0 for the right pane and 0x198C0 for
+    // the left pane before applying the orientation-dependent destination.
+    paneRight ? scene.tailRight : scene.tailLeft,
     panelX + (paneRight ? 336 : 80),
     panelY + 60,
   );
