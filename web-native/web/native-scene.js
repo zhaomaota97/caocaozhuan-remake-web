@@ -5750,7 +5750,10 @@ export async function loadNativeScene(engine) {
     if (indices.length !== 640 * 400) {
       throw new RangeError('Native battle-entry LOGO resource is incomplete');
     }
-    if (nativePalette.length < 0x300) {
+    // Spalet entries are complete BGR triplet banks, not fixed 0x300-byte
+    // buffers. Several native maps contain 246 colors (0x2e2 bytes); the
+    // display conversion supplies unused trailing entries as zero.
+    if (nativePalette.length === 0 || nativePalette.length % 3 !== 0) {
       throw new RangeError('Native battle-entry Spalet resource is incomplete');
     }
     const paletteRgb = nativeLogoDisplayPalette(nativePalette);

@@ -212,6 +212,7 @@ engine.HEAPU8.set(s01, s01Pointer);
 assert.equal(engine._cc_engine_story_load_queued(s01Pointer, s01.length), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
 engine._free(s01Pointer);
+assert.equal(engine._cc_engine_story_pmap_resource(), 1);
 await loadBlob('Sv01e.e5s', (pointer, size) =>
   engine._cc_engine_story_load_scenario_targets(pointer, size));
 assert.equal(engine._cc_engine_story_battle_victory_target_active(), 1);

@@ -922,6 +922,15 @@ void StoryRuntime::set_combat_scenario(std::int32_t scenario) noexcept {
                              scenario < static_cast<std::int32_t>(kCombatScenarioCount)
                          ? scenario
                          : -1;
+  // The native scenario object installs both the combat record and its
+  // artwork slot before 0x418C00 starts the continuation. PMAP, terrain and
+  // palette selectors are scenario-indexed for all 58 campaign battles, so a
+  // continuation outside slot zero must not keep the preceding battle's map.
+  if (combat_scenario_ >= 0) {
+    pmap_resource_ = combat_scenario_;
+    map_resource_ = combat_scenario_;
+    palette_resource_ = combat_scenario_;
+  }
   battle_turn_limit_ =
       combat_scenario_ >= 0
           ? kBattleTurnLimits[static_cast<std::size_t>(combat_scenario_)]

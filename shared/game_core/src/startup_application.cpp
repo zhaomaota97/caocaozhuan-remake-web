@@ -584,6 +584,10 @@ bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t
   queued_story_asset_.clear();
   story_completion_handled_ = false;
   story_.start(now_ms_);
+  // StoryRuntime::start performs the native execution-state reset. Reinstall
+  // the scenario's map selector after that reset so the web renderer opens the
+  // correct battlefield immediately, before the first animation frame.
+  story_.set_combat_scenario(scenario);
   if (scenario == 0) story_.begin_scenario_opening();
   top_menu_enabled_ = true;
   return true;
