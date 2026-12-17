@@ -123,6 +123,8 @@ async function runScenario(entry) {
       };
     }
     if (engine._cc_engine_story_choice_visible()) {
+      time += 15 * 50;
+      engine._cc_engine_update(time);
       chooseFirstOption();
       time += 100;
       engine._cc_engine_update(time);

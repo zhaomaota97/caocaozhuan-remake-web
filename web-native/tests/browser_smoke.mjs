@@ -160,6 +160,8 @@ try {
         actual: sample(faceOriginX + x, faceOriginY + y),
       };
     });
+    const rightBodyOrigin = document.querySelector('#game-window').dataset
+      .storyDialogueTextOrigin;
     engine._cc_engine_story_advance();
     render();
     const leftPanelX =
@@ -167,6 +169,8 @@ try {
     const leftPanelY =
       engine._cc_engine_client_origin_y() + engine._cc_engine_story_dialogue_y();
     const leftTailActual = sample(leftPanelX + 80, leftPanelY + 60);
+    const leftBodyOrigin = document.querySelector('#game-window').dataset
+      .storyDialogueTextOrigin;
     return {
       map: {
         expected: rgb(map[mapIndex(100, 200)]),
@@ -186,6 +190,12 @@ try {
       },
       rightPane,
       portraitSamples,
+      bodyOrigins: {
+        right: rightBodyOrigin,
+        rightExpected: `${panelX + 32},${panelY + 0x1e}`,
+        left: leftBodyOrigin,
+        leftExpected: `${leftPanelX + 0x70},${leftPanelY + 0x1e}`,
+      },
     };
   });
   assert.equal(nativePixels.map.actual.join(','), nativePixels.map.expected.join(','));
@@ -193,6 +203,16 @@ try {
   assert.equal(nativePixels.tail.transparentSource, 0);
   assert.equal(nativePixels.tail.actual.join(','), nativePixels.tail.expected.join(','));
   assert.equal(nativePixels.rightPane, 1);
+  assert.equal(
+    nativePixels.bodyOrigins.right,
+    nativePixels.bodyOrigins.rightExpected,
+    '0x42D5F1 right-pane body text starts at native +0x20,+0x1E',
+  );
+  assert.equal(
+    nativePixels.bodyOrigins.left,
+    nativePixels.bodyOrigins.leftExpected,
+    '0x42D5F1 left-pane body text starts at native +0x70,+0x1E',
+  );
   assert.equal(nativePixels.leftTail.paneRight, 0);
   assert.notEqual(
     nativePixels.leftTail.expected.join(','),

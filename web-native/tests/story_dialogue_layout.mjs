@@ -76,6 +76,8 @@ for (let step = 0; step < 5000 && !engine._cc_engine_story_complete(); step += 1
     engine._cc_engine_story_advance();
   }
   if (engine._cc_engine_story_choice_visible()) {
+    now += 15 * 50;
+    engine._cc_engine_update(now);
     engine._cc_engine_set_pointer(220, 204);
     engine._cc_engine_pointer_down();
     engine._cc_engine_pointer_up();

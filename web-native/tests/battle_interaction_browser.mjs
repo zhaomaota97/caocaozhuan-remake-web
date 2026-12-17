@@ -33,6 +33,8 @@ try {
       engine._cc_engine_update(time);
     }
     if (engine._cc_engine_story_choice_visible()) {
+      time += 15 * 50;
+      engine._cc_engine_update(time);
       engine._cc_engine_set_pointer(220, 204);
       engine._cc_engine_pointer_down();
       engine._cc_engine_pointer_up();

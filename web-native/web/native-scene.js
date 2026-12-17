@@ -3909,10 +3909,12 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   if (!characterActive) {
     drawPanel(context, scene, panelX, panelY, panelWidth, panelHeight);
     const color = nativePaletteRgb(scene.palette, 0xac);
+    context.canvas.dataset.storyDialogueTextOrigin =
+      `${panelX + 0x18},${panelY + 0x14}`;
     if (visibleEnd > paragraphStart) {
       drawGlyphBytes(
         context, scene.nameFont, text.subarray(paragraphStart, visibleEnd),
-        panelX + 0x18, panelY + 0x1c,
+        panelX + 0x18, panelY + 0x14,
         `rgb(${color[0]},${color[1]},${color[2]})`, 0x120, 8, 0x1e,
       );
     }
@@ -3954,10 +3956,14 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   );
   const body = nativePaletteRgb(scene.palette, 0x1f);
   const bodyColor = `rgb(${body[0]},${body[1]},${body[2]})`;
+  context.canvas.dataset.storyDialogueNameOrigin =
+    `${panelX + contentOffset + 16},${panelY + 6}`;
+  context.canvas.dataset.storyDialogueTextOrigin =
+    `${panelX + contentOffset + 32},${panelY + 0x1e}`;
   if (visibleEnd > paragraphStart) {
     drawGlyphBytes(
       context, scene.nameFont, text.subarray(paragraphStart, visibleEnd),
-      panelX + contentOffset + 32, panelY + 24,
+      panelX + contentOffset + 32, panelY + 0x1e,
       bodyColor, 288, 8, 20,
     );
   }
