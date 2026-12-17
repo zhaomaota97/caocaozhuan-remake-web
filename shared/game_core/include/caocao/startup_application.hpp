@@ -116,6 +116,12 @@ class StartupApplication {
     return native_dialog_resource_;
   }
   Rect native_dialog_rect() const noexcept { return native_dialog_rect_; }
+  Rect native_dialog_message_rect() const noexcept {
+    return native_dialog_message_rect_;
+  }
+  Rect native_dialog_confirm_button_rect() const noexcept {
+    return native_dialog_confirm_button_rect_;
+  }
   std::int32_t native_dialog_hovered_control() const noexcept {
     return native_dialog_hovered_control_;
   }
@@ -200,6 +206,7 @@ class StartupApplication {
   void close_top_menu() noexcept;
   void dispatch_top_menu_command(std::int32_t command) noexcept;
   void open_native_dialog(std::int32_t resource) noexcept;
+  void layout_native_dialog_339() noexcept;
   void close_native_dialog() noexcept;
   void rebuild_native_dialog_rows() noexcept;
   std::int32_t hit_test_native_dialog_control(std::int32_t x,
@@ -233,6 +240,8 @@ class StartupApplication {
   std::int32_t top_menu_pressed_item_{-1};
   std::int32_t native_dialog_resource_{0};
   Rect native_dialog_rect_{};
+  Rect native_dialog_message_rect_{};
+  Rect native_dialog_confirm_button_rect_{};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};
   bool native_dialog_roster_friendly_{true};

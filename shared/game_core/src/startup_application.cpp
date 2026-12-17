@@ -93,6 +93,16 @@ constexpr Rect kItemOverviewTabRect{10, 33, 120, 18};
 constexpr Rect kItemConfirmRect{409, 321, 75, 21};
 constexpr Rect kTerrainListRect{20, 57, 570, 324};
 constexpr std::int32_t kTerrainListVisibleRows = 6;
+constexpr Rect kConfirm339InitialMessageRect{48, 11, 36, 32};
+constexpr Rect kConfirm339InitialButtonRect{11, 54, 75, 21};
+constexpr std::int32_t kConfirm339InitialWindowWidth = 111;
+constexpr std::int32_t kConfirm339InitialWindowHeight = 125;
+constexpr std::int32_t kConfirm339InitialClientWidth = 95;
+constexpr std::int32_t kConfirm339InitialClientHeight = 86;
+constexpr std::int32_t kConfirm339ClientLeft = 8;
+constexpr std::int32_t kConfirm339ClientTop = 31;
+constexpr std::int32_t kDialogGlyphWidth = 8;
+constexpr std::int32_t kDialogGlyphHeight = 16;
 constexpr Rect kTreasureGridRect{8, 31, 510, 396};
 constexpr std::int32_t kTreasureGridColumns = 3;
 constexpr std::int32_t kTreasureGridRows = 6;
@@ -114,6 +124,7 @@ constexpr std::int32_t kTreasureGridControl = 1026;
 constexpr std::int32_t kNativeTabControl = 1029;
 constexpr std::int32_t kRosterFriendlyControl = 1033;
 constexpr std::int32_t kRosterEnemyControl = 1043;
+constexpr std::int32_t kConfirm339ButtonControl = 1;
 constexpr std::int32_t kDialogConfirmControl = 2;
 
 constexpr Rect kClassEditorWindow{18, 12, 604, 416};
@@ -145,6 +156,54 @@ constexpr std::uint32_t kThirdWaveHoldMs = 3000;
 
 bool contains(const Rect& rect, std::int32_t x, std::int32_t y) noexcept {
   return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+}
+
+struct DialogTextExtent {
+  std::int32_t width{0};
+  std::int32_t height{kDialogGlyphHeight};
+  std::int32_t native_bytes{0};
+};
+
+DialogTextExtent measure_dialog_text(const std::string& text) noexcept {
+  DialogTextExtent extent{};
+  std::int32_t line_units = 0;
+  std::int32_t lines = 1;
+  for (std::size_t index = 0; index < text.size();) {
+    const auto lead = static_cast<unsigned char>(text[index]);
+    std::size_t character_bytes = 1;
+    std::uint32_t point = lead;
+    if ((lead & 0xe0U) == 0xc0U && index + 1 < text.size()) {
+      character_bytes = 2;
+      point = ((lead & 0x1fU) << 6) |
+              (static_cast<unsigned char>(text[index + 1]) & 0x3fU);
+    } else if ((lead & 0xf0U) == 0xe0U && index + 2 < text.size()) {
+      character_bytes = 3;
+      point = ((lead & 0x0fU) << 12) |
+              ((static_cast<unsigned char>(text[index + 1]) & 0x3fU) << 6) |
+              (static_cast<unsigned char>(text[index + 2]) & 0x3fU);
+    } else if ((lead & 0xf8U) == 0xf0U && index + 3 < text.size()) {
+      character_bytes = 4;
+      point = ((lead & 0x07U) << 18) |
+              ((static_cast<unsigned char>(text[index + 1]) & 0x3fU) << 12) |
+              ((static_cast<unsigned char>(text[index + 2]) & 0x3fU) << 6) |
+              (static_cast<unsigned char>(text[index + 3]) & 0x3fU);
+    }
+    if (point == '\n') {
+      extent.width = std::max(extent.width, line_units * kDialogGlyphWidth);
+      line_units = 0;
+      ++lines;
+      extent.native_bytes += 1;
+    } else if (point != '\r') {
+      const auto units = point < 0x80 ? 1 : 2;
+      line_units += units;
+      extent.native_bytes += units;
+    }
+    index += character_bytes;
+  }
+  extent.width =
+      std::max(extent.width, line_units * kDialogGlyphWidth);
+  extent.height = lines * kDialogGlyphHeight;
+  return extent;
 }
 
 }  // namespace
@@ -351,7 +410,7 @@ void StartupApplication::dispatch_top_menu_command(std::int32_t command) noexcep
     case 40151:
     case 40073:
       open_native_dialog(command == 105   ? 186
-                         : command == 106 ? 345
+                         : command == 106 ? 339
                          : command == 40147 ? 325
                          : command == 40150 ? 335
                          : command == 40151 ? 333
@@ -370,6 +429,7 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
     case 325: width = 493; height = 353; break;
     case 333: width = 526; height = 435; break;
     case 335: width = 606; height = 419; break;
+    case 339: width = 111; height = 125; break;
     case 345: width = 281; height = 134; break;
     case 348: width = 315; height = 146; break;
     default: return;
@@ -382,6 +442,8 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
       width,
       height,
   };
+  native_dialog_message_rect_ = {};
+  native_dialog_confirm_button_rect_ = {};
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
   native_dialog_hovered_row_ = -1;
@@ -390,14 +452,60 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_tab_ = 0;
   native_dialog_hovered_tab_ = -1;
   native_dialog_roster_friendly_ = true;
+  if (resource == 339) layout_native_dialog_339();
   if (resource == 186 || resource == 325 || resource == 333 || resource == 335) {
     rebuild_native_dialog_rows();
   }
 }
 
+void StartupApplication::layout_native_dialog_339() noexcept {
+  auto extent = measure_dialog_text(story_.scenario_text());
+  if (extent.native_bytes == 0 || extent.native_bytes > 0xf9) {
+    extent = {12 * kDialogGlyphWidth, kDialogGlyphHeight, 12};
+  }
+  const auto message_width =
+      std::max(kConfirm339InitialMessageRect.width, extent.width);
+  const auto message_height = extent.height;
+  const auto vertical_offset = message_height < kConfirm339InitialMessageRect.height
+                                   ? (kConfirm339InitialMessageRect.height -
+                                      message_height) /
+                                         2
+                                   : 0;
+  const auto extra_width =
+      std::max(0, message_width - kConfirm339InitialMessageRect.width);
+  const auto extra_height =
+      std::max(0, message_height - kConfirm339InitialMessageRect.height);
+  const auto dialog_client_width =
+      kConfirm339InitialClientWidth + extra_width;
+  const auto button_space = std::max(0, dialog_client_width -
+                                           kConfirm339InitialButtonRect.width);
+  native_dialog_message_rect_ = {
+      kConfirm339ClientLeft + kConfirm339InitialMessageRect.x,
+      kConfirm339ClientTop + kConfirm339InitialMessageRect.y + vertical_offset,
+      message_width,
+      message_height,
+  };
+  native_dialog_confirm_button_rect_ = {
+      kConfirm339ClientLeft + button_space / 2,
+      kConfirm339ClientTop + kConfirm339InitialButtonRect.y + extra_height,
+      kConfirm339InitialButtonRect.width,
+      kConfirm339InitialButtonRect.height,
+  };
+  const auto window_width = kConfirm339InitialWindowWidth + extra_width;
+  const auto window_height = kConfirm339InitialWindowHeight + extra_height;
+  native_dialog_rect_ = {
+      std::max<std::int32_t>(0, (client_width() - window_width) / 2),
+      std::max<std::int32_t>(0, (client_height() - window_height) / 2),
+      window_width,
+      window_height,
+  };
+}
+
 void StartupApplication::close_native_dialog() noexcept {
   native_dialog_resource_ = 0;
   native_dialog_rect_ = {};
+  native_dialog_message_rect_ = {};
+  native_dialog_confirm_button_rect_ = {};
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
   native_dialog_hovered_row_ = -1;
@@ -685,7 +793,9 @@ std::int32_t StartupApplication::hit_test_native_dialog_row(
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
   if (native_dialog_resource_ == 0 || !contains(native_dialog_rect_, x, y)) return -1;
-  if (y < native_dialog_rect_.y + 31 && x >= native_dialog_rect_.x + native_dialog_rect_.width - 31) {
+  if (native_dialog_resource_ != 339 &&
+      y < native_dialog_rect_.y + 31 &&
+      x >= native_dialog_rect_.x + native_dialog_rect_.width - 31) {
     return kDialogCloseControl;
   }
   auto hit = [this, x, y](std::int32_t control, Rect rect) {
@@ -693,7 +803,12 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
     rect.y += native_dialog_rect_.y;
     return contains(rect, x, y) ? control : -1;
   };
-  if (native_dialog_resource_ == 345) return kDialogConfirmControl;
+  if (native_dialog_resource_ == 339) {
+    return hit(kConfirm339ButtonControl, native_dialog_confirm_button_rect_) ==
+                   kConfirm339ButtonControl
+               ? kConfirm339ButtonControl
+               : -1;
+  }
   if (native_dialog_resource_ == 186) {
     if (hit(kRosterListControl, kRosterListRect) == kRosterListControl) {
       return hit_test_native_dialog_row(x, y) >= 0 ? kRosterListControl : -1;
@@ -742,7 +857,8 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
 }
 
 bool StartupApplication::click_native_dialog_control(std::int32_t control) noexcept {
-  if (control == kDialogCloseControl || control == kDialogConfirmControl) {
+  if (control == kDialogCloseControl || control == kDialogConfirmControl ||
+      control == kConfirm339ButtonControl) {
     queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
     close_native_dialog();
     return true;

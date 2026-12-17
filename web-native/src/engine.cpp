@@ -1,5 +1,7 @@
 #include <caocao/startup_application.hpp>
 
+#include <emscripten/emscripten.h>
+
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -787,6 +789,38 @@ std::int32_t cc_engine_native_dialog_width() noexcept {
 
 std::int32_t cc_engine_native_dialog_height() noexcept {
   return g_application.native_dialog_rect().height;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_message_x() noexcept {
+  return g_application.native_dialog_message_rect().x;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_message_y() noexcept {
+  return g_application.native_dialog_message_rect().y;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_message_width() noexcept {
+  return g_application.native_dialog_message_rect().width;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_message_height() noexcept {
+  return g_application.native_dialog_message_rect().height;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_confirm_button_x() noexcept {
+  return g_application.native_dialog_confirm_button_rect().x;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_confirm_button_y() noexcept {
+  return g_application.native_dialog_confirm_button_rect().y;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_confirm_button_width() noexcept {
+  return g_application.native_dialog_confirm_button_rect().width;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_dialog_confirm_button_height() noexcept {
+  return g_application.native_dialog_confirm_button_rect().height;
 }
 
 std::int32_t cc_engine_native_dialog_hovered_control() noexcept {

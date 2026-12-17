@@ -483,8 +483,8 @@ export async function loadNativeScene(engine) {
     await loadImagePath(`assets/ui/dll/mapatr/${String(terrainId).padStart(4, '0')}.png`),
   ])));
   const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
-    rosterDialog, itemDialog, treasureDialog, terrainDialog, victoryDialog,
-    versionDialog] =
+    rosterDialog, itemDialog, treasureDialog, terrainDialog, confirmDialog,
+    victoryDialog, versionDialog] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
       loadImageAsset('strip.png'),
@@ -497,6 +497,7 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/325.png'),
       loadImageAsset('native-dialog/333.png'),
       loadImageAsset('native-dialog/335.png'),
+      loadImageAsset('native-dialog/339.png'),
       loadImageAsset('native-dialog/345.png'),
       loadImageAsset('native-dialog/348.png'),
     ]);
@@ -642,6 +643,7 @@ export async function loadNativeScene(engine) {
       325: itemDialog,
       333: treasureDialog,
       335: terrainDialog,
+      339: confirmDialog,
       345: victoryDialog,
       348: versionDialog,
     },
@@ -1434,6 +1436,57 @@ export function drawClassEditor(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.classEditorScroll = String(scroll);
 }
 
+function drawNativeConfirm339(context, engine, scene, dialogX, dialogY) {
+  const image = scene.nativeDialogs[339];
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const clientLeft = 8;
+  const clientTop = 31;
+  const clientWidth = width - 16;
+  const clientHeight = height - 39;
+
+  context.fillStyle = '#f3f3f3';
+  context.fillRect(dialogX, dialogY, width, clientTop);
+  context.fillStyle = '#000000';
+  context.fillRect(dialogX, dialogY + clientTop, clientLeft, clientHeight + 8);
+  context.fillRect(dialogX + width - clientLeft, dialogY + clientTop,
+    clientLeft, clientHeight + 8);
+  context.fillRect(dialogX, dialogY + height - 8, width, 8);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(
+    dialogX + clientLeft, dialogY + clientTop, clientWidth, clientHeight,
+  );
+
+  drawGlyphBytes(
+    context, scene.dialogFont, nativeTextBytes(scene.dialogFont, '确认'),
+    dialogX + 16, dialogY + 8, '#000000', width - 32, 8, 16,
+  );
+  context.drawImage(
+    image, 19, 42, 32, 32,
+    dialogX + clientLeft + 11, dialogY + clientTop + 11, 32, 32,
+  );
+
+  const messageX = engine._cc_engine_native_dialog_message_x();
+  const messageY = engine._cc_engine_native_dialog_message_y();
+  const messageWidth = engine._cc_engine_native_dialog_message_width();
+  const messageText = engine.UTF8ToString(engine._cc_engine_story_scenario_text());
+  const message = messageText.length > 0 ? messageText : '现在无法显示';
+  drawGlyphBytes(
+    context, scene.dialogFont, nativeTextBytes(scene.dialogFont, message),
+    dialogX + messageX, dialogY + messageY,
+    '#000000', messageWidth, 8, 16,
+  );
+
+  const buttonX = engine._cc_engine_native_dialog_confirm_button_x();
+  const buttonY = engine._cc_engine_native_dialog_confirm_button_y();
+  context.drawImage(
+    image, 19, 85, 75, 21,
+    dialogX + buttonX, dialogY + buttonY, 75, 21,
+  );
+  context.canvas.dataset.nativeDialogMessage = message;
+  context.canvas.dataset.nativeDialogConfirmButton = `${buttonX},${buttonY}`;
+}
+
 export function drawNativeDialog(context, engine, scene, clientX, clientY) {
   const resource = engine._cc_engine_native_dialog_resource();
   if (resource === 0) {
@@ -1450,7 +1503,9 @@ export function drawNativeDialog(context, engine, scene, clientX, clientY) {
     return;
   }
   context.save();
-  if (resource === 333) {
+  if (resource === 339) {
+    drawNativeConfirm339(context, engine, scene, x, y);
+  } else if (resource === 333) {
     drawNativeTreasureCatalog(context, engine, scene, x, y);
   } else {
     context.drawImage(image, x, y);

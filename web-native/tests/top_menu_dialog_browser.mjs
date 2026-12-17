@@ -189,7 +189,7 @@ try {
     { item: 1, resource: 325, close: [447, 331] },
     { item: 2, resource: 335, close: [559, 397] },
     { item: 3, resource: 333, close: [508, 15] },
-    { item: 4, resource: 345, close: [140, 67] },
+    { item: 4, resource: 339, close: null },
     { item: 7, resource: 348, close: [148, 116] },
   ];
   for (const dialog of dialogs) {
@@ -362,7 +362,26 @@ try {
       assert.ok(scrolledTreasure.scroll > 0);
       assert.ok(scrolledTreasure.firstTreasure >= 3);
     }
-    await clickDialogOffset(page, dialog.close[0], dialog.close[1]);
+    if (dialog.resource === 339) {
+      const confirm = await page.evaluate(() => {
+        const { engine, render } = window.caocaoWebTarget;
+        render();
+        const canvas = document.querySelector('#game-window');
+        return {
+          width: engine._cc_engine_native_dialog_width(),
+          height: engine._cc_engine_native_dialog_height(),
+          message: canvas.dataset.nativeDialogMessage,
+          button: canvas.dataset.nativeDialogConfirmButton,
+        };
+      });
+      assert.equal(confirm.width, 171);
+      assert.equal(confirm.height, 125);
+      assert.equal(confirm.message, '现在无法显示');
+      assert.equal(confirm.button, '48,85');
+      await clickDialogOffset(page, 48 + 37, 85 + 10);
+    } else {
+      await clickDialogOffset(page, dialog.close[0], dialog.close[1]);
+    }
     await page.waitForFunction(
       () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 0,
     );
