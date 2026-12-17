@@ -63,6 +63,7 @@ class StartupApplication {
   void pointer_down() noexcept;
   void pointer_up() noexcept;
   void cancel_pointer() noexcept;
+  bool scroll_native_dialog(std::int32_t direction) noexcept;
   bool key_down(std::int32_t virtual_key) noexcept;
 
   Stage stage() const noexcept { return stage_; }
@@ -132,6 +133,23 @@ class StartupApplication {
   Rect native_dialog_control_rect(std::int32_t control_id) const noexcept;
   std::int32_t native_dialog_control_state(std::int32_t control_id) const noexcept;
   bool native_dialog_control_default(std::int32_t control_id) const noexcept;
+  std::int32_t item_overview_tab() const noexcept {
+    return item_overview_tab_;
+  }
+  std::int32_t item_overview_row_count() const noexcept;
+  std::int32_t item_overview_row_item(std::int32_t row) const noexcept;
+  std::int32_t item_overview_selected_row() const noexcept {
+    return item_overview_selected_row_;
+  }
+  std::int32_t item_overview_scroll_row() const noexcept {
+    return item_overview_scroll_row_;
+  }
+  std::int32_t item_overview_hovered_tab() const noexcept {
+    return item_overview_hovered_tab_;
+  }
+  std::int32_t item_overview_hovered_row() const noexcept {
+    return item_overview_hovered_row_;
+  }
   std::int32_t save_dialog_selected_row() const noexcept {
     return save_dialog_selected_row_;
   }
@@ -193,6 +211,12 @@ class StartupApplication {
   bool hit_test_native_dialog_close(std::int32_t x, std::int32_t y) const noexcept;
   std::int32_t hit_test_native_dialog_control(std::int32_t x,
                                               std::int32_t y) const noexcept;
+  std::int32_t hit_test_item_overview_tab(std::int32_t x,
+                                          std::int32_t y) const noexcept;
+  std::int32_t hit_test_item_overview_row(std::int32_t x,
+                                          std::int32_t y) const noexcept;
+  void select_item_overview_row(std::int32_t row) noexcept;
+  void keep_item_overview_selection_visible() noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
 
   struct EnvironmentSettings {
@@ -225,6 +249,11 @@ class StartupApplication {
   bool native_dialog_close_pressed_{false};
   std::int32_t save_dialog_selected_row_{-1};
   std::int32_t save_dialog_hovered_row_{-1};
+  std::int32_t item_overview_tab_{0};
+  std::int32_t item_overview_hovered_tab_{-1};
+  std::int32_t item_overview_selected_row_{-1};
+  std::int32_t item_overview_hovered_row_{-1};
+  std::int32_t item_overview_scroll_row_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};
   std::int32_t native_dialog_message_extra_width_{0};

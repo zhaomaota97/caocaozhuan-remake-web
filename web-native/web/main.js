@@ -1007,7 +1007,8 @@ async function start() {
     canvas.dataset.windowChromeHovered = windowChromeHovered ? "1" : "0";
     const cursorMode = engine._cc_engine_story_cursor_mode();
     canvas.dataset.cursorMode = String(cursorMode);
-    canvas.style.cursor = engine._cc_engine_story_party_selection_pending() !== 0
+    canvas.style.cursor = engine._cc_engine_native_dialog_visible() !== 0 ||
+      engine._cc_engine_story_party_selection_pending() !== 0
       ? "default"
       : windowChromeHovered
       ? "default"
@@ -1451,6 +1452,11 @@ async function start() {
     event.preventDefault();
     const point = canvasPointToClient(engine, event);
     if (engine._cc_engine_story_party_selection_pending() !== 0) return;
+    if (engine._cc_engine_scroll_native_dialog(Math.sign(event.deltaY)) !== 0) {
+      engine._cc_engine_set_pointer(point.x, point.y);
+      render();
+      return;
+    }
     if (engine._cc_engine_story_battle_item_menu_visible() !== 0) {
       engine._cc_engine_story_battle_item_menu_scroll(Math.sign(event.deltaY));
       engine._cc_engine_set_pointer(point.x, point.y);

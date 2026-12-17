@@ -1244,6 +1244,393 @@ function drawNativeControlPatch(context, x, y, pixels, selected) {
   }
 }
 
+const NATIVE_ITEM_COLUMN_TYPES = Object.freeze({
+  weapons: Object.freeze([0, 3, 8, 5, 11, 7, 6]),
+  items: Object.freeze([0, 11, 4, 5]),
+});
+
+const NATIVE_ITEM_COLUMN_LABELS = Object.freeze([
+  '名称', 'Lv', 'Exp', '属性', '功效', '效果', '价格',
+  '总数', '装备', '卖价', '特殊效果', '库存', '持有者',
+]);
+
+const NATIVE_ITEM_WIDTH_SAMPLES = Object.freeze([
+  '道具名文字数', 'Lv', 'MAX', '属性', '兵种上升', '效果', '价格',
+  '总数', '装备', '价格', '特殊效果', '库存', '持有者',
+]);
+
+// 0x48BC50. 0x46776A resolves the native effect-category byte through this
+// recovered table for the item-overview "功效" column.
+const NATIVE_ITEM_EFFECT_LABELS = Object.freeze([
+  '每回合恢复HP', '每回合恢复MP', '每回合恢复状态', '每回合获得Exp',
+  '每回合获得武器Exp', '每回合获得护具Exp', '辅助攻击力', '辅助精神力',
+  '辅助防御力', '辅助爆发力', '辅助士气', '辅助HP', '辅助MP',
+  '辅助获得Exp', '辅助移动力', '突击移动', '恶路移动', '混乱攻击',
+  '中毒攻击', '麻痹攻击', '封杀策略', '辅助攻击命中', '遇反击后反击',
+  '致命一击攻击', '远距攻击', '穿透攻击', '无反击攻击', '骑马攻击',
+  '引导攻击', '辅助火类策略', '辅助风类策略', '节约MP', '可以禁咒',
+  '策略模仿', '辅助策略命中', '辅助攻击防御', '辅助策略防御',
+  '辅助全防御', '防御远距攻击', '防御致命一击', '防御两次攻击',
+  '减轻策略损伤', 'MP辅助防御', '减轻远距损伤', '自动使用豆',
+  '恢复HP', '恢复MP', '治疗混乱', '治疗中毒', '治疗麻痹', '治疗禁咒',
+  '恢复状态', '武力上升', '智力上升', '统率力上升', '敏捷上升',
+  '运气上升', '等级上升', '兵种上升',
+]);
+
+const NATIVE_ITEM_OVERVIEW_TABS = Object.freeze([
+  { label: '武器一览', icon: 'item-tab-weapons.png' },
+  { label: '道具一览', icon: 'item-tab-items.png' },
+]);
+
+function nativeItemRecordBytes(entry) {
+  const values = entry.runtimeHex.match(/[0-9a-f]{2}/gi) ?? [];
+  return Uint8Array.from(values, (value) => Number.parseInt(value, 16));
+}
+
+function nativeItemEffectLabel(entry) {
+  const bytes = nativeItemRecordBytes(entry);
+  const category = bytes[0x11] ?? 0xff;
+  const slotClass = category < 0x0e ? 0 : category < 0x12 ? 1 : category < 0x3f ? 2 : 3;
+  const dual = slotClass < 2 && (category & 1) !== 0;
+  const effectCategory = ((dual ? bytes[0x14] ?? category : category) - 0x12) & 0xff;
+  return NATIVE_ITEM_EFFECT_LABELS[effectCategory] ?? '';
+}
+
+function nativeItemOverviewRows(engine, catalog, tab) {
+  const money = engine._cc_engine_story_money();
+  return catalog.entries
+    .filter((entry) => tab === 0 ? entry.categoryByte < 63 : entry.categoryByte >= 63)
+    .map((entry) => {
+      const bytes = nativeItemRecordBytes(entry);
+      const stock = entry.categoryByte >= 63
+        ? engine._cc_engine_story_consumable_stock(entry.id)
+        : 0;
+      return {
+        id: entry.id,
+        name: entry.name,
+        level: null,
+        maxLevel: null,
+        attribute: entry.categoryLabel,
+        effectLabel: entry.categoryByte >= 63 ? nativeItemEffectLabel(entry) : '--',
+        effect: String(entry.effectByte),
+        iconIndex: bytes[0x13] ?? 0xff,
+        price: entry.valueAtLevel0,
+        priceDisabled: money < entry.valueAtLevel0,
+        total: stock,
+        equipped: false,
+        salePrice: null,
+        special: null,
+        stock,
+        owner: null,
+      };
+    });
+}
+
+function nativeItemCellText(type, row) {
+  switch (type) {
+    case 0: return row.name;
+    case 1: return row.level === null ? '--' : String(row.level);
+    case 2: return row.maxLevel === null ? '--' : String(row.maxLevel);
+    case 3: return row.attribute;
+    case 4: return row.effectLabel;
+    case 5: return row.effect;
+    case 6: return String(row.price);
+    case 7: return String(row.total);
+    case 8: return row.equipped ? '○' : '×';
+    case 9: return row.salePrice === null ? '---' : String(row.salePrice);
+    case 10: return row.special === null ? '--' : row.special ? '有' : '无';
+    case 11: return String(row.stock);
+    case 12: return row.owner ?? '仓库';
+    default: return '';
+  }
+}
+
+function nativeItemCellColor(type, row, selected) {
+  if (selected) return '#ffffff';
+  if (type === 6 && row.priceDisabled) return '#909090';
+  if (type === 8 && !row.equipped) return '#909090';
+  if (type === 9 && row.salePrice === null) return '#909090';
+  if (type === 10 && row.special === true) return '#909090';
+  if (type === 12 && row.owner === null) return '#909090';
+  return '#202020';
+}
+
+function nativeItemColumnWidth(type, measure) {
+  const sample = NATIVE_ITEM_WIDTH_SAMPLES[type];
+  if (sample === undefined) return 0;
+  const padding = type === 0 ? 0x17 : type === 2 ? 10 : 12;
+  return measure(sample) + padding;
+}
+
+function nativeFitItemColumns(types, requested, clientWidth) {
+  const requestedTotal = requested.reduce((sum, value) => sum + value, 0);
+  if (requestedTotal <= 0) return requested.slice();
+  const fitted = requested.map((value) => Math.floor(
+    (value * clientWidth + Math.trunc(requestedTotal / 2)) / requestedTotal,
+  ));
+  const used = fitted.reduce((sum, value) => sum + value, 0);
+  fitted[0] += clientWidth - used;
+  return fitted;
+}
+
+function drawNativeItemTab(context, scene, x, y, width, height, tab, active) {
+  context.fillStyle = active ? '#f0f0f0' : '#e3e3e3';
+  context.fillRect(x, y, width, height + 2);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y, width, 1);
+  context.fillRect(x, y, 1, height);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+  if (active) {
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(x + 1, y + height - 1, width - 2, 2);
+  }
+  drawGlyphBytes(
+    context,
+    scene.dialogFont,
+    encodeNativeGbkText(tab.label),
+    x + 6,
+    y + Math.trunc((height - scene.dialogFont.height) / 2),
+    '#000000',
+    width - 8,
+    scene.dialogFont.cellWidth,
+    16,
+  );
+}
+
+function drawNativeItemOverviewDialog(context, engine, scene) {
+  const template = scene.nativeDialogs.templates.get(325);
+  const catalog = scene.nativeDialogs.itemCatalog;
+  if (!template || !catalog) return false;
+  const canvas = context.canvas;
+  const originX = engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_x();
+  const originY = engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_y();
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const clientX = engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_client_x();
+  const clientY = engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_client_y();
+  const clientWidth = engine._cc_engine_native_dialog_client_width();
+  const clientHeight = engine._cc_engine_native_dialog_client_height();
+  const tab = engine._cc_engine_item_overview_tab();
+  const rows = nativeItemOverviewRows(engine, catalog, tab);
+  const types = tab === 0 ? NATIVE_ITEM_COLUMN_TYPES.weapons : NATIVE_ITEM_COLUMN_TYPES.items;
+  const listX = clientX + 3;
+  const listY = clientY + 23;
+  const listWidth = 461;
+  const listHeight = 260;
+  const headerHeight = 16;
+  const rowHeight = 16;
+  const scroll = engine._cc_engine_item_overview_scroll_row();
+  const selectedRow = engine._cc_engine_item_overview_selected_row();
+
+  // Resource 325 supplies the non-client frame, title, face and normal OK
+  // button. The list/tab controls are painted by their owner-draw paths below.
+  context.drawImage(scene.nativeDialogs.itemOverviewWindow, originX, originY, width, height);
+
+  for (let index = 0; index < NATIVE_ITEM_OVERVIEW_TABS.length; index += 1) {
+    drawNativeItemTab(
+      context,
+      scene,
+      clientX + 4 + index * 60,
+      clientY + 4,
+      60,
+      18,
+      NATIVE_ITEM_OVERVIEW_TABS[index],
+      index === tab,
+    );
+  }
+
+  // Tab control body and ListView client are white with the original
+  // single-pixel 3D bevels.
+  context.fillStyle = '#ffffff';
+  context.fillRect(clientX + 3, clientY + 23, listWidth, listHeight);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY + listHeight - 1, listWidth, 1);
+  context.fillRect(listX + listWidth - 1, listY, 1, listHeight);
+
+  const measure = (text) => nativeTextDisplayUnits(encodeNativeGbkText(text)) *
+    scene.dialogFont.cellWidth;
+  const requested = types.map((type) => nativeItemColumnWidth(type, measure));
+  const visibleRows = 15;
+  const hasScrollbar = rows.length > visibleRows;
+  const columnsWidth = nativeFitItemColumns(
+    types,
+    requested,
+    listWidth - 2 - (hasScrollbar ? 17 : 0),
+  );
+  const alignments = [0, 1, 1, 2, 2, 1, 1, 1, 2, 1, 2, 1, 2];
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(listX + 1, listY + 1, listWidth - 2, headerHeight);
+  let columnX = listX + 1;
+  for (let column = 0; column < types.length; column += 1) {
+    const type = types[column];
+    const columnWidth = columnsWidth[column];
+    const align = alignments[type] ?? 0;
+    const label = NATIVE_ITEM_COLUMN_LABELS[type] ?? '';
+    const labelBytes = encodeNativeGbkText(label);
+    const labelWidth = nativeTextDisplayUnits(labelBytes) * scene.dialogFont.cellWidth;
+    const textX = align === 1
+      ? columnX + columnWidth - 5 - labelWidth
+      : align === 2 ? columnX + Math.trunc((columnWidth - labelWidth) / 2) : columnX + 5;
+    drawGlyphBytes(
+      context,
+      scene.dialogFont,
+      labelBytes,
+      textX,
+      listY + 1 + Math.trunc((headerHeight - scene.dialogFont.height) / 2),
+      '#202020',
+      Math.max(1, columnWidth - 6),
+      scene.dialogFont.cellWidth,
+      16,
+    );
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(columnX + columnWidth - 1, listY + 1, 1, headerHeight);
+    columnX += columnWidth;
+  }
+
+  const firstRowY = listY + 1 + headerHeight;
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const rowIndex = scroll + visible;
+    const row = rows[rowIndex];
+    if (!row) break;
+    const y = firstRowY + visible * rowHeight;
+    const selected = rowIndex === selectedRow;
+    context.fillStyle = selected ? '#1271aa' : (visible & 1) ? '#f4f4f4' : '#ffffff';
+    context.fillRect(listX + 1, y, listWidth - 2 - (hasScrollbar ? 17 : 0), rowHeight);
+    let left = listX + 1;
+    for (let column = 0; column < types.length; column += 1) {
+      const type = types[column];
+      const columnWidth = columnsWidth[column];
+      let textLeft = left + 5;
+      if (type === 0) {
+        const icon = scene.nativeDialogs.itemIcons.get(row.iconIndex);
+        if (icon) context.drawImage(icon, left + 1, y, 16, 16);
+        textLeft = left + 17;
+      }
+      const text = nativeItemCellText(type, row);
+      const bytes = encodeNativeGbkText(text);
+      const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+      const align = alignments[type] ?? 0;
+      const textX = align === 1
+        ? left + columnWidth - 5 - textWidth
+        : align === 2 ? left + Math.trunc((columnWidth - textWidth) / 2) : textLeft;
+      drawGlyphBytes(
+        context,
+        scene.dialogFont,
+        bytes,
+        textX,
+        y + Math.trunc((rowHeight - scene.dialogFont.height) / 2),
+        nativeItemCellColor(type, row, selected),
+        Math.max(1, left + columnWidth - textX - 4),
+        scene.dialogFont.cellWidth,
+        16,
+      );
+      left += columnWidth;
+    }
+  }
+
+  if (hasScrollbar) drawNativeItemScrollbar(
+    context,
+    listX + listWidth - 17,
+    firstRowY,
+    listHeight - 2 - headerHeight,
+    rows.length,
+    visibleRows,
+    scroll,
+  );
+
+  drawNativeItemOkButton(context, engine, scene, clientX, clientY);
+  canvas.dataset.nativeDialogX = String(originX);
+  canvas.dataset.nativeDialogY = String(originY);
+  canvas.dataset.nativeDialogWidth = String(width);
+  canvas.dataset.nativeDialogHeight = String(height);
+  canvas.dataset.nativeDialogClientX = String(clientX);
+  canvas.dataset.nativeDialogClientY = String(clientY);
+  canvas.dataset.nativeDialogClientWidth = String(clientWidth);
+  canvas.dataset.nativeDialogClientHeight = String(clientHeight);
+  canvas.dataset.itemOverviewTab = String(tab);
+  canvas.dataset.itemOverviewRows = String(rows.length);
+  canvas.dataset.itemOverviewScroll = String(scroll);
+  canvas.dataset.itemOverviewSelected = String(selectedRow);
+  return true;
+}
+
+function drawNativeItemScrollbar(
+  context, x, y, height, rowCount, visibleRows, scroll,
+) {
+  const maximum = Math.max(1, rowCount - visibleRows);
+  const thumbHeight = Math.max(18, Math.floor(height * visibleRows / rowCount));
+  const thumbY = y + Math.floor((height - thumbHeight) * scroll / maximum);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, 17, height);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y, 1, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y, 16, 1);
+  drawNativeScrollButton(context, x, y, 17, 17, 0);
+  drawNativeScrollButton(context, x, y + height - 17, 17, 17, 1);
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x + 2, thumbY + 1, 13, thumbHeight - 2);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 2, thumbY + 1, 13, 1);
+  context.fillRect(x + 2, thumbY + 1, 1, thumbHeight - 2);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + 2, thumbY + thumbHeight - 2, 13, 1);
+  context.fillRect(x + 14, thumbY + 1, 1, thumbHeight - 2);
+}
+
+function drawNativeScrollButton(context, x, y, width, height, direction) {
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + 1, y, width - 2, 1);
+  context.fillRect(x + 1, y + height - 1, width - 2, 1);
+  context.fillRect(x, y + 1, 1, height - 2);
+  context.fillRect(x + width - 1, y + 1, 1, height - 2);
+  context.fillStyle = '#202020';
+  const cx = x + 8;
+  const cy = y + 8;
+  if (direction === 0) {
+    for (let row = 0; row < 4; row += 1) context.fillRect(cx - row, cy - 2 + row, row * 2 + 1, 1);
+  } else {
+    for (let row = 0; row < 4; row += 1) context.fillRect(cx - 3 + row, cy - 2 + row, 7 - row * 2, 1);
+  }
+}
+
+function drawNativeItemOkButton(context, engine, scene, clientX, clientY) {
+  const x = clientX + 401;
+  const y = clientY + 290;
+  const width = 75;
+  const height = 21;
+  const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
+    engine._cc_engine_native_dialog_hovered_control() === 2;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = pressed ? '#696969' : '#ffffff';
+  context.fillRect(x, y, width - 1, 1);
+  context.fillStyle = pressed ? '#ffffff' : '#696969';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+  const bytes = encodeNativeGbkText('确定');
+  const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  drawGlyphBytes(
+    context,
+    scene.dialogFont,
+    bytes,
+    x + Math.trunc((width - textWidth) / 2),
+    y + Math.trunc((height - scene.dialogFont.height) / 2),
+    '#000000',
+    width - 8,
+    scene.dialogFont.cellWidth,
+    16,
+  );
+  drawNativeDefaultButtonOuterFrame(context, x, y, width, height);
+}
+
 const NATIVE_DIALOG_BUTTON_IDS = new Map([
   [107, [1, 2]],
   [337, [2]],
@@ -1465,6 +1852,10 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
     engine._cc_engine_native_dialog_close_pressed() === 1;
   canvas.dataset.nativeDialogHasCloseButton = hasCloseButton ? '1' : '0';
   canvas.dataset.nativeDialogClosePressed = closePressed ? '1' : '0';
+  if (resource === 325) {
+    drawNativeItemOverviewDialog(context, engine, scene);
+    return;
+  }
   if ((resource !== 348 && resource !== 107 && resource !== 337 &&
        resource !== 338 && resource !== 339 && resource !== 340) ||
       !scene.nativeDialogs) return;
@@ -2269,7 +2660,7 @@ export async function loadNativeScene(engine) {
     environmentActive, environmentInactive, environmentClient,
     environmentCheckboxUnchecked,
     saveLoad, saveSave, saveConfirm, saveNotice,
-    saveConfirmClient, saveNoticeClient,
+    saveConfirmClient, saveNoticeClient, itemOverviewWindow,
   ] =
     await Promise.all([
       loadBytes('system-face-pattern-48x48.bin'),
@@ -2293,9 +2684,13 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/save-notice.png'),
       loadImageAsset('native-dialog/save-confirm-client.png'),
       loadImageAsset('native-dialog/save-notice-client.png'),
+      loadImageAsset('native-dialog/325.png'),
     ]);
   const nativeUiTemplates = JSON.parse(
     new TextDecoder().decode(await loadBytes('native-ui-templates.json')),
+  );
+  const itemCatalog = JSON.parse(
+    new TextDecoder().decode(await loadBytes('item-catalog.json')),
   );
   const nativeMenuPopups = await Promise.all(
     [0, 1, 2].map(async (root) => {
@@ -2312,6 +2707,17 @@ export async function loadNativeScene(engine) {
   const nativeDialogTemplates = new Map(
     nativeUiTemplates.dialogs.map((dialog) => [dialog.resourceId, dialog]),
   );
+  const itemIconIndices = new Set(itemCatalog.entries.map(
+    (entry) => nativeItemRecordBytes(entry)[0x13] ?? 0xff,
+  ));
+  const itemIcons = new Map();
+  await Promise.all([...itemIconIndices].map(async (iconIndex) => {
+    if (iconIndex === 0xff) return;
+    const fileName = String(iconIndex * 2).padStart(4, '0') + '.png';
+    itemIcons.set(iconIndex, await loadImageAsset(
+      '../ui/dll/itemicon/' + fileName,
+    ));
+  }));
   const environmentCheckboxDiff = imagePatchDiff(
     environmentClient, 14, 55, environmentCheckboxUnchecked, 0, 4, 13, 13,
   );
@@ -3329,6 +3735,9 @@ export async function loadNativeScene(engine) {
       saveNotice,
       saveConfirmClient,
       saveNoticeClient,
+      itemOverviewWindow,
+      itemCatalog,
+      itemIcons,
       saveListPattern: systemFacePattern,
       saveListSurfaces: new Map(),
       unusedSaveDescription,

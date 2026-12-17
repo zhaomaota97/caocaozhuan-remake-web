@@ -20,6 +20,7 @@ constexpr std::int32_t kLoadDialog = 337;
 constexpr std::int32_t kSaveDialog = 338;
 constexpr std::int32_t kSaveNoticeDialog = 339;
 constexpr std::int32_t kSaveConfirmDialog = 340;
+constexpr std::int32_t kItemOverviewDialog = 325;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -51,6 +52,22 @@ constexpr std::int32_t kSaveNoticeWindowWidth = 135;
 constexpr std::int32_t kSaveNoticeWindowHeight = 125;
 constexpr Rect kSaveNoticeClientRect{8, 31, 119, 86};
 constexpr Rect kSaveNoticeOkRect{22, 54, 75, 21};
+constexpr std::int32_t kItemOverviewWindowWidth = 493;
+constexpr std::int32_t kItemOverviewWindowHeight = 353;
+constexpr Rect kItemOverviewClientRect{8, 31, 477, 314};
+constexpr Rect kItemOverviewTabRect{2, 2, 474, 285};
+constexpr Rect kItemOverviewListRect{3, 23, 461, 260};
+constexpr Rect kItemOverviewConfirmRect{401, 290, 75, 21};
+constexpr std::int32_t kItemOverviewListControl = 1457;
+constexpr std::int32_t kItemOverviewTabControl = 1029;
+constexpr std::int32_t kItemOverviewHeaderHeight = 16;
+constexpr std::int32_t kItemOverviewRowHeight = 16;
+constexpr std::int32_t kItemOverviewVisibleRows = 15;
+constexpr std::int32_t kItemOverviewTabWidth = 60;
+constexpr std::int32_t kItemOverviewTabHeight = 18;
+constexpr std::int32_t kItemOverviewWeaponRows = 87;
+constexpr std::int32_t kItemOverviewConsumableRows = 17;
+constexpr std::int32_t kItemOverviewConsumableFirstItem = 87;
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
@@ -224,6 +241,11 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   native_dialog_close_pressed_ = false;
   save_dialog_selected_row_ = -1;
   save_dialog_hovered_row_ = -1;
+  item_overview_tab_ = 0;
+  item_overview_hovered_tab_ = -1;
+  item_overview_selected_row_ = -1;
+  item_overview_hovered_row_ = -1;
+  item_overview_scroll_row_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
   environment_combo_open_ = false;
@@ -400,6 +422,11 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
   save_dialog_hovered_row_ = -1;
+  item_overview_tab_ = 0;
+  item_overview_hovered_tab_ = -1;
+  item_overview_selected_row_ = -1;
+  item_overview_hovered_row_ = -1;
+  item_overview_scroll_row_ = 0;
   if (resource == kLoadDialog || resource == kSaveDialog) {
     save_dialog_selected_row_ = 0;
     pending_save_action_ = resource == kSaveDialog ? 101 : 102;
@@ -419,11 +446,29 @@ void StartupApplication::close_native_dialog() noexcept {
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
   save_dialog_hovered_row_ = -1;
+  item_overview_hovered_tab_ = -1;
+  item_overview_hovered_row_ = -1;
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
   const auto dialog = native_dialog_rect();
+  if (native_dialog_resource_ == kItemOverviewDialog) {
+    const auto local_x = x - dialog.x - kItemOverviewClientRect.x;
+    const auto local_y = y - dialog.y - kItemOverviewClientRect.y;
+    if (hit_test_item_overview_tab(x, y) >= 0) {
+      return kItemOverviewTabControl;
+    }
+    if (local_x >= kItemOverviewListRect.x &&
+        local_x < kItemOverviewListRect.x + kItemOverviewListRect.width &&
+        local_y >= kItemOverviewListRect.y &&
+        local_y < kItemOverviewListRect.y + kItemOverviewListRect.height) {
+      return kItemOverviewListControl;
+    }
+    return contains(kItemOverviewConfirmRect, local_x, local_y)
+               ? kNativeDialogConfirmControl
+               : -1;
+  }
   if (native_dialog_resource_ == kVersionInfoDialog) {
     const auto client_x = x - dialog.x - kVersionInfoClientRect.x;
     const auto client_y = y - dialog.y - kVersionInfoClientRect.y;
@@ -479,6 +524,47 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
   return -1;
 }
 
+std::int32_t StartupApplication::hit_test_item_overview_tab(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kItemOverviewDialog) return -1;
+  const auto dialog = native_dialog_rect();
+  const auto local_x = x - dialog.x - kItemOverviewClientRect.x;
+  const auto local_y = y - dialog.y - kItemOverviewClientRect.y;
+  if (local_y < kItemOverviewTabRect.y + 2 ||
+      local_y >= kItemOverviewTabRect.y + 2 + kItemOverviewTabHeight) {
+    return -1;
+  }
+  for (std::int32_t tab = 0; tab < 2; ++tab) {
+    const auto left = kItemOverviewTabRect.x + 2 + tab * kItemOverviewTabWidth;
+    if (local_x >= left && local_x < left + kItemOverviewTabWidth) return tab;
+  }
+  return -1;
+}
+
+std::int32_t StartupApplication::hit_test_item_overview_row(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kItemOverviewDialog) return -1;
+  const auto dialog = native_dialog_rect();
+  const auto local_x = x - dialog.x - kItemOverviewClientRect.x;
+  const auto local_y = y - dialog.y - kItemOverviewClientRect.y;
+  // ListView reserves its 17-pixel vertical scrollbar. The remaining client
+  // begins with the fixed 16-pixel report header.
+  if (local_x < kItemOverviewListRect.x + 1 ||
+      local_x >= kItemOverviewListRect.x + kItemOverviewListRect.width - 17) {
+    return -1;
+  }
+  const auto row_top = kItemOverviewListRect.y + 1 +
+                       kItemOverviewHeaderHeight;
+  const auto row_bottom = kItemOverviewListRect.y +
+                          kItemOverviewListRect.height - 1;
+  if (local_y < row_top || local_y >= row_bottom) return -1;
+  const auto visible_row =
+      (local_y - row_top) / kItemOverviewRowHeight;
+  if (visible_row < 0 || visible_row >= kItemOverviewVisibleRows) return -1;
+  const auto row = item_overview_scroll_row_ + visible_row;
+  return row < item_overview_row_count() ? row : -1;
+}
+
 void StartupApplication::activate_top_menu_item(std::int32_t root,
                                                 std::int32_t index) noexcept {
   std::int32_t count = 0;
@@ -496,6 +582,7 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 107) open_native_dialog(kEnvironmentDialog);
   if (command == 101) open_native_dialog(kSaveDialog);
   if (command == 102) open_native_dialog(kLoadDialog);
+  if (command == 40147) open_native_dialog(kItemOverviewDialog);
   if (command == 109) story_.end_player_turn();
   if (command == 110) story_.select_next_unacted_friendly();
   if (command == 101 || command == 102) queued_command_ = 0;
@@ -510,6 +597,10 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
     }
     native_dialog_hovered_control_ =
         hit_test_native_dialog_control(client_x, client_y);
+    item_overview_hovered_tab_ =
+        hit_test_item_overview_tab(client_x, client_y);
+    item_overview_hovered_row_ =
+        hit_test_item_overview_row(client_x, client_y);
     save_dialog_hovered_row_ = -1;
     if ((native_dialog_resource_ == kLoadDialog ||
          native_dialog_resource_ == kSaveDialog) &&
@@ -630,6 +721,8 @@ void StartupApplication::pointer_up() noexcept {
       } else if (native_dialog_resource_ == kLoadDialog ||
                  native_dialog_resource_ == kSaveDialog) {
         apply_native_dialog_control(2);
+      } else if (native_dialog_resource_ == kItemOverviewDialog) {
+        apply_native_dialog_control(kNativeDialogConfirmControl);
       } else {
         close_native_dialog();
       }
@@ -653,7 +746,8 @@ void StartupApplication::pointer_up() noexcept {
     if ((native_dialog_resource_ == kLoadDialog ||
          native_dialog_resource_ == kSaveDialog ||
          native_dialog_resource_ == kSaveConfirmDialog ||
-         native_dialog_resource_ == kSaveNoticeDialog) &&
+         native_dialog_resource_ == kSaveNoticeDialog ||
+         native_dialog_resource_ == kItemOverviewDialog) &&
         pressed >= 0 && pressed == hovered) {
       apply_native_dialog_control(pressed);
     }
@@ -703,6 +797,29 @@ void StartupApplication::pointer_up() noexcept {
 
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
+  if (native_dialog_resource_ == kItemOverviewDialog) {
+    if (control_id == kNativeDialogConfirmControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      close_native_dialog();
+      return;
+    }
+    if (control_id == kItemOverviewTabControl) {
+      if (item_overview_hovered_tab_ < 0 ||
+          item_overview_hovered_tab_ == item_overview_tab_) {
+        return;
+      }
+      item_overview_tab_ = item_overview_hovered_tab_;
+      item_overview_selected_row_ = -1;
+      item_overview_scroll_row_ = 0;
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return;
+    }
+    if (control_id == kItemOverviewListControl) {
+      select_item_overview_row(item_overview_hovered_row_);
+      return;
+    }
+    return;
+  }
   if (native_dialog_resource_ == kLoadDialog ||
       native_dialog_resource_ == kSaveDialog) {
     if (control_id == 2) {
@@ -809,6 +926,51 @@ void StartupApplication::apply_native_dialog_control(
   }
 }
 
+std::int32_t StartupApplication::item_overview_row_count() const noexcept {
+  return item_overview_tab_ == 0 ? kItemOverviewWeaponRows
+                                 : kItemOverviewConsumableRows;
+}
+
+std::int32_t StartupApplication::item_overview_row_item(
+    std::int32_t row) const noexcept {
+  if (row < 0 || row >= item_overview_row_count()) return -1;
+  return item_overview_tab_ == 0
+             ? row
+             : kItemOverviewConsumableFirstItem + row;
+}
+
+void StartupApplication::select_item_overview_row(std::int32_t row) noexcept {
+  if (row < 0 || row >= item_overview_row_count()) return;
+  item_overview_selected_row_ = row;
+  keep_item_overview_selection_visible();
+}
+
+void StartupApplication::keep_item_overview_selection_visible() noexcept {
+  const auto maximum = std::max(
+      0, item_overview_row_count() - kItemOverviewVisibleRows);
+  if (item_overview_selected_row_ < item_overview_scroll_row_) {
+    item_overview_scroll_row_ = item_overview_selected_row_;
+  } else if (item_overview_selected_row_ >=
+             item_overview_scroll_row_ + kItemOverviewVisibleRows) {
+    item_overview_scroll_row_ =
+        item_overview_selected_row_ - kItemOverviewVisibleRows + 1;
+  }
+  item_overview_scroll_row_ =
+      std::clamp(item_overview_scroll_row_, 0, maximum);
+}
+
+bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
+  if (native_dialog_resource_ != kItemOverviewDialog || direction == 0) {
+    return false;
+  }
+  const auto maximum = std::max(
+      0, item_overview_row_count() - kItemOverviewVisibleRows);
+  const auto step = direction < 0 ? -1 : 1;
+  item_overview_scroll_row_ =
+      std::clamp(item_overview_scroll_row_ + step, 0, maximum);
+  return true;
+}
+
 void StartupApplication::cancel_pointer() noexcept {
   native_dialog_pressed_control_ = -1;
   native_dialog_close_pressed_ = false;
@@ -825,6 +987,8 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   constexpr std::int32_t vk_up = 0x26;
   constexpr std::int32_t vk_right = 0x27;
   constexpr std::int32_t vk_down = 0x28;
+  constexpr std::int32_t vk_end = 0x23;
+  constexpr std::int32_t vk_home = 0x24;
   constexpr std::int32_t vk_enter = 0x0D;
   constexpr std::int32_t vk_space = 0x20;
   constexpr std::int32_t vk_f10 = 0x79;
@@ -861,6 +1025,43 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   }
 
   if (native_dialog_visible()) {
+    if (native_dialog_resource_ == kItemOverviewDialog) {
+      if (virtual_key == vk_escape || virtual_key == vk_enter ||
+          virtual_key == vk_space || virtual_key == vk_f10) {
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        close_native_dialog();
+        return true;
+      }
+      if (virtual_key == vk_left || virtual_key == vk_right) {
+        const auto next_tab = virtual_key == vk_left ? 0 : 1;
+        if (next_tab != item_overview_tab_) {
+          item_overview_tab_ = next_tab;
+          item_overview_selected_row_ = -1;
+          item_overview_hovered_row_ = -1;
+          item_overview_scroll_row_ = 0;
+          queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        }
+        return true;
+      }
+      const auto row_count = item_overview_row_count();
+      if (virtual_key == vk_home || virtual_key == vk_end ||
+          virtual_key == vk_up || virtual_key == vk_down) {
+        auto row = item_overview_selected_row_;
+        if (virtual_key == vk_home) row = 0;
+        if (virtual_key == vk_end) row = row_count - 1;
+        if (virtual_key == vk_up) row = row <= 0 ? 0 : row - 1;
+        if (virtual_key == vk_down) {
+          row = row < 0 ? 0 : std::min(row_count - 1, row + 1);
+        }
+        if (row >= 0 && row != item_overview_selected_row_) {
+          item_overview_selected_row_ = row;
+          keep_item_overview_selection_visible();
+          queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        }
+        return true;
+      }
+      return false;
+    }
     if (virtual_key == vk_escape) {
       if (native_dialog_resource_ == kSaveConfirmDialog) {
         native_dialog_resource_ =
@@ -1137,6 +1338,11 @@ void StartupApplication::set_native_dialog_message_width(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
+  if (native_dialog_resource_ == kItemOverviewDialog) {
+    return {(client_width() - kItemOverviewWindowWidth) / 2,
+            (client_height() - kItemOverviewWindowHeight) / 2,
+            kItemOverviewWindowWidth, kItemOverviewWindowHeight};
+  }
   if (native_dialog_resource_ == kLoadDialog ||
       native_dialog_resource_ == kSaveDialog) {
     return {(client_width() - kSaveWindowWidth) / 2,
@@ -1171,7 +1377,9 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client =
-      native_dialog_resource_ == kEnvironmentDialog
+      native_dialog_resource_ == kItemOverviewDialog
+          ? kItemOverviewClientRect
+          : native_dialog_resource_ == kEnvironmentDialog
           ? kEnvironmentClientRect
           : native_dialog_resource_ == kLoadDialog ||
                     native_dialog_resource_ == kSaveDialog
@@ -1194,7 +1402,9 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client = native_dialog_client_rect();
   const auto control =
-      native_dialog_resource_ == kEnvironmentDialog
+      native_dialog_resource_ == kItemOverviewDialog
+          ? kItemOverviewConfirmRect
+          : native_dialog_resource_ == kEnvironmentDialog
           ? kEnvironmentConfirmRect
           : native_dialog_resource_ == kSaveNoticeDialog
                       ? kSaveNoticeOkRect
@@ -1207,6 +1417,9 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
 }
 
 Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
+  if (native_dialog_resource_ == kItemOverviewDialog) {
+    return native_dialog_confirm_rect();
+  }
   if (native_dialog_resource_ != kEnvironmentDialog &&
       native_dialog_resource_ != kLoadDialog &&
       native_dialog_resource_ != kSaveDialog) return {};
@@ -1219,6 +1432,26 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_control_rect(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kItemOverviewDialog) {
+    const auto client = native_dialog_client_rect();
+    if (control_id == kItemOverviewTabControl) {
+      return {client.x + kItemOverviewTabRect.x,
+              client.y + kItemOverviewTabRect.y,
+              kItemOverviewTabRect.width, kItemOverviewTabRect.height};
+    }
+    if (control_id == kItemOverviewListControl) {
+      return {client.x + kItemOverviewListRect.x,
+              client.y + kItemOverviewListRect.y,
+              kItemOverviewListRect.width, kItemOverviewListRect.height};
+    }
+    if (control_id == kNativeDialogConfirmControl) {
+      return {client.x + kItemOverviewConfirmRect.x,
+              client.y + kItemOverviewConfirmRect.y,
+              kItemOverviewConfirmRect.width,
+              kItemOverviewConfirmRect.height};
+    }
+    return {};
+  }
   if (native_dialog_resource_ == kVersionInfoDialog) {
     return control_id == kNativeDialogConfirmControl
                ? native_dialog_confirm_rect()
@@ -1266,6 +1499,9 @@ Rect StartupApplication::native_dialog_control_rect(
 
 std::int32_t StartupApplication::native_dialog_control_state(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kItemOverviewDialog) {
+    return control_id == kItemOverviewTabControl ? item_overview_tab_ : 0;
+  }
   if (native_dialog_resource_ != kEnvironmentDialog) return 0;
   switch (control_id) {
     case 1036: return environment_draft_.music ? 1 : 0;
@@ -1287,6 +1523,8 @@ std::int32_t StartupApplication::native_dialog_control_state(
 bool StartupApplication::native_dialog_control_default(
     std::int32_t control_id) const noexcept {
   switch (native_dialog_resource_) {
+    case kItemOverviewDialog:
+      return control_id == kNativeDialogConfirmControl;
     case kEnvironmentDialog: return control_id == kEnvironmentConfirmControl;
     case kVersionInfoDialog: return control_id == kNativeDialogConfirmControl;
     case kSaveConfirmDialog: return control_id == kSaveConfirmYesControl;
@@ -1296,7 +1534,8 @@ bool StartupApplication::native_dialog_control_default(
 }
 
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
-  return native_dialog_resource_ == kVersionInfoDialog ||
+  return native_dialog_resource_ == kItemOverviewDialog ||
+         native_dialog_resource_ == kVersionInfoDialog ||
          native_dialog_resource_ == kEnvironmentDialog ||
          native_dialog_resource_ == kLoadDialog ||
          native_dialog_resource_ == kSaveDialog;
