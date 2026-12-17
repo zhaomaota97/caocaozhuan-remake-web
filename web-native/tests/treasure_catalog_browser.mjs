@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
+const browser = await chromium.launch({ headless: true });
+
+try {
+  const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto(targetUrl, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.caocaoWebTarget);
+
+  const opened = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const now = performance.now();
+    engine._cc_engine_media_finished(0, now);
+    engine._cc_engine_update(now + 3100);
+    engine._cc_engine_media_finished(1, now);
+    engine._cc_engine_set_pointer(
+      engine._cc_engine_menu_button_x(0) + 2,
+      engine._cc_engine_menu_button_y(0) + 2,
+    );
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    engine._cc_engine_take_command();
+
+    engine._cc_engine_key_down(0x79);
+    engine._cc_engine_key_down(0x27);
+    engine._cc_engine_key_down(0x27);
+    engine._cc_engine_key_down(0x28);
+    engine._cc_engine_key_down(0x28);
+    engine._cc_engine_key_down(0x28);
+    engine._cc_engine_key_down(0x0d);
+    engine._cc_engine_take_command();
+    render();
+    const canvas = document.querySelector('#game-window');
+    return {
+      resource: engine._cc_engine_native_dialog_resource(),
+      x: engine._cc_engine_native_dialog_x(),
+      y: engine._cc_engine_native_dialog_y(),
+      width: engine._cc_engine_native_dialog_width(),
+      height: engine._cc_engine_native_dialog_height(),
+      clientWidth: engine._cc_engine_native_dialog_client_width(),
+      clientHeight: engine._cc_engine_native_dialog_client_height(),
+      scroll: engine._cc_engine_treasure_catalog_scroll_row(),
+      detail: engine._cc_engine_treasure_catalog_detail_index(),
+      rows: canvas.dataset.treasureCatalogRows,
+      datasetScroll: canvas.dataset.treasureCatalogScroll,
+      cursor: canvas.style.cursor,
+    };
+  });
+
+  assert.deepEqual(opened, {
+    resource: 333,
+    x: 57,
+    y: 2,
+    width: 526,
+    height: 435,
+    clientWidth: 510,
+    clientHeight: 396,
+    scroll: 0,
+    detail: -1,
+    rows: '50',
+    datasetScroll: '0',
+    cursor: 'default',
+  });
+
+  const hovered = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const gridX = engine._cc_engine_native_dialog_control_x(1045);
+    const gridY = engine._cc_engine_native_dialog_control_y(1045);
+    engine._cc_engine_set_pointer(gridX + 170 + 12, gridY + 66 + 12);
+    render();
+    return {
+      hovered: engine._cc_engine_treasure_catalog_hovered_index(),
+      dataset: document.querySelector('#game-window').dataset.treasureCatalogHovered,
+    };
+  });
+  assert.deepEqual(hovered, { hovered: 4, dataset: '4' });
+
+  const detailOpened = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    return {
+      resource: engine._cc_engine_native_dialog_resource(),
+      detail: engine._cc_engine_treasure_catalog_detail_index(),
+      open: engine._cc_engine_treasure_catalog_detail_open(),
+      dataset: document.querySelector('#game-window').dataset.treasureCatalogDetail,
+    };
+  });
+  assert.deepEqual(detailOpened, {
+    resource: 333, detail: 4, open: 1, dataset: '4',
+  });
+
+  const detailClosed = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const x = engine._cc_engine_native_dialog_confirm_x();
+    const y = engine._cc_engine_native_dialog_confirm_y();
+    engine._cc_engine_set_pointer(x + 4, y + 4);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    return {
+      resource: engine._cc_engine_native_dialog_resource(),
+      detail: engine._cc_engine_treasure_catalog_detail_index(),
+      open: engine._cc_engine_treasure_catalog_detail_open(),
+    };
+  });
+  assert.deepEqual(detailClosed, { resource: 333, detail: -1, open: 0 });
+
+  const scrolled = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    for (let index = 0; index < 30; index += 1) {
+      engine._cc_engine_scroll_native_dialog(1);
+    }
+    render();
+    return {
+      scroll: engine._cc_engine_treasure_catalog_scroll_row(),
+      dataset: document.querySelector('#game-window').dataset.treasureCatalogScroll,
+    };
+  });
+  assert.deepEqual(scrolled, { scroll: 11, dataset: '11' });
+
+  const closed = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const x = engine._cc_engine_native_dialog_confirm_x();
+    const y = engine._cc_engine_native_dialog_confirm_y();
+    engine._cc_engine_set_pointer(x + 4, y + 4);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    return {
+      visible: engine._cc_engine_native_dialog_visible(),
+      resource: engine._cc_engine_native_dialog_resource(),
+    };
+  });
+  assert.deepEqual(closed, { visible: 0, resource: 0 });
+  assert.deepEqual(pageErrors, []);
+  console.log('treasure catalog browser checks passed');
+} finally {
+  await browser.close();
+}

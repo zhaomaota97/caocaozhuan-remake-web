@@ -367,6 +367,22 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_terrain_overview_hovered_row() noexc
   return g_application.terrain_overview_hovered_row();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_treasure_catalog_hovered_index() noexcept {
+  return g_application.treasure_catalog_hovered_index();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_treasure_catalog_scroll_row() noexcept {
+  return g_application.treasure_catalog_scroll_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_treasure_catalog_detail_index() noexcept {
+  return g_application.treasure_catalog_detail_index();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_treasure_catalog_detail_open() noexcept {
+  return g_application.treasure_catalog_detail_open() ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_save_dialog_selected_row() noexcept {
   return g_application.save_dialog_selected_row();
 }

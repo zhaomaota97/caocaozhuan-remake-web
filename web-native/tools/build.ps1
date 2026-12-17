@@ -26,8 +26,14 @@ Copy-Item -LiteralPath (Join-Path $root 'web\style.css') -Destination $dist -For
 Copy-Item -LiteralPath (Join-Path $root 'public\assets') -Destination $dist -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templates.json') `
   -Destination (Join-Path $dist 'assets\native-scene\native-ui-templates.json') -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\treasure-catalog.json') `
+  -Destination (Join-Path $dist 'assets\native-scene\treasure-catalog.json') -Force
 
 & (Join-Path (Split-Path $emcc -Parent) 'em++.exe') `
+  '-Wl,--export=cc_engine_treasure_catalog_hovered_index' `
+  '-Wl,--export=cc_engine_treasure_catalog_scroll_row' `
+  '-Wl,--export=cc_engine_treasure_catalog_detail_index' `
+  '-Wl,--export=cc_engine_treasure_catalog_detail_open' `
   (Join-Path $root 'src\engine.cpp') `
   '-Wl,--export=cc_engine_story_battle_test_set_actor_bytes' `
   '-Wl,--export=cc_engine_story_battle_test_actor_byte' `

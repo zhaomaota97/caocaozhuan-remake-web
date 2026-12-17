@@ -22,6 +22,7 @@ constexpr std::int32_t kSaveNoticeDialog = 339;
 constexpr std::int32_t kSaveConfirmDialog = 340;
 constexpr std::int32_t kItemOverviewDialog = 325;
 constexpr std::int32_t kTerrainOverviewDialog = 335;
+constexpr std::int32_t kTreasureCatalogDialog = 333;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -79,6 +80,23 @@ constexpr std::int32_t kTerrainOverviewHeaderHeight = 16;
 constexpr std::int32_t kTerrainOverviewRowHeight = 49;
 constexpr std::int32_t kTerrainOverviewVisibleRows = 6;
 constexpr std::int32_t kTerrainOverviewRows = 28;
+constexpr std::int32_t kTreasureCatalogWindowWidth = 526;
+constexpr std::int32_t kTreasureCatalogWindowHeight = 435;
+constexpr Rect kTreasureCatalogClientRect{8, 31, 510, 396};
+constexpr Rect kTreasureCatalogConfirmRect{202, 137, 75, 21};
+constexpr std::int32_t kTreasureCatalogCardControl = 1045;
+constexpr std::int32_t kTreasureCatalogColumns = 3;
+constexpr std::int32_t kTreasureCatalogVisibleRows = 6;
+constexpr std::int32_t kTreasureCatalogCardWidth = 170;
+constexpr std::int32_t kTreasureCatalogCardHeight = 66;
+constexpr std::int32_t kTreasureCatalogEntryCount = 50;
+constexpr std::int32_t kTreasureCatalogMaximumScrollRow =
+    (kTreasureCatalogEntryCount - 1) / kTreasureCatalogColumns -
+    kTreasureCatalogVisibleRows + 1;
+constexpr std::int32_t kTreasureDetailWindowWidth = 308;
+constexpr std::int32_t kTreasureDetailWindowHeight = 224;
+constexpr Rect kTreasureDetailClientRect{3, 3, 302, 218};
+constexpr Rect kTreasureDetailConfirmRect{228, 192, 68, 20};
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
@@ -260,6 +278,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   terrain_overview_selected_row_ = -1;
   terrain_overview_hovered_row_ = -1;
   terrain_overview_scroll_row_ = 0;
+  treasure_catalog_hovered_index_ = -1;
+  treasure_catalog_scroll_row_ = 0;
+  treasure_catalog_detail_index_ = -1;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
   environment_combo_open_ = false;
@@ -441,6 +462,9 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   item_overview_selected_row_ = -1;
   item_overview_hovered_row_ = -1;
   item_overview_scroll_row_ = 0;
+  treasure_catalog_hovered_index_ = -1;
+  treasure_catalog_scroll_row_ = 0;
+  treasure_catalog_detail_index_ = -1;
   if (resource == kLoadDialog || resource == kSaveDialog) {
     save_dialog_selected_row_ = 0;
     pending_save_action_ = resource == kSaveDialog ? 101 : 102;
@@ -463,11 +487,30 @@ void StartupApplication::close_native_dialog() noexcept {
   item_overview_hovered_tab_ = -1;
   item_overview_hovered_row_ = -1;
   terrain_overview_hovered_row_ = -1;
+  treasure_catalog_hovered_index_ = -1;
+  treasure_catalog_detail_index_ = -1;
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
   const auto dialog = native_dialog_rect();
+  if (native_dialog_resource_ == kTreasureCatalogDialog) {
+    if (treasure_catalog_detail_index_ >= 0) {
+      return hit_test_treasure_catalog_detail_confirm(x, y)
+                 ? kNativeDialogConfirmControl
+                 : -1;
+    }
+    const auto client = native_dialog_client_rect();
+    if (contains(Rect{client.x + kTreasureCatalogConfirmRect.x,
+                      client.y + kTreasureCatalogConfirmRect.y,
+                      kTreasureCatalogConfirmRect.width,
+                      kTreasureCatalogConfirmRect.height},
+                 x, y)) {
+      return kNativeDialogConfirmControl;
+    }
+    return hit_test_treasure_catalog_card(x, y) >= 0
+               ? kTreasureCatalogCardControl : -1;
+  }
   if (native_dialog_resource_ == kTerrainOverviewDialog) {
     const auto local_x = x - dialog.x - kTerrainOverviewClientRect.x;
     const auto local_y = y - dialog.y - kTerrainOverviewClientRect.y;
@@ -634,6 +677,7 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 102) open_native_dialog(kLoadDialog);
   if (command == 40147) open_native_dialog(kItemOverviewDialog);
   if (command == 40150) open_native_dialog(kTerrainOverviewDialog);
+  if (command == 40151) open_native_dialog(kTreasureCatalogDialog);
   if (command == 109) story_.end_player_turn();
   if (command == 110) story_.select_next_unacted_friendly();
   if (command == 101 || command == 102) queued_command_ = 0;
@@ -654,6 +698,12 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
         hit_test_item_overview_row(client_x, client_y);
     terrain_overview_hovered_row_ =
         hit_test_terrain_overview_row(client_x, client_y);
+    treasure_catalog_hovered_index_ =
+        hit_test_treasure_catalog_card(client_x, client_y);
+    if (native_dialog_resource_ == kTreasureCatalogDialog &&
+        treasure_catalog_detail_open()) {
+      native_dialog_close_hovered_ = false;
+    }
     save_dialog_hovered_row_ = -1;
     if ((native_dialog_resource_ == kLoadDialog ||
          native_dialog_resource_ == kSaveDialog) &&
@@ -778,6 +828,8 @@ void StartupApplication::pointer_up() noexcept {
         apply_native_dialog_control(kNativeDialogConfirmControl);
       } else if (native_dialog_resource_ == kTerrainOverviewDialog) {
         apply_native_dialog_control(kNativeDialogConfirmControl);
+      } else if (native_dialog_resource_ == kTreasureCatalogDialog) {
+        apply_native_dialog_control(kNativeDialogConfirmControl);
       } else {
         close_native_dialog();
       }
@@ -803,7 +855,8 @@ void StartupApplication::pointer_up() noexcept {
          native_dialog_resource_ == kSaveConfirmDialog ||
          native_dialog_resource_ == kSaveNoticeDialog ||
          native_dialog_resource_ == kItemOverviewDialog ||
-         native_dialog_resource_ == kTerrainOverviewDialog) &&
+         native_dialog_resource_ == kTerrainOverviewDialog ||
+         native_dialog_resource_ == kTreasureCatalogDialog) &&
         pressed >= 0 && pressed == hovered) {
       apply_native_dialog_control(pressed);
     }
@@ -853,6 +906,26 @@ void StartupApplication::pointer_up() noexcept {
 
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
+  if (native_dialog_resource_ == kTreasureCatalogDialog) {
+    if (control_id == kNativeDialogConfirmControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      if (treasure_catalog_detail_index_ >= 0) {
+        treasure_catalog_detail_index_ = -1;
+        native_dialog_hovered_control_ = -1;
+        native_dialog_pressed_control_ = -1;
+      } else {
+        close_native_dialog();
+      }
+      return;
+    }
+    if (control_id == kTreasureCatalogCardControl &&
+        treasure_catalog_hovered_index_ >= 0) {
+      treasure_catalog_detail_index_ = treasure_catalog_hovered_index_;
+      native_dialog_hovered_control_ = -1;
+      return;
+    }
+    return;
+  }
   if (native_dialog_resource_ == kTerrainOverviewDialog) {
     if (control_id == kNativeDialogConfirmControl) {
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -1048,6 +1121,42 @@ void StartupApplication::keep_terrain_overview_selection_visible() noexcept {
       std::clamp(terrain_overview_scroll_row_, 0, maximum);
 }
 
+std::int32_t StartupApplication::hit_test_treasure_catalog_card(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kTreasureCatalogDialog ||
+      treasure_catalog_detail_index_ >= 0) {
+    return -1;
+  }
+  const auto client = native_dialog_client_rect();
+  const auto local_x = x - client.x;
+  const auto local_y = y - client.y;
+  if (local_x < 0 || local_y < 0 ||
+      local_x >= kTreasureCatalogColumns * kTreasureCatalogCardWidth ||
+      local_y >= kTreasureCatalogVisibleRows * kTreasureCatalogCardHeight) {
+    return -1;
+  }
+  const auto column = local_x / kTreasureCatalogCardWidth;
+  const auto row = local_y / kTreasureCatalogCardHeight;
+  const auto index = (treasure_catalog_scroll_row_ + row) *
+                         kTreasureCatalogColumns + column;
+  return index >= 0 && index < kTreasureCatalogEntryCount ? index : -1;
+}
+
+bool StartupApplication::hit_test_treasure_catalog_detail_confirm(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kTreasureCatalogDialog ||
+      treasure_catalog_detail_index_ < 0) {
+    return false;
+  }
+  const auto origin_x = (client_width() - kTreasureDetailWindowWidth) / 2;
+  const auto origin_y = (client_height() - kTreasureDetailWindowHeight) / 2;
+  const Rect confirm{
+      origin_x + kTreasureDetailClientRect.x + kTreasureDetailConfirmRect.x,
+      origin_y + kTreasureDetailClientRect.y + kTreasureDetailConfirmRect.y,
+      kTreasureDetailConfirmRect.width, kTreasureDetailConfirmRect.height};
+  return contains(confirm, x, y);
+}
+
 bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
   if (direction == 0) {
     return false;
@@ -1065,6 +1174,13 @@ bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
         0, kTerrainOverviewRows - kTerrainOverviewVisibleRows);
     terrain_overview_scroll_row_ =
         std::clamp(terrain_overview_scroll_row_ + step, 0, maximum);
+    return true;
+  }
+  if (native_dialog_resource_ == kTreasureCatalogDialog) {
+    if (treasure_catalog_detail_index_ >= 0) return true;
+    treasure_catalog_scroll_row_ = std::clamp(
+        treasure_catalog_scroll_row_ + step, 0,
+        kTreasureCatalogMaximumScrollRow);
     return true;
   }
   return false;
@@ -1124,6 +1240,62 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   }
 
   if (native_dialog_visible()) {
+    if (native_dialog_resource_ == kTreasureCatalogDialog) {
+      if (treasure_catalog_detail_index_ >= 0) {
+        if (virtual_key == vk_escape || virtual_key == vk_f10) {
+          treasure_catalog_detail_index_ = -1;
+          return true;
+        }
+        if (virtual_key == vk_enter || virtual_key == vk_space) {
+          apply_native_dialog_control(kNativeDialogConfirmControl);
+          return true;
+        }
+        return false;
+      }
+      if (virtual_key == vk_escape || virtual_key == vk_f10) {
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        close_native_dialog();
+        return true;
+      }
+      if (virtual_key == vk_enter || virtual_key == vk_space) {
+        if (treasure_catalog_hovered_index_ >= 0) {
+          treasure_catalog_detail_index_ = treasure_catalog_hovered_index_;
+        } else {
+          apply_native_dialog_control(kNativeDialogConfirmControl);
+        }
+        return true;
+      }
+      if (virtual_key == vk_home || virtual_key == vk_end ||
+          virtual_key == vk_left || virtual_key == vk_right ||
+          virtual_key == vk_up || virtual_key == vk_down) {
+        auto index = treasure_catalog_hovered_index_;
+        if (index < 0) index = treasure_catalog_scroll_row_ * kTreasureCatalogColumns;
+        if (virtual_key == vk_home) index = 0;
+        if (virtual_key == vk_end) index = kTreasureCatalogEntryCount - 1;
+        if (virtual_key == vk_left && index % kTreasureCatalogColumns != 0) --index;
+        if (virtual_key == vk_right &&
+            index % kTreasureCatalogColumns != kTreasureCatalogColumns - 1 &&
+            index + 1 < kTreasureCatalogEntryCount) ++index;
+        if (virtual_key == vk_up) index = std::max(0, index - kTreasureCatalogColumns);
+        if (virtual_key == vk_down) {
+          index = std::min(kTreasureCatalogEntryCount - 1,
+                           index + kTreasureCatalogColumns);
+        }
+        treasure_catalog_hovered_index_ = index;
+        const auto index_row = index / kTreasureCatalogColumns;
+        if (index_row < treasure_catalog_scroll_row_) {
+          treasure_catalog_scroll_row_ = index_row;
+        } else if (index_row >= treasure_catalog_scroll_row_ +
+                                     kTreasureCatalogVisibleRows) {
+          treasure_catalog_scroll_row_ =
+              index_row - kTreasureCatalogVisibleRows + 1;
+        }
+        treasure_catalog_scroll_row_ = std::clamp(
+            treasure_catalog_scroll_row_, 0, kTreasureCatalogMaximumScrollRow);
+        return true;
+      }
+      return false;
+    }
     if (native_dialog_resource_ == kTerrainOverviewDialog) {
       if (virtual_key == vk_escape || virtual_key == vk_enter ||
           virtual_key == vk_space || virtual_key == vk_f10) {
@@ -1462,6 +1634,11 @@ void StartupApplication::set_native_dialog_message_width(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
+  if (native_dialog_resource_ == kTreasureCatalogDialog) {
+    return {(client_width() - kTreasureCatalogWindowWidth) / 2,
+            (client_height() - kTreasureCatalogWindowHeight) / 2,
+            kTreasureCatalogWindowWidth, kTreasureCatalogWindowHeight};
+  }
   if (native_dialog_resource_ == kTerrainOverviewDialog) {
     return {(client_width() - kTerrainOverviewWindowWidth) / 2,
             (client_height() - kTerrainOverviewWindowHeight) / 2,
@@ -1506,7 +1683,9 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client =
-      native_dialog_resource_ == kTerrainOverviewDialog
+      native_dialog_resource_ == kTreasureCatalogDialog
+          ? kTreasureCatalogClientRect
+          : native_dialog_resource_ == kTerrainOverviewDialog
           ? kTerrainOverviewClientRect
           : native_dialog_resource_ == kItemOverviewDialog
           ? kItemOverviewClientRect
@@ -1527,6 +1706,23 @@ Rect StartupApplication::native_dialog_client_rect() const noexcept {
 }
 
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
+  if (native_dialog_resource_ == kTreasureCatalogDialog) {
+    if (treasure_catalog_detail_index_ >= 0) {
+      const auto origin_x = (client_width() - kTreasureDetailWindowWidth) / 2;
+      const auto origin_y = (client_height() - kTreasureDetailWindowHeight) / 2;
+      return {origin_x + kTreasureDetailClientRect.x +
+                  kTreasureDetailConfirmRect.x,
+              origin_y + kTreasureDetailClientRect.y +
+                  kTreasureDetailConfirmRect.y,
+              kTreasureDetailConfirmRect.width,
+              kTreasureDetailConfirmRect.height};
+    }
+    const auto client = native_dialog_client_rect();
+    return {client.x + kTreasureCatalogConfirmRect.x,
+            client.y + kTreasureCatalogConfirmRect.y,
+            kTreasureCatalogConfirmRect.width,
+            kTreasureCatalogConfirmRect.height};
+  }
   if (native_dialog_resource_ == kSaveConfirmDialog) {
     return native_dialog_control_rect(kSaveConfirmYesControl);
   }
@@ -1551,7 +1747,8 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
   if (native_dialog_resource_ == kItemOverviewDialog ||
-      native_dialog_resource_ == kTerrainOverviewDialog) {
+      native_dialog_resource_ == kTerrainOverviewDialog ||
+      native_dialog_resource_ == kTreasureCatalogDialog) {
     return native_dialog_confirm_rect();
   }
   if (native_dialog_resource_ != kEnvironmentDialog &&
@@ -1566,6 +1763,18 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_control_rect(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kTreasureCatalogDialog) {
+    if (control_id == kNativeDialogConfirmControl) {
+      return native_dialog_confirm_rect();
+    }
+    if (control_id == kTreasureCatalogCardControl) {
+      const auto client = native_dialog_client_rect();
+      return {client.x, client.y,
+              kTreasureCatalogColumns * kTreasureCatalogCardWidth,
+              kTreasureCatalogVisibleRows * kTreasureCatalogCardHeight};
+    }
+    return {};
+  }
   if (native_dialog_resource_ == kTerrainOverviewDialog) {
     const auto client = native_dialog_client_rect();
     if (control_id == kTerrainOverviewListControl) {
@@ -1677,6 +1886,8 @@ bool StartupApplication::native_dialog_control_default(
       return control_id == kNativeDialogConfirmControl;
     case kItemOverviewDialog:
       return control_id == kNativeDialogConfirmControl;
+    case kTreasureCatalogDialog:
+      return control_id == kNativeDialogConfirmControl;
     case kEnvironmentDialog: return control_id == kEnvironmentConfirmControl;
     case kVersionInfoDialog: return control_id == kNativeDialogConfirmControl;
     case kSaveConfirmDialog: return control_id == kSaveConfirmYesControl;
@@ -1686,7 +1897,8 @@ bool StartupApplication::native_dialog_control_default(
 }
 
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
-  return native_dialog_resource_ == kTerrainOverviewDialog ||
+  return native_dialog_resource_ == kTreasureCatalogDialog ||
+         native_dialog_resource_ == kTerrainOverviewDialog ||
          native_dialog_resource_ == kItemOverviewDialog ||
          native_dialog_resource_ == kVersionInfoDialog ||
          native_dialog_resource_ == kEnvironmentDialog ||

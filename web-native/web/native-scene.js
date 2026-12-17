@@ -2071,6 +2071,323 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   }
 }
 
+function drawNativeBorderlessWindowFrame(context, scene, x, y, width, height) {
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, width - 2, height - 2);
+  const face = saveListSurface(scene, 'dialogFace');
+  fillNativePattern(context, face, x + 2, y + 2, width - 4, height - 4, 0, 0);
+  context.fillStyle = '#696969';
+  context.fillRect(x + width - 1, y + 1, 1, height - 2);
+  context.fillStyle = '#7f7f7f';
+  context.fillRect(x + 1, y + height - 1, width - 2, 1);
+}
+
+function drawNativeTreasureCatalogFrame(context, scene, x, y, width, height) {
+  const image = scene.nativeDialogs.treasureCatalogWindow;
+  const captionHeight = 31;
+  context.fillStyle = '#000000';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#f3f3f3';
+  context.fillRect(x, y, width, captionHeight);
+  if (image) {
+    const leftWidth = Math.min(210, image.naturalWidth, width);
+    context.drawImage(image, 0, 0, leftWidth, captionHeight,
+      x, y, leftWidth, captionHeight);
+    if (width > 20) {
+      context.drawImage(
+        image,
+        Math.max(0, image.naturalWidth - 20), 0, 20, captionHeight,
+        x + width - 20, y, 20, captionHeight,
+      );
+    }
+  }
+  const face = saveListSurface(scene, 'dialogFace');
+  fillNativePattern(context, face, x + 8, y + 31, width - 16, height - 39, 0, 0);
+}
+
+function drawNativeTreasureButton(
+  context, engine, scene, x, y, width, height,
+) {
+  const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
+    engine._cc_engine_native_dialog_hovered_control() === 2;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = pressed ? '#696969' : '#ffffff';
+  context.fillRect(x, y, width - 1, 1);
+  context.fillStyle = pressed ? '#ffffff' : '#696969';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+  const bytes = encodeNativeGbkText('\u786e\u5b9a');
+  const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  drawGlyphBytes(
+    context, scene.dialogFont, bytes,
+    x + Math.trunc((width - textWidth) / 2),
+    y + Math.trunc((height - scene.dialogFont.height) / 2),
+    '#000000', width - 8, scene.dialogFont.cellWidth, 16,
+  );
+  drawNativeDefaultButtonOuterFrame(context, x, y, width, height);
+}
+
+function nativeTreasureDiscovered(engine, entry) {
+  if (Number.isInteger(entry.discoveryFlagIndex) &&
+      typeof engine._cc_engine_story_item_discovered === 'function') {
+    return engine._cc_engine_story_item_discovered(entry.discoveryFlagIndex) !== 0;
+  }
+  return entry.discovered !== false;
+}
+
+function nativeTreasureCardText(entry, discovered) {
+  const number = String(entry.number).padStart(2, '0');
+  if (!discovered) return `No.${number}: \u672a\u77e5`;
+  return `No.${number}: ${entry.name}`;
+}
+
+function drawNativeTreasureCard(
+  context, scene, entry, discovered, x, y, width, height,
+) {
+  context.save();
+  context.beginPath();
+  context.rect(x, y, width, height);
+  context.clip();
+  drawNativeBorderlessWindowFrame(context, scene, x, y, width, height);
+  const iconIndex = discovered ? (entry.iconIndex & 0xff) : 0x68;
+  const icon = scene.nativeDialogs.itemIcons.get(iconIndex);
+  if (icon) context.drawImage(icon, x + 14, y + 15, 27, 30);
+  const title = encodeNativeGbkText(nativeTreasureCardText(entry, discovered));
+  drawGlyphBytes(
+    context, scene.dialogFont, title,
+    x + 51, y + 14, discovered ? '#000000' : '#808080',
+    width - 55, scene.dialogFont.cellWidth, 12,
+  );
+  if (discovered && entry.additionalEffectText) {
+    drawGlyphBytes(
+      context, scene.dialogFont,
+      encodeNativeGbkText(entry.additionalEffectText),
+      x + 51, y + 41, '#000000', width - 55,
+      scene.dialogFont.cellWidth, 12,
+    );
+  }
+  context.restore();
+}
+
+function drawTreasureGroupBox(context, scene, x, y, rect, label) {
+  const left = x + rect[0];
+  const top = y + rect[1];
+  const right = left + Math.max(0, rect[2] - 2);
+  const bottom = top + Math.max(6, rect[3] - 2);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(left, top + 6, 7, 1);
+  context.fillRect(left, top + 6, 1, Math.max(0, bottom - top - 5));
+  context.fillRect(right, top + 6, 1, Math.max(0, bottom - top - 5));
+  context.fillRect(left, bottom, Math.max(0, right - left + 1), 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(left, top + rect[3] - 1, rect[2], 1);
+  const labelBytes = encodeNativeGbkText(label);
+  const labelWidth = nativeTextDisplayUnits(labelBytes) * scene.dialogFont.cellWidth;
+  const labelRight = left + 9 + Math.ceil(labelWidth) + 2;
+  context.fillRect(left + 1, top + 7, rect[2] - 3, 1);
+  context.fillRect(left + 1, top + 7, 1, rect[3] - 9);
+  context.fillRect(left + rect[2] - 1, top + 7, 1, rect[3] - 9);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(labelRight, top + 6, Math.max(0, right - labelRight + 1), 1);
+  drawGlyphBytes(
+    context, scene.dialogFont, labelBytes, left + 9, top,
+    '#000000', labelWidth + 2, scene.dialogFont.cellWidth, 12,
+  );
+}
+
+function drawNativeTreasureDetail(context, engine, scene, entry) {
+  const template = scene.nativeDialogs.templates.get(167);
+  if (!template || !entry) return;
+  const [windowWidth, windowHeight] =
+    template.nativeWindowPixels ?? [308, 224];
+  const [clientOriginX, clientOriginY] =
+    template.nativeClientOriginPixels ?? [3, 3];
+  const [clientWidth, clientHeight] =
+    template.nativeClientPixels ?? [302, 218];
+  const originX = engine._cc_engine_client_origin_x() +
+    Math.trunc((engine._cc_engine_client_width() - windowWidth) / 2);
+  const originY = engine._cc_engine_client_origin_y() +
+    Math.trunc((engine._cc_engine_client_height() - windowHeight) / 2);
+  const controls = new Map(template.controls.map((control) => [control.id, control]));
+  const dynamicIds = new Set([
+    2, 1016, 1023, 1018, 1025, 1455, 1070, 1045, 1452, 1017,
+    1472, 1473, 1474, 1475, 1476, 1477, 1478,
+    1479, 1480, 1481, 1482, 1483, 1484,
+  ]);
+  drawNativeBorderlessWindowFrame(
+    context, scene, originX, originY, windowWidth, windowHeight,
+  );
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(originX + clientOriginX, originY + clientOriginY,
+    clientWidth, 1);
+  context.fillRect(originX + clientOriginX, originY + clientOriginY,
+    1, clientHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(originX + clientOriginX,
+    originY + clientOriginY + clientHeight - 1, clientWidth, 1);
+  context.fillRect(originX + clientOriginX + clientWidth - 1,
+    originY + clientOriginY, 1, clientHeight);
+
+  for (const control of template.controls) {
+    const rect = control.nativeRectPixels;
+    if (!rect || ((control.style ?? 0) & 0xf) !== 7) continue;
+    drawTreasureGroupBox(
+      context, scene, originX, originY, rect,
+      typeof control.text === 'string' ? control.text : '',
+    );
+  }
+  for (const control of template.controls) {
+    const rect = control.nativeRectPixels;
+    if (!rect || dynamicIds.has(control.id) ||
+        ((control.style ?? 0) & 0xf) === 7 ||
+        typeof control.text !== 'string' || control.text.length === 0) {
+      continue;
+    }
+    drawGlyphBytes(
+      context, scene.dialogFont, encodeNativeGbkText(control.text),
+      originX + rect[0], originY + rect[1], '#000000',
+      rect[2], scene.dialogFont.cellWidth, rect[3],
+    );
+  }
+  const drawValue = (id, text, align = 'left', color = '#000000') => {
+    const rect = controls.get(id)?.nativeRectPixels;
+    if (!rect) return;
+    const bytes = encodeNativeGbkText(String(text ?? ''));
+    const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+    const left = align === 'right'
+      ? originX + rect[0] + rect[2] - textWidth
+      : originX + rect[0];
+    drawGlyphBytes(
+      context, scene.dialogFont, bytes, left, originY + rect[1], color,
+      Math.max(1, rect[2]), scene.dialogFont.cellWidth, rect[3],
+    );
+  };
+  const discovered = nativeTreasureDiscovered(engine, entry);
+  const icon = scene.nativeDialogs.itemIcons.get(
+    discovered ? (entry.iconIndex & 0xff) : 0x68,
+  );
+  const iconRect = controls.get(1045)?.nativeRectPixels;
+  if (icon && iconRect) {
+    context.drawImage(
+      icon, originX + iconRect[0], originY + iconRect[1],
+      iconRect[2], iconRect[3],
+    );
+  }
+  drawValue(1016, discovered ? entry.name : '\u672a\u77e5');
+  drawValue(1452, '1', 'right');
+  drawValue(1023, entry.categoryLabel);
+  drawValue(1018, entry.price === null ? '--' : entry.price, 'right');
+  drawValue(1025, discovered ? entry.effectText : '');
+  drawValue(1455, discovered ? entry.additionalEffectText : '');
+  const descriptionRect = controls.get(1070)?.nativeRectPixels ?? [12, 102, 194, 84];
+  if (discovered && entry.description) {
+    nativeWrappedGlyphLines(
+      entry.description, scene.dialogFont.cellWidth, descriptionRect[2] - 2,
+    ).slice(0, Math.max(1, Math.floor(descriptionRect[3] / 12))).forEach(
+      (line, index) => drawGlyphBytes(
+        context, scene.dialogFont, line,
+        originX + descriptionRect[0] + 1,
+        originY + descriptionRect[1] + index * 12,
+        '#000000', descriptionRect[2] - 2, scene.dialogFont.cellWidth, 12,
+      ),
+    );
+  }
+  for (let index = 0; index < 13; index += 1) {
+    const control = controls.get(1472 + index);
+    const rect = control?.nativeRectPixels;
+    if (!rect || typeof control.text !== 'string') continue;
+    drawGlyphBytes(
+      context, scene.dialogFont, encodeNativeGbkText(control.text),
+      originX + rect[0], originY + rect[1],
+      discovered && entry.equipGroups?.[index] ? '#000000' : '#a0a0a0',
+      rect[2], scene.dialogFont.cellWidth, rect[3],
+    );
+  }
+  const confirm = controls.get(2)?.nativeRectPixels ?? [228, 192, 68, 20];
+  drawNativeTreasureButton(
+    context, engine, scene,
+    originX + confirm[0], originY + confirm[1], confirm[2], confirm[3],
+  );
+}
+
+function drawNativeTreasureCatalogDialog(context, engine, scene) {
+  const catalog = scene.nativeDialogs.treasureCatalog;
+  if (!catalog?.entries?.length) return false;
+  const canvas = context.canvas;
+  const originX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_x();
+  const originY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_y();
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const clientX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_client_x();
+  const clientY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_client_y();
+  const clientWidth = engine._cc_engine_native_dialog_client_width();
+  const clientHeight = engine._cc_engine_native_dialog_client_height();
+  const scroll = engine._cc_engine_treasure_catalog_scroll_row();
+  const hovered = engine._cc_engine_treasure_catalog_hovered_index();
+  const detailIndex = engine._cc_engine_treasure_catalog_detail_index();
+  const columns = 3;
+  const visibleRows = 6;
+  const cardWidth = 170;
+  const cardHeight = 66;
+
+  drawNativeTreasureCatalogFrame(context, scene, originX, originY, width, height);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(clientX, clientY, clientWidth, clientHeight);
+  context.save();
+  context.beginPath();
+  context.rect(clientX, clientY, clientWidth, clientHeight);
+  context.clip();
+  for (let row = 0; row < visibleRows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const index = (scroll + row) * columns + column;
+      const entry = catalog.entries[index];
+      if (!entry) continue;
+      drawNativeTreasureCard(
+        context, scene, entry, nativeTreasureDiscovered(engine, entry),
+        clientX + column * cardWidth, clientY + row * cardHeight,
+        cardWidth, cardHeight,
+      );
+    }
+  }
+  context.restore();
+
+  const scrollbarX = clientX + clientWidth - 16;
+  const totalRows = Math.ceil(catalog.entries.length / columns);
+  drawNativeItemScrollbar(
+    context, scrollbarX, clientY, clientHeight,
+    totalRows, visibleRows, scroll,
+  );
+  const found = catalog.entries.filter((entry) =>
+    nativeTreasureDiscovered(engine, entry)).length;
+  drawGlyphBytes(
+    context, scene.dialogFont,
+    encodeNativeGbkText(`Find: ${found} / ${catalog.entries.length}`),
+    clientX + 6, clientY + 141, '#000000', 240,
+    scene.dialogFont.cellWidth, 12,
+  );
+  drawNativeTreasureButton(
+    context, engine, scene, clientX + 202, clientY + 137, 75, 21,
+  );
+
+  canvas.dataset.treasureCatalogRows = String(catalog.entries.length);
+  canvas.dataset.treasureCatalogScroll = String(scroll);
+  canvas.dataset.treasureCatalogHovered = String(hovered);
+  canvas.dataset.treasureCatalogDetail = String(detailIndex);
+  if (detailIndex >= 0 && catalog.entries[detailIndex]) {
+    drawNativeTreasureDetail(
+      context, engine, scene, catalog.entries[detailIndex],
+    );
+  }
+  return true;
+}
+
 export function drawNativeDialog(context, engine, scene, saveRows = []) {
   const resource = engine._cc_engine_native_dialog_resource();
   const canvas = context.canvas;
@@ -2094,6 +2411,10 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   }
   if (resource === 335) {
     drawNativeTerrainOverviewDialog(context, engine, scene);
+    return;
+  }
+  if (resource === 333) {
+    drawNativeTreasureCatalogDialog(context, engine, scene);
     return;
   }
   if ((resource !== 348 && resource !== 107 && resource !== 337 &&
@@ -2901,7 +3222,7 @@ export async function loadNativeScene(engine) {
     environmentCheckboxUnchecked,
     saveLoad, saveSave, saveConfirm, saveNotice,
     saveConfirmClient, saveNoticeClient, itemOverviewWindow,
-    terrainOverviewWindow, terrainMovement, terrainIcons,
+    terrainOverviewWindow, treasureCatalogWindow, terrainMovement, terrainIcons,
   ] =
     await Promise.all([
       loadBytes('system-face-pattern-48x48.bin'),
@@ -2927,6 +3248,7 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/save-notice-client.png'),
       loadImageAsset('native-dialog/325.png'),
       loadImageAsset('native-dialog/335.png'),
+      loadImageAsset('native-dialog/333.png'),
       loadJsonAsset('terrain-movement.json'),
       Promise.all(Array.from({ length: 28 }, (_, terrainId) =>
         loadImageAsset(
@@ -2939,6 +3261,9 @@ export async function loadNativeScene(engine) {
   );
   const itemCatalog = JSON.parse(
     new TextDecoder().decode(await loadBytes('item-catalog.json')),
+  );
+  const treasureCatalog = JSON.parse(
+    new TextDecoder().decode(await loadBytes('treasure-catalog.json')),
   );
   const nativeMenuPopups = await Promise.all(
     [0, 1, 2].map(async (root) => {
@@ -2958,6 +3283,10 @@ export async function loadNativeScene(engine) {
   const itemIconIndices = new Set(itemCatalog.entries.map(
     (entry) => nativeItemRecordBytes(entry)[0x13] ?? 0xff,
   ));
+  for (const entry of treasureCatalog.entries) {
+    itemIconIndices.add(entry.iconIndex & 0xff);
+  }
+  itemIconIndices.add(0x68);
   const itemIcons = new Map();
   await Promise.all([...itemIconIndices].map(async (iconIndex) => {
     if (iconIndex === 0xff) return;
@@ -3985,10 +4314,12 @@ export async function loadNativeScene(engine) {
       saveNoticeClient,
       itemOverviewWindow,
       terrainOverviewWindow,
+      treasureCatalogWindow,
       terrainMovement,
       terrainIcons,
       terrainNames,
       itemCatalog,
+      treasureCatalog,
       itemIcons,
       saveListPattern: systemFacePattern,
       saveListSurfaces: new Map(),
