@@ -6,7 +6,7 @@
 namespace caocao::game {
 namespace {
 
-constexpr Rect kApplicationMenuWindow{215, 134, 209, 172};
+constexpr Rect kApplicationMenuWindow{210, 129, 219, 182};
 constexpr Rect kApplicationMenuButtons[] = {
     {230, 171, 176, 30},
     {230, 201, 176, 30},
@@ -61,6 +61,15 @@ constexpr TopMenuItemSpec kIntelligenceMenuItems[] = {
     {0, {0, 132, 164, 9}},
     {40073, {0, 141, 164, 22}},
 };
+constexpr TopMenuItemSpec kSpeedMenuItems[] = {
+    {0x7e80, {0, 0, 80, 22}},
+    {0x7e81, {0, 22, 80, 22}},
+    {0x7e82, {0, 44, 80, 22}},
+    {0x7e83, {0, 66, 80, 22}},
+};
+constexpr TopMenuItemSpec kEditorMenuItems[] = {
+    {0x7e90, {0, 0, 220, 22}},
+};
 constexpr TopMenuRootSpec kTopMenuRoots[] = {
     // APPMENU was measured in window coordinates: roots begin at (8,31)
     // and popups at (23,43). Input is client-relative, so subtract the native
@@ -68,8 +77,8 @@ constexpr TopMenuRootSpec kTopMenuRoots[] = {
     {{5, -15, 38, 19}, {20, -3, 140, 75}, kFileMenuItems, 4},
     {{43, -15, 38, 19}, {140, -3, 176, 66}, kFunctionMenuItems, 3},
     {{81, -15, 38, 19}, {260, -3, 164, 163}, kIntelligenceMenuItems, 8},
-    {{119, -15, 38, 19}, {119, -3, 0, 0}, nullptr, 0},
-    {{157, -15, 58, 19}, {157, -3, 0, 0}, nullptr, 0},
+    {{119, -15, 38, 19}, {119, -3, 80, 88}, kSpeedMenuItems, 4},
+    {{157, -15, 58, 19}, {157, -3, 220, 22}, kEditorMenuItems, 1},
 };
 
 constexpr Rect kRosterListRect{14, 34, 569, 230};
@@ -82,6 +91,22 @@ constexpr std::int32_t kRosterListControl = 1026;
 constexpr std::int32_t kRosterFriendlyControl = 1033;
 constexpr std::int32_t kRosterEnemyControl = 1043;
 constexpr std::int32_t kDialogConfirmControl = 2;
+
+constexpr Rect kClassEditorWindow{18, 12, 604, 416};
+constexpr Rect kClassEditorList{12, 30, 268, 348};
+constexpr std::int32_t kClassEditorRowHeight = 16;
+constexpr std::int32_t kClassEditorVisibleRows = 21;
+constexpr std::int32_t kClassEditorDecreaseControl = -20;
+constexpr std::int32_t kClassEditorIncreaseControl = -21;
+constexpr std::int32_t kClassEditorRestoreControl = -22;
+constexpr std::int32_t kClassEditorRestoreAllControl = -23;
+constexpr std::int32_t kClassEditorCloseControl = -24;
+constexpr std::int32_t kClassEditorListControl = -25;
+constexpr Rect kClassEditorDecreaseRect{310, 171, 32, 24};
+constexpr Rect kClassEditorIncreaseRect{394, 171, 32, 24};
+constexpr Rect kClassEditorRestoreRect{292, 217, 144, 28};
+constexpr Rect kClassEditorRestoreAllRect{292, 251, 144, 28};
+constexpr Rect kClassEditorCloseRect{492, 376, 96, 28};
 
 constexpr const char* kPressVideoAsset = "assets/video/Press.webm";
 constexpr const char* kLogoVideoAsset = "assets/video/Logo.webm";
@@ -104,7 +129,10 @@ StartupApplication::StartupApplication() noexcept { reset(0); }
 
 void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   stage_ = Stage::press_video;
-  third_wave_deadline_ms_ = now_ms;
+  host_now_ms_ = now_ms;
+  scaled_now_ms_ = now_ms;
+  speed_multiplier_ = 1;
+  third_wave_deadline_ms_ = scaled_now_ms_;
   focused_ = true;
   menu_visible_ = false;
   hovered_menu_ = -1;
@@ -113,6 +141,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   pointer_consumed_ = false;
   close_top_menu();
   close_native_dialog();
+  close_class_editor();
   audio_head_ = 0;
   audio_count_ = 0;
   story_.reset();
@@ -123,25 +152,38 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
 }
 
 void StartupApplication::update(std::uint32_t now_ms) noexcept {
+  advance_clock(now_ms);
   // 0x42B95E: PRESS.AVI, LOGO.E5[12], a three-second hold, LOGO.AVI and the
   // application-menu surface. Only the static third-wave frame is timed here;
   // the host reports decoder completion for the two video boundaries.
   if (stage_ == Stage::third_wave_still &&
-      static_cast<std::int32_t>(now_ms - third_wave_deadline_ms_) >= 0) {
+      static_cast<std::int32_t>(scaled_now_ms_ - third_wave_deadline_ms_) >= 0) {
     stage_ = Stage::logo_video;
   }
   if (stage_ == Stage::opening_scene) {
-    story_.update(now_ms);
+    story_.update(scaled_now_ms_);
     if (story_.complete()) queue_completed_story();
   }
 }
 
 void StartupApplication::media_finished(std::int32_t media, std::uint32_t now_ms) noexcept {
+  advance_clock(now_ms);
   if (media == 0 && stage_ == Stage::press_video) {
-    enter_third_wave(now_ms);
+    enter_third_wave(scaled_now_ms_);
   } else if (media == 1 && stage_ == Stage::logo_video) {
     enter_application_menu();
   }
+}
+
+void StartupApplication::advance_clock(std::uint32_t host_now_ms) noexcept {
+  const std::uint32_t elapsed = host_now_ms - host_now_ms_;
+  host_now_ms_ = host_now_ms;
+  scaled_now_ms_ += elapsed * static_cast<std::uint32_t>(speed_multiplier_);
+}
+
+void StartupApplication::set_speed_multiplier(std::int32_t multiplier) noexcept {
+  speed_multiplier_ =
+      multiplier == 2 || multiplier == 3 || multiplier == 5 ? multiplier : 1;
 }
 
 void StartupApplication::enter_third_wave(std::uint32_t now_ms) noexcept {
@@ -209,6 +251,9 @@ void StartupApplication::set_focus(bool focused) noexcept {
     native_dialog_hovered_control_ = -1;
     native_dialog_pressed_control_ = -1;
     native_dialog_hovered_row_ = -1;
+    class_editor_hovered_control_ = -1;
+    class_editor_pressed_control_ = -1;
+    class_editor_hovered_row_ = -1;
   }
 }
 
@@ -235,7 +280,7 @@ std::int32_t StartupApplication::hit_test_top_menu_root(
 
 std::int32_t StartupApplication::hit_test_top_menu_item(
     std::int32_t x, std::int32_t y) const noexcept {
-  if (!focused_ || top_menu_root_ < 0 || top_menu_root_ >= 3) return -1;
+  if (!focused_ || top_menu_root_ < 0 || top_menu_root_ >= kTopMenuCount) return -1;
   const auto& root = kTopMenuRoots[top_menu_root_];
   for (std::int32_t index = 0; index < root.item_count; ++index) {
     auto rect = root.items[index].rect;
@@ -247,7 +292,8 @@ std::int32_t StartupApplication::hit_test_top_menu_item(
 }
 
 void StartupApplication::open_top_menu(std::int32_t root) noexcept {
-  if (root < 0 || root >= 3) {
+  if (root < 0 || root >= kTopMenuCount ||
+      kTopMenuRoots[root].items == nullptr || kTopMenuRoots[root].item_count == 0) {
     close_top_menu();
     return;
   }
@@ -269,6 +315,11 @@ void StartupApplication::dispatch_top_menu_command(std::int32_t command) noexcep
   queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
   queued_command_ = command;
   switch (command) {
+    case 0x7e80: set_speed_multiplier(1); break;
+    case 0x7e81: set_speed_multiplier(2); break;
+    case 0x7e82: set_speed_multiplier(3); break;
+    case 0x7e83: set_speed_multiplier(5); break;
+    case 0x7e90: open_class_editor(); break;
     case 105:
     case 106:
     case 40147:
@@ -325,6 +376,125 @@ void StartupApplication::close_native_dialog() noexcept {
   native_dialog_selected_row_ = -1;
   native_dialog_list_scroll_row_ = 0;
   native_dialog_row_count_ = 0;
+}
+
+void StartupApplication::open_class_editor() noexcept {
+  close_top_menu();
+  close_native_dialog();
+  class_editor_visible_ = true;
+  class_editor_rect_ = kClassEditorWindow;
+  class_editor_selected_class_ = 0;
+  class_editor_scroll_row_ = 0;
+  class_editor_hovered_row_ = -1;
+  class_editor_hovered_control_ = -1;
+  class_editor_pressed_control_ = -1;
+  for (std::int32_t class_id = 0; class_id < StoryRuntime::kClassCount;
+       ++class_id) {
+    const auto range = story_.class_attack_range(class_id);
+    class_editor_original_ranges_[static_cast<std::size_t>(class_id)] =
+        static_cast<std::uint8_t>(range < 0 ? 0 : range);
+  }
+}
+
+void StartupApplication::close_class_editor() noexcept {
+  class_editor_visible_ = false;
+  class_editor_rect_ = {};
+  class_editor_selected_class_ = 0;
+  class_editor_scroll_row_ = 0;
+  class_editor_hovered_row_ = -1;
+  class_editor_hovered_control_ = -1;
+  class_editor_pressed_control_ = -1;
+}
+
+std::int32_t StartupApplication::class_editor_list_visible_rows() const noexcept {
+  return std::min<std::int32_t>(StoryRuntime::kClassCount,
+                                kClassEditorVisibleRows);
+}
+
+void StartupApplication::scroll_class_editor(std::int32_t rows) noexcept {
+  const auto maximum =
+      std::max<std::int32_t>(0, StoryRuntime::kClassCount - kClassEditorVisibleRows);
+  class_editor_scroll_row_ =
+      std::clamp(class_editor_scroll_row_ + rows, 0, maximum);
+  class_editor_selected_class_ =
+      std::clamp(class_editor_selected_class_, class_editor_scroll_row_,
+                 class_editor_scroll_row_ + kClassEditorVisibleRows - 1);
+}
+
+std::int32_t StartupApplication::hit_test_class_editor_control(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (!focused_ || !class_editor_visible_ || !contains(class_editor_rect_, x, y)) {
+    return -1;
+  }
+  const auto local_x = x - class_editor_rect_.x;
+  const auto local_y = y - class_editor_rect_.y;
+  if (contains(kClassEditorList, local_x, local_y)) return kClassEditorListControl;
+  if (contains(kClassEditorDecreaseRect, local_x, local_y)) {
+    return kClassEditorDecreaseControl;
+  }
+  if (contains(kClassEditorIncreaseRect, local_x, local_y)) {
+    return kClassEditorIncreaseControl;
+  }
+  if (contains(kClassEditorRestoreRect, local_x, local_y)) {
+    return kClassEditorRestoreControl;
+  }
+  if (contains(kClassEditorRestoreAllRect, local_x, local_y)) {
+    return kClassEditorRestoreAllControl;
+  }
+  if (contains(kClassEditorCloseRect, local_x, local_y)) {
+    return kClassEditorCloseControl;
+  }
+  return -1;
+}
+
+std::int32_t StartupApplication::hit_test_class_editor_row(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (hit_test_class_editor_control(x, y) != kClassEditorListControl) return -1;
+  const auto local_x = x - class_editor_rect_.x;
+  const auto local_y = y - class_editor_rect_.y;
+  if (local_x >= kClassEditorList.x + kClassEditorList.width - 12) return -1;
+  const auto row =
+      (local_y - kClassEditorList.y) / kClassEditorRowHeight;
+  const auto class_id = class_editor_scroll_row_ + row;
+  return row >= 0 && row < kClassEditorVisibleRows &&
+                 class_id < StoryRuntime::kClassCount
+             ? class_id
+             : -1;
+}
+
+void StartupApplication::change_class_editor_range(std::int32_t delta) noexcept {
+  const auto current = story_.class_attack_range(class_editor_selected_class_);
+  if (current < 0) return;
+  const auto range = std::clamp(current + delta, 0, 31);
+  if (story_.set_class_attack_range(class_editor_selected_class_, range)) {
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+  }
+}
+
+void StartupApplication::restore_class_editor_range() noexcept {
+  if (class_editor_selected_class_ < 0 ||
+      class_editor_selected_class_ >= StoryRuntime::kClassCount) {
+    return;
+  }
+  const auto range = static_cast<std::int32_t>(
+      class_editor_original_ranges_[static_cast<std::size_t>(
+          class_editor_selected_class_)]);
+  if (story_.set_class_attack_range(class_editor_selected_class_, range)) {
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+  }
+}
+
+void StartupApplication::restore_all_class_editor_ranges() noexcept {
+  bool changed = false;
+  for (std::int32_t class_id = 0; class_id < StoryRuntime::kClassCount;
+       ++class_id) {
+    const auto range = static_cast<std::int32_t>(
+        class_editor_original_ranges_[static_cast<std::size_t>(class_id)]);
+    changed = story_.set_class_attack_range(class_id, range) || changed;
+  }
+  if (changed) {
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+  }
 }
 
 void StartupApplication::rebuild_native_dialog_rows() noexcept {
@@ -460,11 +630,23 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
   if (pressed_menu_ >= 0 && pressed_menu_ != hovered_menu_) {
     pressed_menu_ = -1;
   }
+  if (class_editor_visible_) {
+    class_editor_hovered_control_ =
+        hit_test_class_editor_control(client_x, client_y);
+    class_editor_hovered_row_ =
+        hit_test_class_editor_row(client_x, client_y);
+    if (class_editor_pressed_control_ != -1 &&
+        class_editor_pressed_control_ != class_editor_hovered_control_) {
+      class_editor_pressed_control_ = -1;
+    }
+    if (stage_ == Stage::opening_scene) story_.set_pointer(-1, -1);
+    return;
+  }
   if (native_dialog_resource_ != 0) {
     native_dialog_hovered_control_ =
         hit_test_native_dialog_control(client_x, client_y);
     native_dialog_hovered_row_ = hit_test_native_dialog_row(client_x, client_y);
-    if (native_dialog_pressed_control_ >= 0 &&
+    if (native_dialog_pressed_control_ != -1 &&
         native_dialog_pressed_control_ != native_dialog_hovered_control_) {
       native_dialog_pressed_control_ = -1;
     }
@@ -494,6 +676,11 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
 }
 
 void StartupApplication::pointer_down() noexcept {
+  if (class_editor_visible_) {
+    pointer_consumed_ = true;
+    class_editor_pressed_control_ = class_editor_hovered_control_;
+    return;
+  }
   if (native_dialog_resource_ != 0) {
     pointer_consumed_ = true;
     native_dialog_pressed_control_ = native_dialog_hovered_control_;
@@ -529,6 +716,38 @@ void StartupApplication::pointer_down() noexcept {
 }
 
 void StartupApplication::pointer_up() noexcept {
+  if (class_editor_visible_) {
+    pointer_consumed_ = true;
+    const auto pressed = class_editor_pressed_control_;
+    class_editor_pressed_control_ = -1;
+    if (pressed != -1 && pressed != class_editor_hovered_control_) return;
+    switch (pressed) {
+      case kClassEditorListControl:
+        if (class_editor_hovered_row_ >= 0) {
+          class_editor_selected_class_ = class_editor_hovered_row_;
+          queue_audio(
+              {AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        }
+        return;
+      case kClassEditorDecreaseControl:
+        change_class_editor_range(-1);
+        return;
+      case kClassEditorIncreaseControl:
+        change_class_editor_range(1);
+        return;
+      case kClassEditorRestoreControl:
+        restore_class_editor_range();
+        return;
+      case kClassEditorRestoreAllControl:
+        restore_all_class_editor_ranges();
+        return;
+      case kClassEditorCloseControl:
+        close_class_editor();
+        return;
+      default:
+        return;
+    }
+  }
   if (native_dialog_resource_ != 0) {
     pointer_consumed_ = true;
     const auto pressed = native_dialog_pressed_control_;
@@ -575,6 +794,7 @@ void StartupApplication::cancel_pointer() noexcept {
   pressed_menu_ = -1;
   top_menu_pressed_item_ = -1;
   native_dialog_pressed_control_ = -1;
+  class_editor_pressed_control_ = -1;
 }
 
 std::int32_t StartupApplication::take_command() noexcept {
@@ -650,17 +870,18 @@ Rect StartupApplication::top_menu_root_rect(std::int32_t index) const noexcept {
 }
 
 Rect StartupApplication::top_menu_popup_rect(std::int32_t root) const noexcept {
-  return root >= 0 && root < 3 ? kTopMenuRoots[root].popup : Rect{};
+  return root >= 0 && root < kTopMenuCount ? kTopMenuRoots[root].popup : Rect{};
 }
 
 std::int32_t StartupApplication::top_menu_popup_item_count(
     std::int32_t root) const noexcept {
-  return root >= 0 && root < 3 ? kTopMenuRoots[root].item_count : 0;
+  return root >= 0 && root < kTopMenuCount ? kTopMenuRoots[root].item_count : 0;
 }
 
 Rect StartupApplication::top_menu_popup_item_rect(
     std::int32_t root, std::int32_t item) const noexcept {
-  if (root < 0 || root >= 3 || item < 0 || item >= kTopMenuRoots[root].item_count) {
+  if (root < 0 || root >= kTopMenuCount || item < 0 ||
+      item >= kTopMenuRoots[root].item_count) {
     return {};
   }
   auto rect = kTopMenuRoots[root].items[item].rect;
@@ -671,7 +892,8 @@ Rect StartupApplication::top_menu_popup_item_rect(
 
 std::int32_t StartupApplication::top_menu_popup_item_command(
     std::int32_t root, std::int32_t item) const noexcept {
-  return root >= 0 && root < 3 && item >= 0 && item < kTopMenuRoots[root].item_count
+  return root >= 0 && root < kTopMenuCount && item >= 0 &&
+                 item < kTopMenuRoots[root].item_count
              ? kTopMenuRoots[root].items[item].command
              : 0;
 }
@@ -680,6 +902,7 @@ bool StartupApplication::top_menu_popup_item_enabled(
     std::int32_t root, std::int32_t item) const noexcept {
   const auto command = top_menu_popup_item_command(root, item);
   if (command == 0) return false;
+  if ((command >= 0x7e80 && command <= 0x7e83) || command == 0x7e90) return true;
   if (command == 104 || command == 40073) return true;
   return story_.scene_mode() == 3;
 }

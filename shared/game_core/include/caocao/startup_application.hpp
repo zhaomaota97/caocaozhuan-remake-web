@@ -69,6 +69,7 @@ class StartupApplication {
   bool menu_visible() const noexcept { return menu_visible_; }
   std::int32_t hovered_menu() const noexcept { return hovered_menu_; }
   std::int32_t pressed_menu() const noexcept { return pressed_menu_; }
+  std::int32_t speed_multiplier() const noexcept { return speed_multiplier_; }
   std::int32_t take_command() noexcept;
   bool take_pointer_consumed() noexcept;
   bool take_audio(AudioCommand& command) noexcept;
@@ -140,6 +141,32 @@ class StartupApplication {
   std::int32_t native_dialog_list_visible_rows() const noexcept;
   void scroll_native_dialog_list(std::int32_t rows) noexcept;
 
+  // Web counterpart of the native class_range_editor extension. It edits the
+  // same 0x35-byte attack-shape table owned by StoryRuntime.
+  bool class_editor_visible() const noexcept { return class_editor_visible_; }
+  Rect class_editor_rect() const noexcept { return class_editor_rect_; }
+  std::int32_t class_editor_class_count() const noexcept {
+    return StoryRuntime::kClassCount;
+  }
+  std::int32_t class_editor_selected_class() const noexcept {
+    return class_editor_selected_class_;
+  }
+  std::int32_t class_editor_hovered_row() const noexcept {
+    return class_editor_hovered_row_;
+  }
+  std::int32_t class_editor_scroll_row() const noexcept {
+    return class_editor_scroll_row_;
+  }
+  std::int32_t class_editor_list_visible_rows() const noexcept;
+  std::int32_t class_editor_hovered_control() const noexcept {
+    return class_editor_hovered_control_;
+  }
+  std::int32_t class_editor_pressed_control() const noexcept {
+    return class_editor_pressed_control_;
+  }
+  void scroll_class_editor(std::int32_t rows) noexcept;
+  void close_class_editor() noexcept;
+
   const char* window_title() const noexcept;
   const char* presentation_asset() const noexcept;
   const char* menu_asset() const noexcept;
@@ -158,6 +185,8 @@ class StartupApplication {
  private:
   void enter_third_wave(std::uint32_t now_ms) noexcept;
   void enter_application_menu() noexcept;
+  void advance_clock(std::uint32_t host_now_ms) noexcept;
+  void set_speed_multiplier(std::int32_t multiplier) noexcept;
   void queue_completed_story() noexcept;
   void update_queued_story_asset() noexcept;
   void queue_audio(AudioCommand command) noexcept;
@@ -177,9 +206,20 @@ class StartupApplication {
   std::int32_t hit_test_native_dialog_row(std::int32_t x,
                                           std::int32_t y) const noexcept;
   bool click_native_dialog_control(std::int32_t control) noexcept;
+  void open_class_editor() noexcept;
+  std::int32_t hit_test_class_editor_control(std::int32_t x,
+                                             std::int32_t y) const noexcept;
+  std::int32_t hit_test_class_editor_row(std::int32_t x,
+                                         std::int32_t y) const noexcept;
+  void change_class_editor_range(std::int32_t delta) noexcept;
+  void restore_class_editor_range() noexcept;
+  void restore_all_class_editor_ranges() noexcept;
 
   Stage stage_{Stage::press_video};
   std::uint32_t third_wave_deadline_ms_{0};
+  std::uint32_t host_now_ms_{0};
+  std::uint32_t scaled_now_ms_{0};
+  std::int32_t speed_multiplier_{1};
   bool focused_{true};
   bool menu_visible_{false};
   std::int32_t hovered_menu_{-1};
@@ -200,6 +240,15 @@ class StartupApplication {
   std::int32_t native_dialog_hovered_row_{-1};
   std::int32_t native_dialog_selected_row_{-1};
   std::int32_t native_dialog_list_scroll_row_{0};
+  bool class_editor_visible_{false};
+  Rect class_editor_rect_{};
+  std::int32_t class_editor_selected_class_{0};
+  std::int32_t class_editor_hovered_row_{-1};
+  std::int32_t class_editor_scroll_row_{0};
+  std::int32_t class_editor_hovered_control_{-1};
+  std::int32_t class_editor_pressed_control_{-1};
+  std::array<std::uint8_t, StoryRuntime::kClassCount>
+      class_editor_original_ranges_{};
   AudioCommand audio_queue_[8]{};
   std::uint8_t audio_head_{0};
   std::uint8_t audio_count_{0};

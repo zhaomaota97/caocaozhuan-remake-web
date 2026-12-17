@@ -498,6 +498,34 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
   return true;
 }
 
+std::int32_t StoryRuntime::class_attack_range(
+    std::int32_t class_id) const noexcept {
+  if (class_id < 0 || class_id >= kClassCount) return -1;
+  return static_cast<std::int32_t>(
+      class_attack_ranges_[static_cast<std::size_t>(class_id)]);
+}
+
+bool StoryRuntime::set_class_attack_range(std::int32_t class_id,
+                                          std::int32_t range) noexcept {
+  // The native editor writes the byte at Ekd5.exe+0xABFA0+id*0x1B+1 and
+  // accepts the 31 target-shape values used by the reverse-engineered table.
+  if (class_id < 0 || class_id >= kClassCount || range < 0 || range > 31) {
+    return false;
+  }
+  const auto index = static_cast<std::size_t>(class_id);
+  if (class_attack_ranges_[index] == static_cast<std::uint8_t>(range)) {
+    return true;
+  }
+  class_attack_ranges_[index] = static_cast<std::uint8_t>(range);
+  if (battle_selected_slot_ >= 0 &&
+      battle_selected_slot_ < static_cast<std::int32_t>(battle_actors_.size()) &&
+      battle_actors_[static_cast<std::size_t>(battle_selected_slot_)].class_id ==
+          class_id) {
+    rebuild_battle_attack_cells(battle_selected_slot_);
+  }
+  return true;
+}
+
 bool StoryRuntime::load_effect_learning(const std::uint8_t* data,
                                         std::size_t size) noexcept {
   const auto expected = effect_learning_.size() * effect_learning_[0].size();

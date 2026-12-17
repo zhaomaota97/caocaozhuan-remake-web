@@ -208,10 +208,121 @@ try {
       () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 0,
     );
   }
+
+  const speedRoot = await pagePoint(page, 138, -6);
+  await page.mouse.click(speedRoot.x, speedRoot.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window').dataset.topMenuRoot === '3',
+  );
+  const speedItem = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return [
+      engine._cc_engine_top_menu_popup_item_x(3, 1) +
+        engine._cc_engine_top_menu_popup_item_width(3, 1) / 2,
+      engine._cc_engine_top_menu_popup_item_y(3, 1) +
+        engine._cc_engine_top_menu_popup_item_height(3, 1) / 2,
+    ];
+  });
+  const speedPoint = await pagePoint(page, speedItem[0], speedItem[1]);
+  await page.mouse.click(speedPoint.x, speedPoint.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window').dataset.speed === '2',
+  );
+  assert.equal(
+    await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_speed_multiplier()),
+    2,
+  );
+
+  const editorRoot = await pagePoint(page, 180, -6);
+  await page.mouse.click(editorRoot.x, editorRoot.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window').dataset.topMenuRoot === '4',
+  );
+  const editorItem = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return [
+      engine._cc_engine_top_menu_popup_item_x(4, 0) +
+        engine._cc_engine_top_menu_popup_item_width(4, 0) / 2,
+      engine._cc_engine_top_menu_popup_item_y(4, 0) +
+        engine._cc_engine_top_menu_popup_item_height(4, 0) / 2,
+    ];
+  });
+  const editorItemPoint = await pagePoint(page, editorItem[0], editorItem[1]);
+  await page.mouse.click(editorItemPoint.x, editorItemPoint.y);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_class_editor_visible() === 1,
+  );
+
+  const editorInitial = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    return {
+      selected: engine._cc_engine_class_editor_selected_class(),
+      range: engine._cc_engine_story_class_attack_range(0),
+      count: engine._cc_engine_class_editor_class_count(),
+      dataset: document.querySelector('#game-window').dataset.classEditor,
+    };
+  });
+  assert.equal(editorInitial.dataset, '1');
+  assert.equal(editorInitial.selected, 0);
+  assert.equal(editorInitial.count, 53);
+
+  const editorButtonPoint = async (x, y) => {
+    const point = await page.evaluate(([localX, localY]) => {
+      const { engine } = window.caocaoWebTarget;
+      return [
+        engine._cc_engine_class_editor_x() + localX,
+        engine._cc_engine_class_editor_y() + localY,
+      ];
+    }, [x, y]);
+    return pagePoint(page, point[0], point[1]);
+  };
+  const plusPoint = await editorButtonPoint(394 + 16, 171 + 12);
+  await page.mouse.click(plusPoint.x, plusPoint.y);
+  await page.waitForFunction(
+    (range) => window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(0) ===
+      range,
+    Math.min(31, editorInitial.range + 1),
+  );
+
+  const restorePoint = await editorButtonPoint(292 + 72, 217 + 14);
+  await page.mouse.click(restorePoint.x, restorePoint.y);
+  await page.waitForFunction(
+    (range) => window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(0) ===
+      range,
+    editorInitial.range,
+  );
+
+  await page.mouse.click(plusPoint.x, plusPoint.y);
+  await page.waitForFunction(
+    (range) => window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(0) ===
+      range,
+    Math.min(31, editorInitial.range + 1),
+  );
+  const restoreAllPoint = await editorButtonPoint(292 + 72, 251 + 14);
+  await page.mouse.click(restoreAllPoint.x, restoreAllPoint.y);
+  await page.waitForFunction(
+    (range) => window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(0) ===
+      range,
+    editorInitial.range,
+  );
+  assert.equal(
+    await page.evaluate(
+      () => window.caocaoWebTarget.engine._cc_engine_story_set_class_attack_range(0, 32),
+    ),
+    0,
+  );
+
+  const closePoint = await editorButtonPoint(492 + 48, 376 + 14);
+  await page.mouse.click(closePoint.x, closePoint.y);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_class_editor_visible() === 0,
+  );
   assert.deepEqual(pageErrors, []);
   console.log(
     `top-menu dialogs verified: roster=${roster.rows}/${enemyRows} ` +
-    `resources=${dialogs.map((dialog) => dialog.resource).join(',')}`,
+    `resources=${dialogs.map((dialog) => dialog.resource).join(',')} ` +
+    `speed=2x classEditor=${editorInitial.count}`,
   );
 } finally {
   await browser.close();

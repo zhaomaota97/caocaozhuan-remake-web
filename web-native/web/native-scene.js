@@ -25,12 +25,19 @@ const APP_MENU_ITEM_BYTES = [
     'b1a6ceefcdbcbcf8', 'caa4c0fbccf5bcfe', 'd5bdb3a1cbf5d0a1cdbc', '',
     'b0e6b1bec7e9b1a8',
   ],
+  ['3178', '3278', '3378', '3578'],
+  ['b1e0bcadb1f8d6d6b9a5bbf7b7b6cea72e2e2e'],
 ].map((items) => items.map((value) => (value ? hexBytes(value) : new Uint8Array())));
 const ROSTER_HEADER_BYTES = [
   'cee4bdabc3fb', 'b2bfb6d3caf4d0d4', '4c76', '457870', '4850', '4d50',
   'b9a5bbf7', 'beabc9f1', 'b7c0d3f9', 'b1acb7a2', 'cabfc6f8',
 ].map(hexBytes);
 const ROSTER_SEPARATORS = [85, 155, 183, 216, 277, 338, 380, 422, 464, 506, 548];
+const CLASS_EDITOR_TITLE_BYTES = hexBytes('b1f8d6d6b9a5bbf7b7b6cea7b1e0bcadc6f7');
+const CLASS_EDITOR_RESTORE_BYTES = hexBytes('bbd6b8b4cbf9d1a1');
+const CLASS_EDITOR_RESTORE_ALL_BYTES = hexBytes('bbd6b8b4c8abb2bf');
+const CLASS_EDITOR_CLOSE_BYTES = hexBytes('b9d8b1d5');
+const CLASS_EDITOR_RANGE_BYTES = hexBytes('b5b1c7b0b7b6cea7');
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -572,8 +579,18 @@ export function drawNativeTopMenu(context, engine, scene, clientX, clientY) {
     }
     const enabled = engine._cc_engine_top_menu_popup_item_enabled(openRoot, item) !== 0;
     const bytes = APP_MENU_ITEM_BYTES[openRoot]?.[item] ?? new Uint8Array();
+    if (openRoot === 3) {
+      const speed = engine._cc_engine_speed_multiplier();
+      const itemSpeed = [1, 2, 3, 5][item];
+      if (speed === itemSpeed) {
+        context.beginPath();
+        context.fillStyle = '#000000';
+        context.arc(itemX + 10, itemY + Math.trunc(itemHeight / 2), 3, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
     drawGlyphBytes(
-      context, scene.dialogFont, bytes, itemX + 6, itemY + 3,
+      context, scene.dialogFont, bytes, itemX + (openRoot === 3 ? 20 : 6), itemY + 3,
       enabled ? '#000000' : '#a0a0a0', itemWidth - 12, 8, 16,
     );
   }
@@ -704,6 +721,151 @@ function drawNativeRoster(context, engine, scene, dialogX, dialogY) {
     : { x: dialogX + 88, y: dialogY + 277 };
   context.fillStyle = hovered === (friendly ? 1033 : 1043) ? '#ffffff' : '#000000';
   context.fillRect(radio.x + 5, radio.y + 5, 4, 4);
+}
+
+export function drawClassEditor(context, engine, scene, clientX, clientY) {
+  if (!engine._cc_engine_class_editor_visible()) {
+    delete context.canvas.dataset.classEditor;
+    return;
+  }
+  const x = clientX + engine._cc_engine_class_editor_x();
+  const y = clientY + engine._cc_engine_class_editor_y();
+  const width = engine._cc_engine_class_editor_width();
+  const height = engine._cc_engine_class_editor_height();
+  const font = scene.dialogFont;
+  const pressed = engine._cc_engine_class_editor_pressed_control();
+  const hovered = engine._cc_engine_class_editor_hovered_control();
+  const selected = engine._cc_engine_class_editor_selected_class();
+  const hoveredRow = engine._cc_engine_class_editor_hovered_row();
+  const scroll = engine._cc_engine_class_editor_scroll_row();
+  const visibleRows = engine._cc_engine_class_editor_visible_rows();
+  const classCount = engine._cc_engine_class_editor_class_count();
+
+  const drawButton = (buttonX, buttonY, buttonWidth, buttonHeight, control, text) => {
+    const isPressed = pressed === control;
+    const isHovered = hovered === control;
+    context.fillStyle = isPressed ? '#c8c8c8' : isHovered ? '#e8e8e8' : '#d4d0c8';
+    context.fillRect(x + buttonX, y + buttonY, buttonWidth, buttonHeight);
+    context.strokeStyle = isPressed ? '#808080' : '#ffffff';
+    context.beginPath();
+    context.moveTo(x + buttonX + 0.5, y + buttonY + buttonHeight - 0.5);
+    context.lineTo(x + buttonX + 0.5, y + buttonY + 0.5);
+    context.lineTo(x + buttonX + buttonWidth - 0.5, y + buttonY + 0.5);
+    context.stroke();
+    context.strokeStyle = isPressed ? '#ffffff' : '#404040';
+    context.beginPath();
+    context.moveTo(x + buttonX + buttonWidth - 0.5, y + buttonY + 1.5);
+    context.lineTo(x + buttonX + buttonWidth - 0.5, y + buttonY + buttonHeight - 0.5);
+    context.lineTo(x + buttonX + 1.5, y + buttonY + buttonHeight - 0.5);
+    context.stroke();
+    const textWidth = text.length * 8;
+    drawGlyphBytes(
+      context, font, text,
+      x + buttonX + Math.trunc((buttonWidth - textWidth) / 2) + (isPressed ? 1 : 0),
+      y + buttonY + Math.trunc((buttonHeight - 16) / 2) + (isPressed ? 1 : 0),
+      '#000000', buttonWidth - 4, 8, 16,
+    );
+  };
+
+  context.save();
+  context.imageSmoothingEnabled = false;
+  context.fillStyle = '#000000';
+  context.fillRect(x - 1, y - 1, width + 2, height + 2);
+  context.fillStyle = '#d4d0c8';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, width - 2, 1);
+  context.fillRect(x + 1, y + 1, 1, height - 2);
+  context.fillStyle = '#808080';
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillRect(x + width - 2, y + 1, 1, height - 2);
+
+  const gradient = context.createLinearGradient(x + 3, 0, x + width - 3, 0);
+  gradient.addColorStop(0, '#08246e');
+  gradient.addColorStop(0.72, '#356ba8');
+  gradient.addColorStop(1, '#8db4de');
+  context.fillStyle = gradient;
+  context.fillRect(x + 3, y + 3, width - 6, 21);
+  drawGlyphBytes(context, font, CLASS_EDITOR_TITLE_BYTES,
+    x + 7, y + 5, '#ffffff', width - 40, 8, 16);
+
+  const listX = x + 12;
+  const listY = y + 30;
+  const listWidth = 268;
+  const listHeight = 348;
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY, listWidth, listHeight);
+  context.fillStyle = '#404040';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX + 1, listY + 1, listWidth - 1, 1);
+  context.fillRect(listX + 1, listY + 1, 1, listHeight - 1);
+
+  context.save();
+  context.beginPath();
+  context.rect(listX + 1, listY + 1, listWidth - 14, listHeight - 2);
+  context.clip();
+  const classes = scene.unitRow?.classes ?? [];
+  for (let visibleIndex = 0; visibleIndex < visibleRows; visibleIndex += 1) {
+    const classId = scroll + visibleIndex;
+    if (classId >= classCount) break;
+    const rowY = listY + 2 + visibleIndex * 16;
+    if (classId === selected || classId === hoveredRow) {
+      context.fillStyle = classId === selected ? '#000080' : '#d6e6ff';
+      context.fillRect(listX + 2, rowY, listWidth - 16, 16);
+    }
+    const idText = new TextEncoder().encode(`${String(classId).padStart(2, '0')} `);
+    const classText = classes[classId] ?? new Uint8Array();
+    const range = engine._cc_engine_story_class_attack_range(classId);
+    const rangeText = new TextEncoder().encode(` [${range}]`);
+    const rowText = new Uint8Array(idText.length + classText.length + rangeText.length);
+    rowText.set(idText);
+    rowText.set(classText, idText.length);
+    rowText.set(rangeText, idText.length + classText.length);
+    drawGlyphBytes(
+      context, font, rowText, listX + 4, rowY + 1,
+      classId === selected ? '#ffffff' : '#000000', listWidth - 20, 8, 16,
+    );
+  }
+  context.restore();
+
+  if (classCount > visibleRows) {
+    const scrollX = listX + listWidth - 12;
+    context.fillStyle = '#e3e3e3';
+    context.fillRect(scrollX, listY + 1, 11, listHeight - 2);
+    const trackHeight = listHeight - 4;
+    const thumbHeight = Math.max(18, Math.trunc(trackHeight * visibleRows / classCount));
+    const maximum = Math.max(1, classCount - visibleRows);
+    const thumbY = listY + 2 +
+      Math.trunc((trackHeight - thumbHeight) * scroll / maximum);
+    context.fillStyle = '#c0c0c0';
+    context.fillRect(scrollX + 1, thumbY, 9, thumbHeight);
+    context.strokeStyle = '#808080';
+    context.strokeRect(scrollX + 1.5, thumbY + 0.5, 8, thumbHeight - 1);
+  }
+
+  const selectedBytes = classes[selected] ?? new Uint8Array();
+  drawGlyphBytes(context, font, selectedBytes, x + 292, y + 41,
+    '#000000', 180, 8, 16);
+  drawGlyphBytes(context, font, CLASS_EDITOR_RANGE_BYTES, x + 292, y + 72,
+    '#000000', 100, 8, 16);
+  const currentRange = engine._cc_engine_story_class_attack_range(selected);
+  const currentRangeBytes = new TextEncoder().encode(String(currentRange).padStart(2, ' '));
+  drawGlyphBytes(context, font, currentRangeBytes, x + 370, y + 72,
+    '#000000', 32, 8, 16);
+
+  drawButton(310, 171, 32, 24, -20, new TextEncoder().encode('-'));
+  drawButton(394, 171, 32, 24, -21, new TextEncoder().encode('+'));
+  drawButton(292, 217, 144, 28, -22, CLASS_EDITOR_RESTORE_BYTES);
+  drawButton(292, 251, 144, 28, -23, CLASS_EDITOR_RESTORE_ALL_BYTES);
+  drawButton(492, 376, 96, 28, -24, CLASS_EDITOR_CLOSE_BYTES);
+  context.restore();
+
+  context.canvas.dataset.classEditor = '1';
+  context.canvas.dataset.classEditorSelected = String(selected);
+  context.canvas.dataset.classEditorRange = String(currentRange);
+  context.canvas.dataset.classEditorScroll = String(scroll);
 }
 
 export function drawNativeDialog(context, engine, scene, clientX, clientY) {

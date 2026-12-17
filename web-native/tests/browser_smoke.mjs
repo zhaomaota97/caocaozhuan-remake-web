@@ -52,11 +52,23 @@ try {
   await page.waitForFunction(() => document.querySelector('#game-window')?.dataset.stage === 'application_menu');
   await canvas.screenshot({ path: path.join(outputDirectory, 'browser-smoke.png') });
 
-  const firstButtonX = 321;
-  const firstButtonY = 232;
+  const firstButton = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    return {
+      x: engine._cc_engine_client_origin_x() +
+        engine._cc_engine_menu_button_x(0) +
+        engine._cc_engine_menu_button_width(0) / 2,
+      y: engine._cc_engine_client_origin_y() +
+        engine._cc_engine_menu_button_y(0) +
+        engine._cc_engine_menu_button_height(0) / 2,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+    };
+  });
   await page.mouse.click(
-    box.x + (firstButtonX / 646) * box.width,
-    box.y + (firstButtonY / 489) * box.height,
+    box.x + (firstButton.x / firstButton.canvasWidth) * box.width,
+    box.y + (firstButton.y / firstButton.canvasHeight) * box.height,
   );
   await page.waitForFunction(() => {
     const element = document.querySelector('#game-window');

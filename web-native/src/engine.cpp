@@ -215,6 +215,10 @@ std::int32_t cc_engine_hovered_menu() noexcept { return g_application.hovered_me
 
 std::int32_t cc_engine_pressed_menu() noexcept { return g_application.pressed_menu(); }
 
+std::int32_t cc_engine_speed_multiplier() noexcept {
+  return g_application.speed_multiplier();
+}
+
 void cc_engine_pointer_down() noexcept { g_application.pointer_down(); }
 
 void cc_engine_pointer_up() noexcept { g_application.pointer_up(); }
@@ -729,6 +733,20 @@ std::int32_t cc_engine_story_battle_action_menu_enabled(
              : 0;
 }
 
+std::int32_t cc_engine_story_class_attack_range(
+    std::int32_t class_id) noexcept {
+  return g_application.story().class_attack_range(class_id);
+}
+
+std::int32_t cc_engine_story_set_class_attack_range(
+    std::int32_t class_id, std::int32_t range) noexcept {
+  return g_application.story().set_class_attack_range(class_id, range) ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_class_count() noexcept {
+  return caocao::game::StoryRuntime::kClassCount;
+}
+
 std::int32_t cc_engine_native_dialog_resource() noexcept {
   return g_application.native_dialog_resource();
 }
@@ -787,6 +805,62 @@ std::int32_t cc_engine_native_dialog_list_visible_rows() noexcept {
 
 void cc_engine_scroll_native_dialog_list(std::int32_t rows) noexcept {
   g_application.scroll_native_dialog_list(rows);
+}
+
+std::int32_t cc_engine_class_editor_visible() noexcept {
+  return g_application.class_editor_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_class_editor_x() noexcept {
+  return g_application.class_editor_rect().x;
+}
+
+std::int32_t cc_engine_class_editor_y() noexcept {
+  return g_application.class_editor_rect().y;
+}
+
+std::int32_t cc_engine_class_editor_width() noexcept {
+  return g_application.class_editor_rect().width;
+}
+
+std::int32_t cc_engine_class_editor_height() noexcept {
+  return g_application.class_editor_rect().height;
+}
+
+std::int32_t cc_engine_class_editor_class_count() noexcept {
+  return g_application.class_editor_class_count();
+}
+
+std::int32_t cc_engine_class_editor_selected_class() noexcept {
+  return g_application.class_editor_selected_class();
+}
+
+std::int32_t cc_engine_class_editor_hovered_row() noexcept {
+  return g_application.class_editor_hovered_row();
+}
+
+std::int32_t cc_engine_class_editor_scroll_row() noexcept {
+  return g_application.class_editor_scroll_row();
+}
+
+std::int32_t cc_engine_class_editor_visible_rows() noexcept {
+  return g_application.class_editor_list_visible_rows();
+}
+
+std::int32_t cc_engine_class_editor_hovered_control() noexcept {
+  return g_application.class_editor_hovered_control();
+}
+
+std::int32_t cc_engine_class_editor_pressed_control() noexcept {
+  return g_application.class_editor_pressed_control();
+}
+
+void cc_engine_scroll_class_editor(std::int32_t rows) noexcept {
+  g_application.scroll_class_editor(rows);
+}
+
+void cc_engine_close_class_editor() noexcept {
+  g_application.close_class_editor();
 }
 
 void cc_engine_story_pointer_secondary() noexcept {

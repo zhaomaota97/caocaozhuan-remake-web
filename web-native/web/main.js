@@ -1,5 +1,6 @@
 import createEngineModule from "./caocao_core.js";
 import {
+  drawClassEditor,
   drawNativeDialog,
   drawNativeScene,
   drawNativeTopMenu,
@@ -320,12 +321,12 @@ function drawApplicationMenu(engine, loadedImages, hovered, pressed) {
   const y = clientY + engine._cc_engine_menu_y();
   context.drawImage(menu, x, y, engine._cc_engine_menu_width(), engine._cc_engine_menu_height());
 
-  if (hovered >= 0) {
-    const buttonX = clientX + engine._cc_engine_menu_button_x(hovered);
-    const buttonY = clientY + engine._cc_engine_menu_button_y(hovered);
-    const buttonWidth = engine._cc_engine_menu_button_width(hovered);
-    const buttonHeight = engine._cc_engine_menu_button_height(hovered);
-    context.strokeStyle = pressed === hovered ? "#2c2c2c" : "#686868";
+  if (pressed >= 0) {
+    const buttonX = clientX + engine._cc_engine_menu_button_x(pressed);
+    const buttonY = clientY + engine._cc_engine_menu_button_y(pressed);
+    const buttonWidth = engine._cc_engine_menu_button_width(pressed);
+    const buttonHeight = engine._cc_engine_menu_button_height(pressed);
+    context.strokeStyle = "#000000";
     context.lineWidth = 1;
     context.strokeRect(buttonX + 0.5, buttonY + 0.5, buttonWidth - 1, buttonHeight - 1);
   }
@@ -410,6 +411,9 @@ async function start() {
     const path = engine.UTF8ToString(engine._cc_engine_active_video_asset());
     if (path) {
       beginVideo(engine, path);
+      if (activeVideo) {
+        activeVideo.playbackRate = engine._cc_engine_speed_multiplier();
+      }
     } else {
       stopVideo();
     }
@@ -441,6 +445,13 @@ async function start() {
       engine._cc_engine_client_origin_x(),
       engine._cc_engine_client_origin_y(),
     );
+    drawClassEditor(
+      context,
+      engine,
+      nativeScene,
+      engine._cc_engine_client_origin_x(),
+      engine._cc_engine_client_origin_y(),
+    );
     canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
     canvas.dataset.storyDialogue = String(engine._cc_engine_story_dialogue_visible());
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
@@ -456,6 +467,7 @@ async function start() {
     canvas.dataset.topMenuHoveredItem = String(
       engine._cc_engine_top_menu_hovered_item(),
     );
+    canvas.dataset.speed = String(engine._cc_engine_speed_multiplier());
   };
 
   const frame = (time) => {
@@ -513,6 +525,15 @@ async function start() {
   });
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
+    if (engine._cc_engine_class_editor_visible()) {
+      const point = canvasPointToClient(engine, event);
+      const direction = Math.sign(event.deltaY);
+      if (direction !== 0) {
+        engine._cc_engine_scroll_class_editor(direction);
+        engine._cc_engine_set_pointer(point.x, point.y);
+      }
+      return;
+    }
     if (engine._cc_engine_native_dialog_resource() === 0) {
       return;
     }

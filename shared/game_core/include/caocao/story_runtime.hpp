@@ -94,6 +94,7 @@ class StoryRuntime {
   static constexpr std::size_t kScenarioRecordSize = 0x40;
   static constexpr std::size_t kBattleActorCount = 0x73;
   static constexpr std::size_t kPartyIdentityCapacity = 16;
+  static constexpr std::int32_t kClassCount = 0x35;
   static constexpr std::int32_t kClientWidth = 640;
   static constexpr std::int32_t kClientHeight = 440;
 
@@ -135,6 +136,9 @@ class StoryRuntime {
   std::uint8_t battle_occupancy(std::int32_t index) const noexcept;
   std::int32_t battle_width() const noexcept { return battle_width_; }
   std::int32_t battle_height() const noexcept { return battle_height_; }
+  std::int32_t class_attack_range(std::int32_t class_id) const noexcept;
+  bool set_class_attack_range(std::int32_t class_id,
+                              std::int32_t range) noexcept;
   std::int32_t battle_hover_x() const noexcept { return battle_hover_x_; }
   std::int32_t battle_hover_y() const noexcept { return battle_hover_y_; }
   std::int32_t battle_hover_slot() const noexcept { return battle_hover_slot_; }
