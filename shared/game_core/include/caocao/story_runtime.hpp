@@ -260,6 +260,10 @@ class StoryRuntime {
                                 std::int32_t message_speed,
                                 std::int32_t movement_speed) noexcept;
   void set_client_size(std::int32_t width, std::int32_t height) noexcept;
+  void set_screen_metrics(std::int32_t width, std::int32_t height,
+                          std::int32_t client_origin_x,
+                          std::int32_t client_origin_y) noexcept;
+  void set_screen_pointer(std::int32_t x, std::int32_t y) noexcept;
   std::int32_t client_width() const noexcept { return client_width_; }
   std::int32_t client_height() const noexcept { return client_height_; }
   std::int32_t battle_view_width() const noexcept { return battle_view_width_; }
@@ -2016,6 +2020,12 @@ class StoryRuntime {
   std::uint32_t battle_weather_next_tick_ms_{0};
   std::int32_t pointer_x_{0};
   std::int32_t pointer_y_{0};
+  std::int32_t pointer_screen_x_{-1};
+  std::int32_t pointer_screen_y_{-1};
+  std::int32_t screen_width_{0};
+  std::int32_t screen_height_{0};
+  std::int32_t screen_client_origin_x_{0};
+  std::int32_t screen_client_origin_y_{0};
   std::uint32_t battle_next_tick_ms_{0};
   std::int32_t battle_attack_root_slot_{-1};
   std::int32_t battle_attack_attacker_slot_{-1};

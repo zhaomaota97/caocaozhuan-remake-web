@@ -261,6 +261,32 @@ async function strategyDetailConfirmPoint(page) {
   });
 }
 
+async function expectedStrategyDetailClientPoint(page, screenX, screenY) {
+  return page.evaluate(([pointerX, pointerY]) => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    const width = 269;
+    const height = 222;
+    const screenWidth = Math.trunc(window.innerWidth);
+    const screenHeight = Math.trunc(window.innerHeight);
+    const cursorX = Math.trunc(pointerX);
+    const cursorY = Math.trunc(pointerY);
+    let originX = cursorX;
+    if (screenWidth / 2 < cursorX) originX -= width;
+    const scaledY = Math.trunc(
+      (cursorY * height + Math.trunc(screenHeight / 2)) / screenHeight,
+    );
+    let originY = cursorY - scaledY;
+    originY = Math.max(0, Math.min(originY, screenHeight - height));
+    const clientScreenX = Math.trunc(bounds.left) +
+      engine._cc_engine_client_origin_x();
+    const clientScreenY = Math.trunc(bounds.top) +
+      engine._cc_engine_client_origin_y();
+    return { x: originX - clientScreenX, y: originY - clientScreenY };
+  }, [screenX, screenY]);
+}
+
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
   const pageErrors = [];
@@ -330,8 +356,13 @@ try {
   assert.equal(detail.dataset, '1');
   assert.equal(detail.datasetEffect, String(detail.expectedEffectId));
   assert.equal(detail.secondary, 'detail');
-  assert.ok(detail.x >= 0 && detail.x <= 640 - 269, JSON.stringify(detail));
-  assert.ok(detail.y >= 0 && detail.y <= 440 - 222, JSON.stringify(detail));
+  // 0x46F9BA positions this popup from physical desktop coordinates and the
+  // actual cursor, rather than from the 640x440 battlefield client.
+  assert.deepEqual(
+    { x: detail.x, y: detail.y },
+    await expectedStrategyDetailClientPoint(page, secondRow.x, secondRow.y),
+    JSON.stringify({ detail, secondRow }),
+  );
   const confirm = await strategyDetailConfirmPoint(page);
   await page.mouse.move(confirm.x, confirm.y);
   await page.waitForTimeout(30);

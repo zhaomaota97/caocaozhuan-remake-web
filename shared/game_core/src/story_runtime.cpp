@@ -994,6 +994,22 @@ void StoryRuntime::set_client_size(std::int32_t width,
   }
 }
 
+void StoryRuntime::set_screen_metrics(std::int32_t width,
+                                      std::int32_t height,
+                                      std::int32_t client_origin_x,
+                                      std::int32_t client_origin_y) noexcept {
+  screen_width_ = std::max(1, width);
+  screen_height_ = std::max(1, height);
+  screen_client_origin_x_ = client_origin_x;
+  screen_client_origin_y_ = client_origin_y;
+}
+
+void StoryRuntime::set_screen_pointer(std::int32_t x,
+                                      std::int32_t y) noexcept {
+  pointer_screen_x_ = x;
+  pointer_screen_y_ = y;
+}
+
 void StoryRuntime::set_battle_map(std::uint16_t width,
                                   std::uint16_t height) noexcept {
   battle_width_ = width;
@@ -4110,13 +4126,27 @@ void StoryRuntime::open_battle_strategy_detail(std::int32_t client_x,
       battle_strategy_menu_effect_id(battle_strategy_menu_hovered_row_);
   if (battle_strategy_detail_effect_id_ < 0) return;
 
-  // 0x46F9BA selects the cursor side, subtracts a vertically proportional
-  // amount and clamps only the vertical position to the 640x440 client.
-  battle_strategy_detail_x_ =
-      client_x >= client_width_ / 2 ? client_x - kWindowWidth : client_x;
-  auto detail_y = client_y - client_y * kWindowHeight / client_height_;
-  detail_y = std::clamp(detail_y, 0, client_height_ - kWindowHeight);
-  battle_strategy_detail_y_ = detail_y;
+  // 0x46F9BA places this top-level detail window from the physical cursor and
+  // desktop metrics. The result is clamped against the desktop, then converted
+  // back to the shared client canvas used by both hosts.
+  const auto screen_width = screen_width_ > 0 ? screen_width_ : client_width_;
+  const auto screen_height = screen_height_ > 0 ? screen_height_ : client_height_;
+  const auto screen_x = pointer_screen_x_ >= 0
+                            ? pointer_screen_x_
+                            : screen_client_origin_x_ + client_x;
+  const auto screen_y = pointer_screen_y_ >= 0
+                            ? pointer_screen_y_
+                            : screen_client_origin_y_ + client_y;
+  auto origin_x = screen_x;
+  if (screen_width / 2 < screen_x) origin_x -= kWindowWidth;
+  const auto scaled_y = static_cast<std::int32_t>(
+      (static_cast<std::int64_t>(screen_y) * kWindowHeight +
+       screen_height / 2) /
+      screen_height);
+  auto origin_y = screen_y - scaled_y;
+  origin_y = std::clamp(origin_y, 0, std::max(0, screen_height - kWindowHeight));
+  battle_strategy_detail_x_ = origin_x - screen_client_origin_x_;
+  battle_strategy_detail_y_ = origin_y - screen_client_origin_y_;
   battle_strategy_detail_visible_ = true;
   battle_strategy_detail_confirm_hovered_ = false;
   battle_strategy_detail_confirm_pressed_ = false;

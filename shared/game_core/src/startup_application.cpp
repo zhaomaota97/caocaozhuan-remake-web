@@ -1569,6 +1569,7 @@ void StartupApplication::set_screen_pointer(std::int32_t screen_x,
                                             std::int32_t screen_y) noexcept {
   pointer_screen_x_ = screen_x;
   pointer_screen_y_ = screen_y;
+  story_.set_screen_pointer(screen_x, screen_y);
 }
 
 void StartupApplication::set_screen_metrics(std::int32_t width,
@@ -1579,6 +1580,9 @@ void StartupApplication::set_screen_metrics(std::int32_t width,
   screen_height_ = std::max(1, height);
   screen_window_x_ = window_x;
   screen_window_y_ = window_y;
+  story_.set_screen_metrics(
+      screen_width_, screen_height_, window_x + client_origin_x(),
+      window_y + client_origin_y());
 }
 
 void StartupApplication::set_host_viewport(std::int32_t width,
