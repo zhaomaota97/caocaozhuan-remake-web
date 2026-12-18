@@ -1954,11 +1954,12 @@ function drawNativeTerrainOkButton(context, engine, scene, clientX, clientY) {
   const height = 21;
   const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
     engine._cc_engine_native_dialog_hovered_control() === 2;
+  if (!pressed) return;
   context.fillStyle = '#f0f0f0';
   context.fillRect(x, y, width, height);
-  context.fillStyle = pressed ? '#696969' : '#ffffff';
+  context.fillStyle = '#696969';
   context.fillRect(x, y, width - 1, 1);
-  context.fillStyle = pressed ? '#ffffff' : '#696969';
+  context.fillStyle = '#ffffff';
   context.fillRect(x, y + height - 1, width, 1);
   context.fillRect(x + width - 1, y, 1, height);
   const bytes = encodeNativeGbkText('\u786e\u5b9a');
@@ -2221,11 +2222,12 @@ function drawNativeItemOkButton(context, engine, scene, clientX, clientY) {
   const height = 21;
   const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
     engine._cc_engine_native_dialog_hovered_control() === 2;
+  if (!pressed) return;
   context.fillStyle = '#f0f0f0';
   context.fillRect(x, y, width, height);
-  context.fillStyle = pressed ? '#696969' : '#ffffff';
+  context.fillStyle = '#696969';
   context.fillRect(x, y, width - 1, 1);
-  context.fillStyle = pressed ? '#ffffff' : '#696969';
+  context.fillStyle = '#ffffff';
   context.fillRect(x, y + height - 1, width, 1);
   context.fillRect(x + width - 1, y, 1, height);
   const bytes = encodeNativeGbkText('确定');
@@ -2494,6 +2496,16 @@ function drawNativeTreasureButton(
 ) {
   const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
     engine._cc_engine_native_dialog_hovered_control() === 2;
+  if (!pressed && width === 75 && height === 21 &&
+      scene.nativeDialogs.itemOverviewWindow) {
+    // Resource 325's captured OK control is the shared classic Win32
+    // push-button face, including its focused dotted rectangle.
+    context.drawImage(
+      scene.nativeDialogs.itemOverviewWindow,
+      409, 321, 75, 21, x, y, 75, 21,
+    );
+    return;
+  }
   context.fillStyle = '#f0f0f0';
   context.fillRect(x, y, width, height);
   context.fillStyle = pressed ? '#696969' : '#ffffff';

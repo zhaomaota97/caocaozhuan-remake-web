@@ -207,6 +207,47 @@ try {
     itemListWidth: 380,
   });
 
+  const okButtonPixels = await page.evaluate(async () => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const context = canvas.getContext('2d');
+    const x = engine._cc_engine_client_origin_x() +
+      engine._cc_engine_native_dialog_client_x() + 401;
+    const y = engine._cc_engine_client_origin_y() +
+      engine._cc_engine_native_dialog_client_y() + 290;
+    const assetX = engine._cc_engine_native_dialog_client_x() -
+      engine._cc_engine_native_dialog_x() + 401;
+    const assetY = engine._cc_engine_native_dialog_client_y() -
+      engine._cc_engine_native_dialog_y() + 290;
+    const width = 75;
+    const height = 21;
+    const image = new Image();
+    image.src = new URL(
+      'assets/native-scene/native-dialog/325.png', location.href,
+    ).href;
+    await image.decode();
+    const expected = document.createElement('canvas');
+    expected.width = width;
+    expected.height = height;
+    expected.getContext('2d').drawImage(
+      image, assetX, assetY, width, height, 0, 0, width, height,
+    );
+    const wanted = expected.getContext('2d').getImageData(
+      0, 0, width, height,
+    ).data;
+    const actual = context.getImageData(x, y, width, height).data;
+    let difference = 0;
+    for (let index = 0; index < wanted.length; index += 1) {
+      if (wanted[index] !== actual[index]) difference += 1;
+    }
+    return difference;
+  });
+  assert.equal(
+    okButtonPixels,
+    0,
+    'item overview default button must match the native capture',
+  );
+
   const selected = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const listX = engine._cc_engine_native_dialog_control_x(1457);
