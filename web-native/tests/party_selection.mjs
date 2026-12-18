@@ -208,6 +208,7 @@ assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0x10), 1);
 assert.equal(
   engine._cc_engine_story_party_candidate_portrait(candidateIndex(0x23)), 0xd6,
 );
+assert.equal(engine._cc_engine_story_portrait_for_unit(0x23), 0xd6);
 assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0x20), 1);
 assert.equal(
   engine._cc_engine_story_party_candidate_portrait(candidateIndex(8)), 0xe2,

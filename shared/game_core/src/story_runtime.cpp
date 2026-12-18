@@ -13231,18 +13231,11 @@ const StoryPortraitActorState& StoryRuntime::story_portrait_actor(
 
 std::int32_t StoryRuntime::story_portrait_for_unit(
     std::uint16_t unit_id) const noexcept {
-  if (unit_id >= characters_.size()) return portrait_for_unit(unit_id);
-  const auto& character = characters_[unit_id];
-  const auto selector_unit = static_cast<std::uint16_t>(
-      (static_cast<std::uint16_t>(character[0]) |
-       (static_cast<std::uint16_t>(character[1]) << 8)) &
-      0x0fffu);
-  if (selector_unit == 0) return chapter_phase_ < 2 ? 0 : 4;
-  const auto stored = static_cast<std::uint32_t>(character[4]) |
-                      (static_cast<std::uint32_t>(character[5]) << 8) |
-                      (static_cast<std::uint32_t>(character[6]) << 16) |
-                      (static_cast<std::uint32_t>(character[7]) << 24);
-  return static_cast<std::int32_t>(stored + 7u);
+  // Unit information (0x45C697), story-picture records (0x431E13) and the
+  // other character portrait callers all pass the retained record to
+  // 0x4075A7. Keep this entry point on that complete selector rather than the
+  // early stored-portrait-only approximation.
+  return static_cast<std::int32_t>(portrait_for_unit(unit_id));
 }
 
 std::int32_t StoryRuntime::story_text_row_count() const noexcept {
