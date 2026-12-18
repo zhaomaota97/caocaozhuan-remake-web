@@ -172,6 +172,24 @@ function loadVideo(path, mediaId, engine) {
   return videos.get(key);
 }
 
+function storyVideoMediaId(engine, path) {
+  const stage = engine._cc_engine_stage();
+  if (stage === 0 && path.endsWith("Press.webm")) {
+    return 0;
+  }
+  if (stage === 2 && path.endsWith("Logo.webm")) {
+    return 1;
+  }
+  const mode = engine._cc_engine_story_ui_media_mode();
+  if (mode >= 0 && mode <= 3) {
+    // 0x42F754 maps story UI modes 0..3 to completion ids 2..5. In
+    // particular, mode 3 selects PRESS.AVI but still completes as id 5;
+    // inferring the id from the filename incorrectly aliases it with END.AVI.
+    return mode + 2;
+  }
+  return 0;
+}
+
 function beginVideo(engine, path) {
   if (activeVideoAsset === path) {
     return;
@@ -180,16 +198,8 @@ function beginVideo(engine, path) {
     activeVideo.pause();
   }
   activeVideoAsset = path;
-  const mediaId = path.endsWith("Press.webm") && engine._cc_engine_stage() === 0
-    ? 0
-    : path.endsWith("Logo.webm") && engine._cc_engine_stage() === 2
-      ? 1
-      : path.endsWith("Logo.webm")
-        ? 2
-        : path.endsWith("Open.webm")
-          ? 3
-          : 4;
-  activeVideo = loadVideo(path, mediaId ?? 1, engine);
+  const mediaId = storyVideoMediaId(engine, path);
+  activeVideo = loadVideo(path, mediaId, engine);
   activeVideo.playbackRate = nativePlaybackRate();
   activeVideo.currentTime = 0;
   canvas.dataset.video = path;
