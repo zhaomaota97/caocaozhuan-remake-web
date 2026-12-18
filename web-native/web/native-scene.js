@@ -2955,8 +2955,8 @@ function nativeUnitInfoSnapshot(engine, scene) {
     const value = characterByte(0x21 + index) & 0xff;
     return value < 0x80 ? value * 2 : ((value - 0x100) * 2) & 0xff;
   };
-  const tierLabel = (index) => NATIVE_CLASS_ATTRIBUTE_LABELS[
-    characterByte(2 + index) & 0xff
+  const tierLabel = (offset) => NATIVE_CLASS_ATTRIBUTE_LABELS[
+    engine._cc_engine_story_class_growth_byte(classId, offset + 2) & 0xff
   ] ?? '';
   const weaponType = () => {
     for (let index = 0; index < 7; index += 1) {
@@ -3845,6 +3845,9 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoEquipmentLevels = [1392, 1395]
     .map((id) => nativeUnitInfoPageValue(179, id, view) ?? '')
     .join('|');
+  canvas.dataset.unitInfoClassRankBytes = [2, 4, 3, 5, 6]
+    .map((offset) => engine._cc_engine_story_class_growth_byte(view.classId, offset))
+    .join(',');
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
   return true;

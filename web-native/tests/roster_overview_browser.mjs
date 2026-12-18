@@ -180,6 +180,14 @@ try {
       datasetEquipmentEffects: canvas.dataset.unitInfoEquipmentEffects,
       datasetEquipmentLabels: canvas.dataset.unitInfoEquipmentLabels,
       datasetEquipmentLevels: canvas.dataset.unitInfoEquipmentLevels,
+      datasetClassRankBytes: canvas.dataset.unitInfoClassRankBytes,
+      expectedClassRankBytes: (() => {
+        const slot = engine._cc_engine_unit_info_actor_slot();
+        const classId = engine._cc_engine_story_battle_actor_class(slot) & 0xff;
+        return [2, 4, 3, 5, 6]
+          .map((offset) => engine._cc_engine_story_class_growth_byte(classId, offset))
+          .join(',');
+      })(),
       expectedEquipmentLevels: [0, 1].map((index) => {
         const infoUnitId = engine._cc_engine_unit_info_unit_id();
         const itemId = engine._cc_engine_story_character_byte(
@@ -217,6 +225,8 @@ try {
     datasetEquipmentEffects: unitInfoOpened.datasetEquipmentEffects,
     datasetEquipmentLabels: 'Wepon:|Armor:|Sub Item:',
     datasetEquipmentLevels: unitInfoOpened.expectedEquipmentLevels,
+    datasetClassRankBytes: unitInfoOpened.expectedClassRankBytes,
+    expectedClassRankBytes: unitInfoOpened.expectedClassRankBytes,
     expectedEquipmentLevels: unitInfoOpened.expectedEquipmentLevels,
     expectedGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
   });
