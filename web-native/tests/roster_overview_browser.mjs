@@ -177,6 +177,7 @@ try {
       datasetPageResource: canvas.dataset.unitInfoPageResource,
       datasetGaugeMaximums: canvas.dataset.unitInfoGaugeMaximums,
       datasetAbilityValues: canvas.dataset.unitInfoAbilityValues,
+      datasetEquipmentEffects: canvas.dataset.unitInfoEquipmentEffects,
       expectedGaugeMaximums: [0, 2, 1, 3, 4]
         .map((attribute) =>
           engine._cc_engine_story_character_gauge_max(
@@ -201,8 +202,14 @@ try {
     datasetPageResource: '178',
     datasetGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
     datasetAbilityValues: unitInfoOpened.expectedGaugeMaximums,
+    datasetEquipmentEffects: unitInfoOpened.datasetEquipmentEffects,
     expectedGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
   });
+  assert.match(
+    unitInfoOpened.datasetEquipmentEffects.split('|')[0],
+    /^(攻击力|防御力|精神力) \+\d+$/,
+    'equipment text must use the native 0x462005 effect string',
+  );
   assert.ok(unitInfoOpened.unitId >= 0, 'unit info must select a live unit');
   assert.ok(unitInfoOpened.actorSlot >= 0, 'unit info must select a live actor');
 

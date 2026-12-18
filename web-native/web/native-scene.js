@@ -2936,17 +2936,19 @@ function nativeUnitInfoSnapshot(engine, scene) {
   const classId = engine._cc_engine_story_battle_actor_class(slot) & 0xff;
   const equipment = [0, 1, 2].map((index) => {
     const itemId = characterByte(0x2e + index * 3) & 0xff;
+    const level = characterByte(0x2f + index * 3) & 0xff;
     const item = scene.nativeDialogs.itemCatalog.entries.find(
       (candidate) => candidate.id === itemId,
     );
+    const detail = item ? nativeItemDetailEntry(engine, scene, itemId, level) : null;
     return {
       itemId,
-      level: characterByte(0x2f + index * 3) & 0xff,
+      level,
       experience: characterByte(0x30 + index * 3) & 0xff,
       item,
-      name: item?.name ?? '',
-      iconIndex: item ? (nativeItemRecordBytes(item)[0x13] ?? 0xff) : 0xff,
-      effectText: item?.categoryLabel ?? '',
+      name: detail?.name ?? '',
+      iconIndex: detail?.iconIndex ?? 0xff,
+      effectText: detail?.effectText ?? '',
     };
   });
   const rank = (index) => {
@@ -3833,6 +3835,8 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoStrategyCount = String(view.strategies.length);
   canvas.dataset.unitInfoGaugeMaximums = view.gaugeMaximums.join(',');
   canvas.dataset.unitInfoAbilityValues = view.gaugeMaximums.join(',');
+  canvas.dataset.unitInfoEquipmentEffects =
+    view.equipment.map((entry) => entry.effectText).join('|');
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
   return true;
