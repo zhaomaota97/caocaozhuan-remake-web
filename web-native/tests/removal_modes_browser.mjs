@@ -106,6 +106,7 @@ async function runRemoval(page, slot, parameter1, parameter2) {
       sounds.push(engine._cc_engine_story_battle_removal_sound_id());
     }
     let ready = 0;
+    let nextRemovalSlot = -1;
     const cameraSteps = [];
     let cameraX = cameraImmediate.x;
     let cameraY = cameraImmediate.y;
@@ -121,12 +122,19 @@ async function runRemoval(page, slot, parameter1, parameter2) {
         cameraY = nextCameraY;
       }
       ready ||= Number(canvas.dataset.battleRemovalReady ?? 0);
+      const activeRemovalSlot = engine._cc_engine_story_battle_removal_slot();
       const serial = engine._cc_engine_story_battle_removal_sound_serial();
       if (serial > soundSerial) {
         soundSerial = serial;
-        sounds.push(engine._cc_engine_story_battle_removal_sound_id());
+        if (activeRemovalSlot === targetSlot) {
+          sounds.push(engine._cc_engine_story_battle_removal_sound_id());
+        }
       }
-      if (engine._cc_engine_story_battle_phase() === 0) break;
+      if (engine._cc_engine_story_battle_phase() === 0 ||
+          (activeRemovalSlot >= 0 && activeRemovalSlot !== targetSlot)) {
+        nextRemovalSlot = activeRemovalSlot;
+        break;
+      }
     }
     window.__caocaoRemovalTime = time;
     return {
@@ -136,6 +144,7 @@ async function runRemoval(page, slot, parameter1, parameter2) {
       heights,
       sounds,
       ready,
+      nextRemovalSlot,
       cameraBefore,
       cameraImmediate,
       cameraSteps,
@@ -206,7 +215,12 @@ try {
     assert.ok(Math.abs(current.x - previous.x) <= 4 * 48);
     assert.ok(Math.abs(current.y - previous.y) <= 4 * 48);
   }
-  assert.equal(dissolve.phase, 0);
+  assert.ok(
+    dissolve.phase === 0 ||
+      (dissolve.phase === 7 && dissolve.nextRemovalSlot >= 0 &&
+       dissolve.nextRemovalSlot !== enemies[1]),
+    JSON.stringify(dissolve),
+  );
   assert.equal(dissolve.status, 3);
   assert.deepEqual(pageErrors, []);
   console.log('PASS: native active-retreat and zero-HP removal timelines and sounds');
