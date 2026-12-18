@@ -3557,11 +3557,41 @@ function nativeUnitInfoDrawButton(
   const pressed = enabled &&
     engine._cc_engine_native_dialog_hovered_control() === control.id &&
     engine._cc_engine_native_dialog_pressed_control() === control.id;
-  context.fillStyle = '#f0f0f0';
-  context.fillRect(x, y, rect[2], rect[3]);
+  if (!pressed) {
+    const buttonStrip = scene.nativeDialogs.unitInfo?.buttonStrip;
+    const sourceX = control.id === 1027 && !enabled
+      ? 0
+      : control.id === 1028 && enabled
+        ? 60
+        : control.id === 2
+          ? 165
+          : null;
+    if (buttonStrip && sourceX !== null) {
+      context.drawImage(
+        buttonStrip,
+        sourceX, 0, rect[2], rect[3], x, y, rect[2], rect[3],
+      );
+      return;
+    }
+  }
+  fillNativePattern(
+    context,
+    saveListSurface(scene, 'dialogFace'),
+    x,
+    y,
+    rect[2],
+    rect[3],
+    x - originX,
+    y - originY,
+  );
   context.fillStyle = pressed ? '#696969' : '#ffffff';
   context.fillRect(x, y, rect[2] - 1, 1);
   context.fillRect(x, y, 1, rect[3] - 1);
+  if (!pressed) {
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(x + 1, y + rect[3] - 2, rect[2] - 2, 1);
+    context.fillRect(x + rect[2] - 2, y + 1, 1, rect[3] - 2);
+  }
   context.fillStyle = pressed ? '#ffffff' : '#696969';
   context.fillRect(x, y + rect[3] - 1, rect[2], 1);
   context.fillRect(x + rect[2] - 1, y, 1, rect[3]);
@@ -3571,7 +3601,7 @@ function nativeUnitInfoDrawButton(
     context, scene, bytes,
     x + Math.trunc((rect[2] - width) / 2),
     y + Math.trunc((rect[3] - scene.dialogFont.height) / 2),
-    rect[2] - 4, enabled ? '#000000' : '#808080',
+    rect[2] - 4, enabled ? '#000000' : '#a0a0a0',
   );
 }
 
@@ -5271,15 +5301,16 @@ export async function loadNativeScene(engine) {
         loadImageAsset('../ui/unit-info/group-face-205-0.png'),
         Promise.all([3, 4].map((index) =>
           loadImageAsset(`../ui/unit-info/static-1446-background-${index}.png`))),
+        loadImageAsset('native-dialog/unit-info-button-strip-233x20.png'),
       ]).then(([
         groupFaces, messages, progressBrushes, classAttackRanges,
         pageBackground, movementBackground,
         strategyHeader, tabStrips, tabFrames, groups, rootGroups,
-        additionalGroup, staticBackgrounds,
+        additionalGroup, staticBackgrounds, buttonStrip,
       ]) => ({
         groupFaces, messages, progressBrushes, pageBackground, movementBackground,
         strategyHeader, tabStrips, tabFrames, groups, rootGroups,
-        additionalGroup, staticBackgrounds,
+        additionalGroup, staticBackgrounds, buttonStrip,
         attackRanges: new Map(classAttackRanges.map(
           (row) => [row.id, row.range],
         )),

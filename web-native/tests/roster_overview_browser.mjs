@@ -377,6 +377,51 @@ try {
     'unit-info caption must match the native active caption pixels',
   );
 
+  const unitInfoButtonDifferences = await page.evaluate(async () => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    const image = new Image();
+    image.src = new URL(
+      'assets/native-scene/native-dialog/unit-info-button-strip-233x20.png',
+      location.href,
+    ).href;
+    await image.decode();
+    const compare = (sourceX, x, width) => {
+      const expected = document.createElement('canvas');
+      expected.width = width;
+      expected.height = 20;
+      expected.getContext('2d').drawImage(
+        image, sourceX, 0, width, 20, 0, 0, width, 20,
+      );
+      const wanted = expected.getContext('2d').getImageData(
+        0, 0, width, 20,
+      ).data;
+      const actual = context.getImageData(
+        engine._cc_engine_client_origin_x() +
+          engine._cc_engine_native_dialog_client_x() + x,
+        engine._cc_engine_client_origin_y() +
+          engine._cc_engine_native_dialog_client_y() + 284,
+        width,
+        20,
+      ).data;
+      let difference = 0;
+      for (let index = 0; index < wanted.length; index += 1) {
+        if (wanted[index] !== actual[index]) difference += 1;
+      }
+      return difference;
+    };
+    return {
+      previous: compare(0, 6, 60),
+      next: compare(60, 66, 60),
+      confirm: compare(165, 171, 68),
+    };
+  });
+  assert.deepEqual(
+    unitInfoButtonDifferences,
+    { previous: 0, next: 0, confirm: 0 },
+    'unit-info navigation and confirm buttons must use native captured pixels',
+  );
+
   const unitInfoPages = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const canvas = document.querySelector('#game-window');
