@@ -222,6 +222,7 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\rules\class-attack-range
   '-Wl,--export=cc_engine_unit_info_actor_slot' `
   '-Wl,--export=cc_engine_unit_info_strategy_count' `
   '-Wl,--export=cc_engine_unit_info_strategy_effect_id' `
+  '-Wl,--export=cc_engine_unit_info_biography_message_id' `
   '-Wl,--export=cc_engine_unit_info_page' `
   '-Wl,--export=cc_engine_unit_info_can_previous' `
   '-Wl,--export=cc_engine_unit_info_can_next' `

@@ -3542,6 +3542,18 @@ std::int32_t StoryRuntime::unit_info_strategy_effect_id(
              : -1;
 }
 
+std::int32_t StoryRuntime::unit_info_biography_message_id(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 ||
+      slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return -1;
+  }
+  const auto unit_id = battle_actors_[static_cast<std::size_t>(slot)].unit_id;
+  // 0x4783C1 calls 0x40BFE8(unit_id), whose 0xAE bound selects local IMSG
+  // 0x1C2 + unit_id. Larger synthetic records must leave control 0x5A6 empty.
+  return unit_id < 0xae ? static_cast<std::int32_t>(0x1c2 + unit_id) : -1;
+}
+
 std::int32_t StoryRuntime::battle_strategy_menu_mp() const noexcept {
   if (battle_selected_slot_ < 0 ||
       battle_selected_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {

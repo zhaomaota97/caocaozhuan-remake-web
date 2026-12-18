@@ -3002,7 +3002,10 @@ function nativeUnitInfoSnapshot(engine, scene) {
     affiliation: engine._cc_engine_story_battle_actor_affiliation(slot) & 0xff,
     statusText: nativeUnitInfoStatusText(engine, slot),
     equipment,
-    biography: nativeUnitInfoMessage(scene, 450 + unitId),
+    biography: nativeUnitInfoMessage(
+      scene,
+      engine._cc_engine_unit_info_biography_message_id(slot),
+    ),
     classDescription: nativeUnitInfoMessage(scene, 350 + classId),
     strategies,
     battleSummary: (characterByte(0x2a) & 0xff) === 0

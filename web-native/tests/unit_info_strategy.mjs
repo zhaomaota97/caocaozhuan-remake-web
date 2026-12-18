@@ -48,7 +48,7 @@ assert.equal(engine._cc_engine_story_battle_test_set_actor_class_level(0, 0, 10)
 assert.equal(engine._cc_engine_story_battle_test_set_actor_class_level(1, 24, 5), 1);
 assert.equal(engine._cc_engine_story_battle_test_set_actor_class_level(2, 46, 99), 1);
 
-// 0x465A40 without 遁甲天书 only grants the selected unit's class table.
+// 0x465A40 without the strategy-imitation item only grants the selected unit's class table.
 assert.deepEqual(strategyRows(0), [10, 39, 63]);
 
 // 0x407A09 accepts item 78 in the auxiliary slot. The cardinal neighbour's
@@ -60,4 +60,11 @@ assert.equal(
 assert.deepEqual(strategyRows(0), [0, 10, 15, 39, 61, 63]);
 assert.equal(engine._cc_engine_unit_info_strategy_effect_id(0, 6), -1);
 
-console.log('unit information strategies match native class and auxiliary-neighbour rules');
+// 0x4783C1 passes 0x1C2 + unitId to 0x40BFE8 only below the native 0xAE
+// lookup bound; larger records must not borrow another character's biography.
+assert.equal(engine._cc_engine_unit_info_biography_message_id(0), -1);
+place(3, 0x10, 6, 6);
+assert.equal(engine._cc_engine_unit_info_biography_message_id(3), 0x1d2);
+assert.equal(engine._cc_engine_unit_info_biography_message_id(-1), -1);
+
+console.log('unit information strategy and history lookups match native rules');

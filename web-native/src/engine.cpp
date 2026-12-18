@@ -593,6 +593,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_strategy_effect_id(
   return g_application.story().unit_info_strategy_effect_id(slot, index);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_biography_message_id(
+    std::int32_t slot) noexcept {
+  return g_application.story().unit_info_biography_message_id(slot);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_page() noexcept {
   return g_application.unit_info_page();
 }
