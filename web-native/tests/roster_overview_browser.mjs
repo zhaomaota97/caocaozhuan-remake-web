@@ -133,6 +133,51 @@ try {
   });
   assert.ok(opened.rows > 0, 'friendly roster must include live battle actors');
 
+  const rosterCaptionDifferences = await page.evaluate(async () => {
+    const { engine, render } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    const compare = async (path, focused) => {
+      engine._cc_engine_set_focus(focused);
+      render();
+      const image = new Image();
+      image.src = new URL(path, location.href).href;
+      await image.decode();
+      const expected = document.createElement('canvas');
+      expected.width = image.naturalWidth;
+      expected.height = image.naturalHeight;
+      const expectedContext = expected.getContext('2d');
+      expectedContext.drawImage(image, 0, 0);
+      const wanted = expectedContext.getImageData(
+        0, 0, expected.width, expected.height,
+      ).data;
+      const actual = context.getImageData(
+        engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_x(),
+        engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_y(),
+        expected.width,
+        expected.height,
+      ).data;
+      let difference = 0;
+      for (let index = 0; index < wanted.length; index += 1) {
+        if (wanted[index] !== actual[index]) difference += 1;
+      }
+      return difference;
+    };
+    const active = await compare(
+      'assets/native-scene/native-dialog/roster-caption-active.png', 1,
+    );
+    const inactive = await compare(
+      'assets/native-scene/native-dialog/roster-caption-inactive.png', 0,
+    );
+    engine._cc_engine_set_focus(1);
+    render();
+    return { active, inactive };
+  });
+  assert.deepEqual(
+    rosterCaptionDifferences,
+    { active: 0, inactive: 0 },
+    'roster captions must match native active and inactive pixels',
+  );
+
   const selected = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const x = engine._cc_engine_native_dialog_control_x(1026) + 10;

@@ -3946,6 +3946,10 @@ function drawNativeRosterOverviewDialog(context, engine, scene) {
     template.title || '\u90e8\u961f\u60c5\u62a5\u4e00\u89c8',
     nativeDialogFrameInsets(engine, width, height),
   );
+  const rosterCaption = engine._cc_engine_focused() === 1
+    ? scene.nativeDialogs.rosterCaptionActive
+    : scene.nativeDialogs.rosterCaptionInactive;
+  if (rosterCaption) context.drawImage(rosterCaption, originX, originY);
   fillNativePattern(
     context,
     saveListSurface(scene, 'dialogFace'),
@@ -5177,6 +5181,7 @@ export async function loadNativeScene(engine) {
     versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
     environmentActive, environmentInactive, environmentClient,
     environmentCheckboxUnchecked, unitInfoCaptionActive,
+    rosterCaptionActive, rosterCaptionInactive,
     saveLoad, saveSave, saveConfirm, saveNotice,
     saveConfirmClient, saveNoticeClient, itemOverviewWindow,
     terrainOverviewWindow, treasureCatalogWindow, terrainMovement, terrainIcons,
@@ -5199,6 +5204,8 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/environment-settings-client.png'),
       loadImageAsset('native-dialog/environment-checkbox-unchecked.png'),
       loadImageAsset('native-dialog/unit-info-caption-active-285x26.png'),
+      loadImageAsset('native-dialog/roster-caption-active.png'),
+      loadImageAsset('native-dialog/roster-caption-inactive.png'),
       loadImageAsset('native-dialog/save-load.png'),
       loadImageAsset('native-dialog/save-save.png'),
       loadImageAsset('native-dialog/save-confirm.png'),
@@ -6362,6 +6369,8 @@ export async function loadNativeScene(engine) {
       environmentClient,
       environmentCheckboxUnchecked,
       unitInfoCaptionActive,
+      rosterCaptionActive,
+      rosterCaptionInactive,
       environmentCheckboxDiff,
       environmentRadioDiff,
       saveLoad,
