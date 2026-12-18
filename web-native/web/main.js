@@ -180,12 +180,11 @@ function storyVideoMediaId(engine, path) {
   if (stage === 2 && path.endsWith("Logo.webm")) {
     return 1;
   }
-  const mode = engine._cc_engine_story_ui_media_mode();
-  if (mode >= 0 && mode <= 3) {
-    // 0x42F754 maps story UI modes 0..3 to completion ids 2..5. In
-    // particular, mode 3 selects PRESS.AVI but still completes as id 5;
-    // inferring the id from the filename incorrectly aliases it with END.AVI.
-    return mode + 2;
+  const completionId = engine._cc_engine_story_ui_media_completion_id();
+  if (completionId >= 2 && completionId <= 5) {
+    // 0x42F754 maps story UI modes 0..3 to completion ids 2..5. The shared
+    // core owns this mapping so both desktop and Web hosts report the same id.
+    return completionId;
   }
   return 0;
 }

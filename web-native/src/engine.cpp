@@ -2999,6 +2999,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_ui_media_mode() noexcept {
 }
 
 EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_ui_media_completion_id() noexcept {
+  return g_application.story().ui_media_completion_id();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
 cc_engine_story_test_request_ui_media(std::int32_t mode) noexcept {
   return g_application.story().request_ui_media_for_testing(mode) ? 1 : 0;
 }

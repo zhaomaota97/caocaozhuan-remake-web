@@ -428,6 +428,9 @@ class StoryRuntime {
     return battle_session_transition_serial_;
   }
   std::int32_t ui_media_mode() const noexcept { return ui_media_mode_; }
+  std::int32_t ui_media_completion_id() const noexcept {
+    return ui_media_mode_ >= 0 ? ui_media_mode_ + 2 : -1;
+  }
   bool ui_media_active() const noexcept { return ui_media_mode_ >= 0; }
   void finish_ui_media() noexcept;
   bool request_ui_media_for_testing(std::int32_t mode) noexcept;

@@ -32,11 +32,13 @@ const expected = [
 for (const [mode, [asset, rect]] of expected.entries()) {
   assert.equal(engine._cc_engine_story_test_request_ui_media(mode), 1);
   assert.equal(engine._cc_engine_story_ui_media_mode(), mode);
+  assert.equal(engine._cc_engine_story_ui_media_completion_id(), mode + 2);
   assert.deepEqual(activeVideo(), { asset, rect });
 }
 
 assert.equal(engine._cc_engine_story_test_request_ui_media(4), 0);
 assert.equal(engine._cc_engine_story_ui_media_mode(), 3);
+assert.equal(engine._cc_engine_story_ui_media_completion_id(), 5);
 assert.deepEqual(activeVideo(), {
   asset: "assets/video/Press.webm",
   rect: [64, 28, 512, 384],
