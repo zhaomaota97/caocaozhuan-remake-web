@@ -198,6 +198,16 @@ try {
         ) & 0xff;
         return itemId === 0xff ? '' : String(level);
       }).join('|'),
+      expectedEquipmentLabels: [0, 1, 2].map((index) => {
+        const infoUnitId = engine._cc_engine_unit_info_unit_id();
+        const itemId = engine._cc_engine_story_character_byte(
+          infoUnitId, 0x2e + index * 3,
+        ) & 0xff;
+        const item = window.caocaoWebTarget.scene.nativeDialogs.itemCatalog.entries
+          .find((entry) => entry.id === itemId);
+        const name = itemId === 0xff ? '\u65e0' : item?.name || '\u65e0';
+        return ['\u6b66\u5668', '\u62a4\u5177', '\u8f85\u52a9'][index] + '\u2236 ' + name;
+      }).join('|'),
       expectedGaugeMaximums: [0, 2, 1, 3, 4]
         .map((attribute) =>
           engine._cc_engine_story_character_gauge_max(
@@ -223,11 +233,12 @@ try {
     datasetGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
     datasetAbilityValues: unitInfoOpened.expectedGaugeMaximums,
     datasetEquipmentEffects: unitInfoOpened.datasetEquipmentEffects,
-    datasetEquipmentLabels: 'Wepon:|Armor:|Sub Item:',
+    datasetEquipmentLabels: unitInfoOpened.expectedEquipmentLabels,
     datasetEquipmentLevels: unitInfoOpened.expectedEquipmentLevels,
     datasetClassRankBytes: unitInfoOpened.expectedClassRankBytes,
     expectedClassRankBytes: unitInfoOpened.expectedClassRankBytes,
     expectedEquipmentLevels: unitInfoOpened.expectedEquipmentLevels,
+    expectedEquipmentLabels: unitInfoOpened.expectedEquipmentLabels,
     expectedGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
   });
   assert.match(

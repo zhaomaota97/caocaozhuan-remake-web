@@ -3519,6 +3519,14 @@ function nativeUnitInfoPageValue(resource, controlId, view) {
     })[controlId];
   }
   if (resource === 179) {
+    const equipmentTitle = (index) => {
+      const equipment = view.equipment[index];
+      const name = equipment.itemId === 0xff ? '\u65e0' : equipment.name || '\u65e0';
+      return ['\u6b66\u5668', '\u62a4\u5177', '\u8f85\u52a9'][index] + '\u2236 ' + name;
+    };
+    if (controlId === 1391) return equipmentTitle(0);
+    if (controlId === 1394) return equipmentTitle(1);
+    if (controlId === 1397) return equipmentTitle(2);
     if (controlId === 1392) {
       return view.equipment[0].itemId === 0xff ? '' : String(view.equipment[0].level);
     }
@@ -3624,7 +3632,7 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
       );
       const icon = scene.nativeDialogs.itemIcons.get(equipment.iconIndex);
       const rect = control?.nativeRectPixels;
-      if (!rect || !icon || equipment.itemId === 0xff) return;
+      if (!rect || !icon) return;
       const frameWidth = rect[2] + 4;
       const frameHeight = rect[3] + 4;
       context.fillStyle = '#a0a0a0';
@@ -3827,9 +3835,8 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoAbilityValues = view.gaugeMaximums.join(',');
   canvas.dataset.unitInfoEquipmentEffects =
     view.equipment.map((entry) => entry.effectText).join('|');
-  const equipmentTemplate = scene.nativeDialogs.templates.get(179);
   canvas.dataset.unitInfoEquipmentLabels = [1391, 1394, 1397]
-    .map((id) => equipmentTemplate?.controls.find((control) => control.id === id)?.text ?? '')
+    .map((id) => nativeUnitInfoPageValue(179, id, view) ?? '')
     .join('|');
   canvas.dataset.unitInfoEquipmentLevels = [1392, 1395]
     .map((id) => nativeUnitInfoPageValue(179, id, view) ?? '')
