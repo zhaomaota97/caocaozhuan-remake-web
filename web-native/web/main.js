@@ -635,7 +635,21 @@ function drawPresentation(engine, loadedImages, nativeScene) {
   if (presentationPath && loadedImages.has(presentationPath)) {
     const image = loadedImages.get(presentationPath);
     if (stage === 1) {
-      context.drawImage(image, clientX, clientY, image.naturalWidth, image.naturalHeight);
+      // 0x42B6B2 calls 0x47E09B(0, 0x28, 0x280, 400), which copies the
+      // leading 640x400 pixels of LOGO.E5 entry 12 into the client surface.
+      // This is not a scale-to-fit operation: the source is explicitly cropped
+      // to the native rectangle before the Win32 blitter applies its bounds.
+      context.drawImage(
+        image,
+        0,
+        0,
+        640,
+        400,
+        clientX,
+        clientY + 40,
+        640,
+        400,
+      );
     } else {
       context.drawImage(image, clientX, clientY, clientWidth, clientHeight);
     }

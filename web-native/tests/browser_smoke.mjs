@@ -17,6 +17,20 @@ try {
   const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
   const pageErrors = [];
   const battleAssetRequests = [];
+  await page.addInitScript(() => {
+    window.__caocaoDrawImageCalls = [];
+    const nativeDrawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+      if (args[0] instanceof HTMLImageElement && args.length === 9) {
+        window.__caocaoDrawImageCalls.push(args.map((value) =>
+          value instanceof HTMLImageElement
+            ? { width: value.naturalWidth, height: value.naturalHeight, src: value.currentSrc }
+            : value
+        ));
+      }
+      return nativeDrawImage.apply(this, args);
+    };
+  });
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('request', (request) => {
     if (/battle-map-00|Unit_mov\/resource_/.test(request.url())) {
@@ -39,6 +53,27 @@ try {
     engine._cc_engine_media_finished(0, performance.now());
   });
   await page.waitForFunction(() => document.querySelector('#game-window')?.dataset.stage === 'third_wave_still');
+  await page.waitForFunction(() => (window.__caocaoDrawImageCalls ?? []).some((call) =>
+    call[1] === 0 && call[2] === 0 && call[3] === 640 && call[4] === 400
+  ));
+  const thirdWaveDraw = await page.evaluate(() => {
+    const calls = window.__caocaoDrawImageCalls ?? [];
+    return calls.findLast((call) =>
+      call[1] === 0 &&
+      call[2] === 0 &&
+      call[3] === 640 &&
+      call[4] === 400
+    ) ?? null;
+  });
+  assert.ok(
+    thirdWaveDraw,
+    'LOGO.E5 entry 12 must be cropped to the native 640x400 client rectangle',
+  );
+  assert.deepEqual(
+    thirdWaveDraw.slice(5),
+    [3, 86, 640, 400],
+    'LOGO.E5 entry 12 must retain the native client placement',
+  );
   await page.screenshot({ path: path.join(outputDirectory, 'browser-third-wave.png') });
 
   await page.evaluate(() => {
