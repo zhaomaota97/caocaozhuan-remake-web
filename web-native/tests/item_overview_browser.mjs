@@ -248,6 +248,41 @@ try {
     'item overview default button must match the native capture',
   );
 
+  const tabPixels = (index) => page.evaluate(async (selected) => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    const image = new Image();
+    image.src = new URL(
+      `assets/native-scene/native-dialog/item-overview-tabs-selected-${selected}.png`,
+      location.href,
+    ).href;
+    await image.decode();
+    const expected = document.createElement('canvas');
+    expected.width = 120;
+    expected.height = 21;
+    expected.getContext('2d').drawImage(image, 0, 0);
+    const wanted = expected.getContext('2d').getImageData(0, 0, 120, 21).data;
+    const actual = context.getImageData(
+      engine._cc_engine_client_origin_x() +
+        engine._cc_engine_native_dialog_client_x() + 2,
+      engine._cc_engine_client_origin_y() +
+        engine._cc_engine_native_dialog_client_y() + 2,
+      120,
+      21,
+    ).data;
+    let difference = 0;
+    for (let channel = 0; channel < wanted.length; channel += 1) {
+      if (wanted[channel] !== actual[channel]) difference += 1;
+    }
+    return difference;
+  }, index);
+
+  assert.equal(
+    await tabPixels(0),
+    0,
+    'item overview tabs must use the native owner-draw pixels',
+  );
+
   const selected = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const listX = engine._cc_engine_native_dialog_control_x(1457);
@@ -461,6 +496,12 @@ try {
       listWidth: '380',
     },
   });
+
+  assert.equal(
+    await tabPixels(1),
+    0,
+    'item overview tab selection must use the native owner-draw pixels',
+  );
 
   const itemDetail = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;

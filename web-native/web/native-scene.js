@@ -1395,11 +1395,6 @@ const NATIVE_ITEM_EFFECT_LABELS = Object.freeze([
   '运气上升', '等级上升', '兵种上升',
 ]);
 
-const NATIVE_ITEM_OVERVIEW_TABS = Object.freeze([
-  { label: '武器一览', icon: 'item-tab-weapons.png' },
-  { label: '道具一览', icon: 'item-tab-items.png' },
-]);
-
 const NATIVE_TERRAIN_COLUMN_LABELS = Object.freeze([
   '\u5730\u5f62', '\u541b\u4e3b', '\u6b65\u5175', '\u5f13\u5175',
   '\u9a91\u5175', '\u5f13\u9a91', '\u70ae\u8f66', '\u6b66\u672f',
@@ -1731,32 +1726,6 @@ function nativeFitItemColumns(types, requested, clientWidth) {
   return fitted;
 }
 
-function drawNativeItemTab(context, scene, x, y, width, height, tab, active) {
-  context.fillStyle = active ? '#f0f0f0' : '#e3e3e3';
-  context.fillRect(x, y, width, height + 2);
-  context.fillStyle = '#ffffff';
-  context.fillRect(x, y, width, 1);
-  context.fillRect(x, y, 1, height);
-  context.fillStyle = '#a0a0a0';
-  context.fillRect(x, y + height - 1, width, 1);
-  context.fillRect(x + width - 1, y, 1, height);
-  if (active) {
-    context.fillStyle = '#f0f0f0';
-    context.fillRect(x + 1, y + height - 1, width - 2, 2);
-  }
-  drawGlyphBytes(
-    context,
-    scene.dialogFont,
-    encodeNativeGbkText(tab.label),
-    x + 6,
-    y + Math.trunc((height - scene.dialogFont.height) / 2),
-    '#000000',
-    width - 8,
-    scene.dialogFont.cellWidth,
-    16,
-  );
-}
-
 function nativeTerrainAdaptation(value) {
   return NATIVE_TERRAIN_ADAPTATION.find((entry) => value < entry.limit)
     ?? NATIVE_TERRAIN_ADAPTATION.at(-1);
@@ -2014,18 +1983,8 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   // button. The list/tab controls are painted by their owner-draw paths below.
   context.drawImage(scene.nativeDialogs.itemOverviewWindow, originX, originY, width, height);
 
-  for (let index = 0; index < NATIVE_ITEM_OVERVIEW_TABS.length; index += 1) {
-    drawNativeItemTab(
-      context,
-      scene,
-      clientX + 4 + index * 60,
-      clientY + 4,
-      60,
-      18,
-      NATIVE_ITEM_OVERVIEW_TABS[index],
-      index === tab,
-    );
-  }
+  const tabs = scene.nativeDialogs.itemOverviewTabs;
+  if (tabs?.[tab]) context.drawImage(tabs[tab], clientX + 2, clientY + 2);
 
   // Tab control body and ListView client are white with the original
   // single-pixel 3D bevels.
@@ -5293,7 +5252,7 @@ export async function loadNativeScene(engine) {
     environmentCheckboxUnchecked, unitInfoCaptionActive,
     rosterCaptionActive, rosterCaptionInactive, rosterOverviewButton,
     saveLoad, saveSave, saveConfirm, saveNotice,
-    saveConfirmClient, saveNoticeClient, itemOverviewWindow,
+    saveConfirmClient, saveNoticeClient, itemOverviewWindow, itemOverviewTabs,
     terrainOverviewWindow, treasureCatalogWindow, terrainMovement, terrainIcons,
     unitInfoAssets,
   ] =
@@ -5324,6 +5283,8 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/save-confirm-client.png'),
       loadImageAsset('native-dialog/save-notice-client.png'),
       loadImageAsset('native-dialog/325.png'),
+      Promise.all([0, 1].map((index) =>
+        loadImageAsset(`native-dialog/item-overview-tabs-selected-${index}.png`))),
       loadImageAsset('native-dialog/335.png'),
       loadImageAsset('native-dialog/333.png'),
       loadJsonAsset('terrain-movement.json'),
@@ -6493,6 +6454,7 @@ export async function loadNativeScene(engine) {
       saveConfirmClient,
       saveNoticeClient,
       itemOverviewWindow,
+      itemOverviewTabs,
       terrainOverviewWindow,
       treasureCatalogWindow,
       terrainMovement,
