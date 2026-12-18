@@ -1301,7 +1301,7 @@ function drawSmallDialogFrame(
     encodeDialogText(scene, caption),
     x + 20,
     y + 8,
-    '#000000',
+    '#6d6d6d',
     width - 44,
     scene.dialogFont.cellWidth,
     16,

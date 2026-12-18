@@ -255,6 +255,30 @@ try {
   assert.ok(unitInfoOpened.unitId >= 0, 'unit info must select a live unit');
   assert.ok(unitInfoOpened.actorSlot >= 0, 'unit info must select a live actor');
 
+  const unitInfoCaptionColors = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    const x = engine._cc_engine_client_origin_x() +
+      engine._cc_engine_native_dialog_x() + 20;
+    const y = engine._cc_engine_client_origin_y() +
+      engine._cc_engine_native_dialog_y() + 8;
+    const width = engine._cc_engine_native_dialog_width() - 44;
+    const pixels = context.getImageData(x, y, width, 16).data;
+    const colors = new Set();
+    for (let index = 0; index < pixels.length; index += 4) {
+      colors.add(`${pixels[index]},${pixels[index + 1]},${pixels[index + 2]}`);
+    }
+    return [...colors];
+  });
+  assert.ok(
+    unitInfoCaptionColors.includes('109,109,109'),
+    `native small-dialog titles use #6d6d6d: ${JSON.stringify(unitInfoCaptionColors)}`,
+  );
+  assert.ok(
+    !unitInfoCaptionColors.includes('0,0,0'),
+    'native small-dialog titles must not use pure black',
+  );
+
   const unitInfoPages = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const canvas = document.querySelector('#game-window');
