@@ -2492,10 +2492,11 @@ function drawNativeTreasureCatalogFrame(context, scene, x, y, width, height) {
 }
 
 function drawNativeTreasureButton(
-  context, engine, scene, x, y, width, height,
+  context, engine, scene, x, y, width, height, label = '\u786e\u5b9a',
 ) {
   const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
     engine._cc_engine_native_dialog_hovered_control() === 2;
+  context.canvas.dataset.nativeDialogButtonLabel = label;
   if (!pressed && width === 75 && height === 21 &&
       scene.nativeDialogs.itemOverviewWindow) {
     // Resource 325's captured OK control is the shared classic Win32
@@ -2513,7 +2514,7 @@ function drawNativeTreasureButton(
   context.fillStyle = pressed ? '#ffffff' : '#696969';
   context.fillRect(x, y + height - 1, width, 1);
   context.fillRect(x + width - 1, y, 1, height);
-  const bytes = encodeNativeGbkText('\u786e\u5b9a');
+  const bytes = encodeNativeGbkText(label);
   const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
   drawGlyphBytes(
     context, scene.dialogFont, bytes,
@@ -2724,10 +2725,12 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
       rect[2], scene.dialogFont.cellWidth, rect[3],
     );
   }
-  const confirm = controls.get(2)?.nativeRectPixels ?? [228, 192, 68, 20];
+  const confirmControl = controls.get(2);
+  const confirm = confirmControl?.nativeRectPixels ?? [228, 192, 68, 20];
   drawNativeTreasureButton(
     context, engine, scene,
     originX + confirm[0], originY + confirm[1], confirm[2], confirm[3],
+    typeof confirmControl?.text === 'string' ? confirmControl.text : '\u786e\u8ba4',
   );
 }
 

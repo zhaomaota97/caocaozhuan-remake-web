@@ -47,6 +47,7 @@ try {
       detail: engine._cc_engine_treasure_catalog_detail_index(),
       rows: canvas.dataset.treasureCatalogRows,
       datasetScroll: canvas.dataset.treasureCatalogScroll,
+      buttonLabel: canvas.dataset.nativeDialogButtonLabel,
       cursor: canvas.style.cursor,
     };
   });
@@ -63,6 +64,7 @@ try {
     detail: -1,
     rows: '50',
     datasetScroll: '0',
+    buttonLabel: '确定',
     cursor: 'default',
   });
 
@@ -130,10 +132,17 @@ try {
       originX: engine._cc_engine_native_item_detail_origin_x(),
       originY: engine._cc_engine_native_item_detail_origin_y(),
       dataset: document.querySelector('#game-window').dataset.treasureCatalogDetail,
+      buttonLabel: document.querySelector('#game-window').dataset.nativeDialogButtonLabel,
     };
   });
   assert.deepEqual(detailOpened, {
-    resource: 333, detail: 4, open: 1, originX: 222, originY: 71, dataset: '4',
+    resource: 333,
+    detail: 4,
+    open: 1,
+    originX: 222,
+    originY: 71,
+    dataset: '4',
+    buttonLabel: '确认',
   });
 
   const detailDragged = await page.evaluate(() => {
