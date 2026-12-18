@@ -4319,15 +4319,11 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
       drawSaveSlotRows(context, engine, scene, x, y, resource, saveRows);
     } else if (resource === 340) {
       const image = scene.nativeDialogs.saveConfirmClient;
+      drawNativeAssetDialogShell(
+        context, scene, scene.nativeDialogs.saveConfirm,
+        x, y, width, height,
+      );
       if (clientWidth === 182) {
-        // Resource 340 keeps the main application title. The full captured
-        // resource supplies the native caption, close-state layout and frame;
-        // the live client image is then overlaid with its recovered dynamic
-        // message and default-button state.
-        context.drawImage(
-          scene.nativeDialogs.saveConfirm,
-          x, y, width, height,
-        );
         context.drawImage(image, clientX, clientY, 182, 86);
         fillNativePattern(
           context,
@@ -4340,9 +4336,6 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
           0,
         );
       } else {
-        drawSmallDialogFrame(
-          context, scene, x, y, width, height, '三国志曹操传',
-        );
         fillNativePattern(
           context,
           saveListSurface(scene, 'dialogFace'),
@@ -4371,7 +4364,10 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
         12,
       );
     } else {
-      drawSmallDialogFrame(context, scene, x, y, width, height, '确认');
+      drawNativeAssetDialogShell(
+        context, scene, scene.nativeDialogs.saveNotice,
+        x, y, width, height,
+      );
       context.drawImage(
         scene.nativeDialogs.saveNoticeClient,
         clientX, clientY, clientWidth, clientHeight,
@@ -4489,6 +4485,53 @@ function drawNativeSaveDialogFrame(context, scene, image, x, y, width, height) {
   context.drawImage(
     image, 283, 213, 75, 21,
     x + 278, y + 202, 75, 21,
+  );
+  context.restore();
+}
+
+function drawNativeAssetDialogShell(context, scene, image, x, y, width, height) {
+  context.save();
+  context.imageSmoothingEnabled = false;
+  const sourceWidth = image.naturalWidth;
+  const frameWidth = 8;
+  if (width === sourceWidth) {
+    context.drawImage(image, x, y, width, height);
+    context.restore();
+    return;
+  }
+
+  const sourceInteriorWidth = sourceWidth - frameWidth;
+  const extensionWidth = width - sourceWidth;
+  context.drawImage(
+    image,
+    0, 0, sourceInteriorWidth, height,
+    x, y, sourceInteriorWidth, height,
+  );
+  context.fillStyle = '#f3f3f3';
+  context.fillRect(
+    x + sourceInteriorWidth, y, extensionWidth, 31,
+  );
+  fillNativePattern(
+    context,
+    saveListSurface(scene, 'dialogFace'),
+    x + sourceInteriorWidth,
+    y + 31,
+    extensionWidth,
+    height - 36,
+    sourceInteriorWidth - 8,
+    0,
+  );
+  context.fillStyle = '#000000';
+  context.fillRect(
+    x + sourceInteriorWidth,
+    y + height - 5,
+    extensionWidth,
+    5,
+  );
+  context.drawImage(
+    image,
+    sourceInteriorWidth, 0, frameWidth, height,
+    x + width - frameWidth, y, frameWidth, height,
   );
   context.restore();
 }

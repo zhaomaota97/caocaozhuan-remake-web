@@ -447,6 +447,24 @@ try {
     okOffset: 22,
   });
   assert.equal(
+    await dialogRegionAssetDiff(
+      page,
+      'assets/native-scene/native-dialog/save-notice.png',
+      0, 0, 0, 0, 111, 31,
+    ),
+    0,
+    'save notice caption must match the native resource',
+  );
+  assert.equal(
+    await dialogRegionAssetDiff(
+      page,
+      'assets/native-scene/native-dialog/save-notice.png',
+      103, 0, 127, 0, 8, 125,
+    ),
+    0,
+    'save notice right frame must retain the native eight-pixel frame',
+  );
+  assert.equal(
     await clientImageDiff(
       page,
       'assets/native-scene/native-dialog/save-notice-client.png',
@@ -571,6 +589,15 @@ try {
   assert.equal(expanded.yesWidth, 75);
   assert.equal(expanded.noWidth, 75);
   assert.ok(expanded.noX > expanded.yesX);
+  assert.equal(
+    await dialogRegionAssetDiff(
+      page,
+      'assets/native-scene/native-dialog/save-confirm.png',
+      190, 0, expanded.width - 8, 0, 8, 125,
+    ),
+    0,
+    'expanded confirmation must move the native eight-pixel right frame',
+  );
   if (process.env.CAOCAO_CAPTURE) {
     await writeClientCapture(
       page,
