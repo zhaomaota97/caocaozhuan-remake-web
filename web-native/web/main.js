@@ -1185,6 +1185,16 @@ async function start() {
     }
   };
 
+  // 0x44AC28 selects the phase/turn font from the battlefield pixel width:
+  // maps narrower than 15 tiles use 48px, all wider maps use 64px.
+  const battlePhaseTextSize = () => {
+    const widthPixels = Math.max(
+      0,
+      Math.trunc(engine._cc_engine_story_battle_width()),
+    ) * 48;
+    return widthPixels < 0x2d0 ? 48 : 64;
+  };
+
   const beginBattlePhaseTransition = (side, round, now) => {
     stopEdgeScroll();
     battlePhaseTransition = {
@@ -1193,6 +1203,8 @@ async function start() {
       columns: 13,
       rows: 8,
       hatchColor: side === 1 ? 0x12 : 0x2d,
+      phaseTextSize: battlePhaseTextSize(),
+      clientHeight: engine._cc_engine_client_height(),
       revealed: new Set(),
       stage: 'reveal',
       cleared: 0,
@@ -1247,13 +1259,13 @@ async function start() {
       if (transition.revealed.size >= transition.columns) {
         transition.showPhaseText = true;
         transition.stage = 'phase-hold';
-        transition.holdUntil = now + 500;
+        transition.holdUntil = now + 10;
       }
     } else if (transition.stage === 'phase-hold' && now >= transition.holdUntil) {
       if (transition.side === 0) {
         transition.showTurnText = true;
         transition.stage = 'text-hold';
-        transition.holdUntil = now + 1000;
+        transition.holdUntil = now + 20;
       } else {
         transition.stage = 'clear';
         transition.clearing = true;

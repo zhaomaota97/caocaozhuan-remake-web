@@ -144,13 +144,16 @@ try {
       showPhaseText: transition().showPhaseText,
       showTurnText: transition().showTurnText,
       side: transition().side,
+      phaseTextSize: transition().phaseTextSize,
+      clientHeight: transition().clientHeight,
     };
-    frame(600);
+    frame(16);
     const friendlyTurnText = transition() && {
       showPhaseText: transition().showPhaseText,
       showTurnText: transition().showTurnText,
     };
-    frame(1100);
+    frame(16);
+    frame(16);
     const friendlyClearing = transition()?.clearing === true;
     for (let index = 0; index < 13; index += 1) frame(16);
     const friendlyEnded = transition() === null;
@@ -189,7 +192,7 @@ try {
       showPhaseText: transition().showPhaseText,
       side: transition().side,
     };
-    frame(1100);
+    frame(16);
     const enemyClearing = transition()?.clearing === true;
     for (let index = 0; index < 13; index += 1) frame(16);
     const enemyEnded = transition() === null;
@@ -218,6 +221,8 @@ try {
     showPhaseText: true,
     showTurnText: false,
     side: 0,
+    phaseTextSize: 64,
+    clientHeight: 440,
   });
   assert.deepEqual(phase.friendlyTurnText, { showPhaseText: true, showTurnText: true });
   assert.equal(phase.friendlyClearing, true);

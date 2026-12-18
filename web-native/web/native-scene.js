@@ -6866,12 +6866,13 @@ function drawBattlePhaseTransition(
   }
   if (transition.showPhaseText) {
     const phaseLabel = transition.side === 1 ? '敌方行动' : '我方行动';
-    const panelSize = 48;
-    const phaseHeight = 48;
+    const phaseHeight = transition.phaseTextSize ?? 48;
+    const clientHeight = transition.clientHeight ?? BATTLE_VIEW_HEIGHT;
     const phaseX = (BATTLE_VIEW_WIDTH - scene.battlePhaseTextMask(
       phaseLabel, phaseHeight,
     ).width) / 2;
-    const phaseY = (BATTLE_VIEW_HEIGHT - phaseHeight) / 2;
+    // 0x41E9B4 centers the phase mask in the complete client rectangle.
+    const phaseY = (clientHeight - phaseHeight) / 2;
     const phaseLayers = transition.side === 1
       ? [[0x3a, 2], [0x35, 1], [0x12, 0]]
       : [[0x2a, 2], [0x24, 1], [0x12, 0]];
@@ -6886,10 +6887,12 @@ function drawBattlePhaseTransition(
       const turnLabel = transition.finalTurn
         ? '最终回合'
         : `第${String(transition.round & 0xff).padStart(2, ' ')}回合`;
-      const turnTop = 0x10 + panelSize * 2;
+      // 0x44AC28 advances the native client rect top by 0x10 + 2*fontHeight
+      // before centering the turn label in the remaining full-client rect.
+      const turnTop = 0x10 + phaseHeight * 2;
       const turnMask = scene.battlePhaseTextMask(turnLabel, phaseHeight);
       const turnX = (BATTLE_VIEW_WIDTH - turnMask.width) / 2;
-      const turnY = (turnTop + BATTLE_VIEW_HEIGHT - phaseHeight) / 2;
+      const turnY = (turnTop + clientHeight - phaseHeight) / 2;
       for (const [colorIndex, offset] of [[0x1f, 2], [0x18, 1], [0x12, 0]]) {
         drawBattlePhaseText(
           context, scene, turnLabel,
