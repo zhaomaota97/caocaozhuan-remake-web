@@ -2993,11 +2993,10 @@ function nativeUnitInfoSnapshot(engine, scene) {
     defense: engine._cc_engine_story_battle_actor_defense(slot) & 0xffff,
     agility: engine._cc_engine_story_battle_actor_agility(slot) & 0xffff,
     luck: engine._cc_engine_story_battle_actor_luck(slot) & 0xffff,
-    gaugeMaximums: [0, 2, 1, 3, 4].map((attribute) =>
-      engine._cc_engine_story_character_gauge_max(unitId, attribute)),
-    gaugeTypes: [0x18, 0x1a, 0x19, 0x1b, 0x1c].map(
-      (offset) => engine._cc_engine_story_battle_actor_native_byte(slot, offset) & 0xff,
-    ),
+    gaugeMaximums: [0, 1, 2, 3, 4].map((attribute) =>
+      engine._cc_engine_story_class_ability_gauge_max(unitId, classId, attribute)),
+    gaugeTypes: [0, 1, 2, 3, 4].map((attribute) =>
+      engine._cc_engine_story_class_ability_gauge_type(classId, attribute)),
     baseStats: [rank(0), rank(2), rank(1), rank(3), rank(4)],
     affiliation: engine._cc_engine_story_battle_actor_affiliation(slot) & 0xff,
     statusText: nativeUnitInfoStatusText(engine, slot),
@@ -3832,6 +3831,7 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   );
   canvas.dataset.unitInfoStrategyCount = String(view.strategies.length);
   canvas.dataset.unitInfoGaugeMaximums = view.gaugeMaximums.join(',');
+  canvas.dataset.unitInfoGaugeTypes = view.gaugeTypes.join(',');
   canvas.dataset.unitInfoAbilityValues = view.gaugeMaximums.join(',');
   canvas.dataset.unitInfoEquipmentEffects =
     view.equipment.map((entry) => entry.effectText).join('|');

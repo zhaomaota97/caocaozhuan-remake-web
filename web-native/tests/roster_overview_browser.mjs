@@ -208,11 +208,14 @@ try {
         const name = itemId === 0xff ? '\u65e0' : item?.name || '\u65e0';
         return ['\u6b66\u5668', '\u62a4\u5177', '\u8f85\u52a9'][index] + '\u2236 ' + name;
       }).join('|'),
-      expectedGaugeMaximums: [0, 2, 1, 3, 4]
-        .map((attribute) =>
-          engine._cc_engine_story_character_gauge_max(
-            engine._cc_engine_unit_info_unit_id(), attribute,
-          ))
+      expectedGaugeMaximums: [0, 1, 2, 3, 4]
+        .map((attribute) => engine._cc_engine_story_class_ability_gauge_max(
+          engine._cc_engine_unit_info_unit_id(),
+          engine._cc_engine_story_battle_actor_class(
+            engine._cc_engine_unit_info_actor_slot(),
+          ) & 0xff,
+          attribute,
+        ))
         .join(','),
     };
   });

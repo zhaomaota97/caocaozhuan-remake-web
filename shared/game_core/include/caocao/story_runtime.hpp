@@ -811,6 +811,11 @@ class StoryRuntime {
                                  std::int32_t offset) const noexcept;
   std::int32_t class_attribute_rank_byte(std::int32_t class_id,
                                          std::int32_t attribute) const noexcept;
+  std::int32_t class_ability_gauge_type(std::int32_t class_id,
+                                        std::int32_t attribute) const noexcept;
+  std::int32_t class_ability_gauge_maximum(
+      std::int32_t identity, std::int32_t class_id,
+      std::int32_t attribute) const noexcept;
   std::int32_t class_movement(std::int32_t class_id) const noexcept;
   std::int32_t class_equipment_index(std::int32_t class_id,
                                      bool armor) const noexcept;

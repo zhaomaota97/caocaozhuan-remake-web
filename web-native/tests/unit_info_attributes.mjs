@@ -79,6 +79,49 @@ try {
     400,
     '0x47FA89 clamps the displayed attribute to the native gauge cap',
   );
+  assert.equal(engine._cc_engine_story_class_ability_gauge_type(39, 0), 4);
+  assert.equal(
+    engine._cc_engine_story_class_ability_gauge_max(character, 39, 0),
+    400,
+    '0x476B85 clamps the 120% class scaling at 400',
+  );
+
+  // 0x476B85 reads the class row's display mode and 0x43F54C scales the
+  // character's current value by 70%, 100% or 120% before the 400 cap.
+  setCharacter(0x15, 100);
+  setItem(2, 0x18);
+  setItem(3, 7);
+  setItem(4, 20);
+  setItem(6, 2);
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].map((attribute) =>
+      engine._cc_engine_story_class_ability_gauge_type(3, attribute)),
+    [2, 3, 4, 2, 2],
+  );
+  assert.equal(
+    engine._cc_engine_story_class_ability_gauge_max(character, 3, 0),
+    91,
+  );
+  setCharacter(0x16, 100);
+  assert.equal(
+    engine._cc_engine_story_class_ability_gauge_max(character, 3, 1),
+    100,
+    'growth type three keeps the native 100% multiplier',
+  );
+  setCharacter(0x17, 100);
+  assert.equal(
+    engine._cc_engine_story_class_ability_gauge_max(character, 3, 2),
+    120,
+    'growth type four applies the native 120% multiplier',
+  );
+  assert.equal(
+    engine._cc_engine_story_class_ability_gauge_type(-1, 0),
+    3,
+  );
+  assert.equal(
+    engine._cc_engine_story_class_ability_gauge_max(character, -1, 0),
+    0,
+  );
 
   setCharacter(0x18, 255);
   setItem(2, 0x1b);

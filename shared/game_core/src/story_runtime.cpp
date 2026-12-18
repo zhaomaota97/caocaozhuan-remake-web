@@ -13581,6 +13581,37 @@ std::int32_t StoryRuntime::class_attribute_rank_byte(
   return class_growth_byte(class_id, kNativeOffsets[attribute]);
 }
 
+std::int32_t StoryRuntime::class_ability_gauge_type(
+    std::int32_t class_id, std::int32_t attribute) const noexcept {
+  // 0x476B85 initializes all five to 3 and replaces them with the effective
+  // class row's +0x18/+0x1A/+0x19/+0x1B/+0x1C bytes. Those bytes map to the
+  // displayed growth offsets 2,4,3,5,6 in class_attribute_rank_byte().
+  if (class_id < 0 || class_id >= static_cast<std::int32_t>(class_growth_.size()) ||
+      attribute < 0 || attribute > 4) {
+    return 3;
+  }
+  return class_attribute_rank_byte(class_id, attribute);
+}
+
+std::int32_t StoryRuntime::class_ability_gauge_maximum(
+    std::int32_t identity, std::int32_t class_id,
+    std::int32_t attribute) const noexcept {
+  if (class_id < 0 || class_id >= static_cast<std::int32_t>(class_growth_.size()) ||
+      attribute < 0 || attribute > 4) {
+    return 0;
+  }
+  const auto current = character_gauge_maximum(identity, attribute);
+  if (current < 0) return -1;
+  const auto type = class_ability_gauge_type(class_id, attribute);
+  std::uint32_t maximum = static_cast<std::uint32_t>(current);
+  if (type < 3) {
+    maximum = maximum * 7u / 10u;
+  } else if (type >= 4) {
+    maximum = maximum * 12u / 10u;
+  }
+  return static_cast<std::int32_t>(std::min<std::uint32_t>(400u, maximum));
+}
+
 std::int32_t StoryRuntime::class_movement(std::int32_t class_id) const noexcept {
   // 0x40727B -> 0x40B8B0 reads the class row's first byte.
   return class_growth_byte(class_id, 0);

@@ -1913,6 +1913,18 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_attribute_rank_byte(
   return g_application.story().class_attribute_rank_byte(class_id, attribute);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_ability_gauge_type(
+    std::int32_t class_id, std::int32_t attribute) noexcept {
+  return g_application.story().class_ability_gauge_type(class_id, attribute);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_ability_gauge_max(
+    std::int32_t identity, std::int32_t class_id,
+    std::int32_t attribute) noexcept {
+  return g_application.story().class_ability_gauge_maximum(
+      identity, class_id, attribute);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_movement(
     std::int32_t class_id) noexcept {
   return g_application.story().class_movement(class_id);
