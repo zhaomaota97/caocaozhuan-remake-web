@@ -153,7 +153,7 @@ export function nativePartySetupHitTest(engine, point, template) {
     const row = Math.trunc(selectedY / 64);
     const slot = column + row * 8;
     if (column < 8 && row < 2 && slot < engine._cc_engine_story_party_selection_limit()) {
-      selectedCandidate = engine._cc_engine_story_party_selected_identity(slot);
+      selectedCandidate = engine._cc_engine_story_party_selected_candidate(slot);
     }
   }
 

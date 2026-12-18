@@ -1178,14 +1178,6 @@ async function start() {
   let partySetupPointerDown = null;
   const partySetupHit = (point) =>
     nativePartySetupHitTest(engine, point, nativeScene.partySetup.template);
-  const partySetupCandidateForIdentity = (identity) => {
-    if (identity < 0 || identity === 0xffff) return -1;
-    const count = engine._cc_engine_story_party_candidate_count();
-    for (let index = 0; index < count; index += 1) {
-      if (engine._cc_engine_story_party_candidate_identity(index) === identity) return index;
-    }
-    return -1;
-  };
   const syncPartySetupHover = (point) => {
     const hit = partySetupHit(point);
     engine._cc_engine_set_pointer(-1, -1);
@@ -1579,7 +1571,7 @@ async function start() {
       const hit = syncPartySetupHover(point);
       const candidate = hit.candidate >= 0
         ? hit.candidate
-        : partySetupCandidateForIdentity(hit.selectedCandidate);
+        : hit.selectedCandidate;
       partySetupPointerDown = {
         candidate, confirm: hit.confirm, cancel: hit.cancel, sort: hit.sort,
       };
@@ -1656,8 +1648,7 @@ async function start() {
       } else if (hit.candidate >= 0 && pressed.candidate === hit.candidate) {
         changed = engine._cc_engine_story_party_toggle(hit.candidate) !== 0;
       } else if (hit.selectedCandidate >= 0) {
-        const candidate = partySetupCandidateForIdentity(hit.selectedCandidate);
-        if (candidate >= 0) changed = engine._cc_engine_story_party_toggle(candidate) !== 0;
+        changed = engine._cc_engine_story_party_toggle(hit.selectedCandidate) !== 0;
       } else if (hit.confirm && pressed.confirm &&
                  engine._cc_engine_story_party_confirm_enabled() !== 0) {
         changed = engine._cc_engine_story_party_confirm() !== 0;
