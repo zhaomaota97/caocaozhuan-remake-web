@@ -178,6 +178,18 @@ try {
       datasetGaugeMaximums: canvas.dataset.unitInfoGaugeMaximums,
       datasetAbilityValues: canvas.dataset.unitInfoAbilityValues,
       datasetEquipmentEffects: canvas.dataset.unitInfoEquipmentEffects,
+      datasetEquipmentLabels: canvas.dataset.unitInfoEquipmentLabels,
+      datasetEquipmentLevels: canvas.dataset.unitInfoEquipmentLevels,
+      expectedEquipmentLevels: [0, 1].map((index) => {
+        const infoUnitId = engine._cc_engine_unit_info_unit_id();
+        const itemId = engine._cc_engine_story_character_byte(
+          infoUnitId, 0x2e + index * 3,
+        ) & 0xff;
+        const level = engine._cc_engine_story_character_byte(
+          infoUnitId, 0x2f + index * 3,
+        ) & 0xff;
+        return itemId === 0xff ? '' : String(level);
+      }).join('|'),
       expectedGaugeMaximums: [0, 2, 1, 3, 4]
         .map((attribute) =>
           engine._cc_engine_story_character_gauge_max(
@@ -203,6 +215,9 @@ try {
     datasetGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
     datasetAbilityValues: unitInfoOpened.expectedGaugeMaximums,
     datasetEquipmentEffects: unitInfoOpened.datasetEquipmentEffects,
+    datasetEquipmentLabels: 'Wepon:|Armor:|Sub Item:',
+    datasetEquipmentLevels: unitInfoOpened.expectedEquipmentLevels,
+    expectedEquipmentLevels: unitInfoOpened.expectedEquipmentLevels,
     expectedGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
   });
   assert.match(

@@ -3530,11 +3530,12 @@ function nativeUnitInfoPageValue(resource, controlId, view) {
     })[controlId];
   }
   if (resource === 179) {
-    if (controlId === 1391) return view.equipment[0].name;
-    if (controlId === 1394) return view.equipment[1].name;
-    if (controlId === 1397) return view.equipment[2].name;
-    if (controlId === 1392) return String(view.equipment[0].level);
-    if (controlId === 1395) return String(view.equipment[1].level);
+    if (controlId === 1392) {
+      return view.equipment[0].itemId === 0xff ? '' : String(view.equipment[0].level);
+    }
+    if (controlId === 1395) {
+      return view.equipment[1].itemId === 0xff ? '' : String(view.equipment[1].level);
+    }
     if (controlId === 1418) return view.equipment[0].itemId === 0xff ? '' : 'Lv';
     if (controlId === 1419) return view.equipment[0].itemId === 0xff ? '' : 'Exp';
     if (controlId === 1420) return view.equipment[1].itemId === 0xff ? '' : 'Lv';
@@ -3837,6 +3838,13 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoAbilityValues = view.gaugeMaximums.join(',');
   canvas.dataset.unitInfoEquipmentEffects =
     view.equipment.map((entry) => entry.effectText).join('|');
+  const equipmentTemplate = scene.nativeDialogs.templates.get(179);
+  canvas.dataset.unitInfoEquipmentLabels = [1391, 1394, 1397]
+    .map((id) => equipmentTemplate?.controls.find((control) => control.id === id)?.text ?? '')
+    .join('|');
+  canvas.dataset.unitInfoEquipmentLevels = [1392, 1395]
+    .map((id) => nativeUnitInfoPageValue(179, id, view) ?? '')
+    .join('|');
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
   return true;
