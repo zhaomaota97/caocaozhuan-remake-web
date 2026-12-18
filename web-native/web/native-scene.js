@@ -4125,10 +4125,21 @@ function drawNativeRosterOverviewDialog(context, engine, scene) {
     );
   }
 
-  drawNativeTreasureButton(
-    context, engine, scene,
-    clientX + 507, clientY + 240, 68, 20,
-  );
+  const rosterButtonPressed =
+    engine._cc_engine_native_dialog_pressed_control() === 2 &&
+    engine._cc_engine_native_dialog_hovered_control() === 2;
+  if (rosterButtonPressed || !scene.nativeDialogs.rosterOverviewButton) {
+    drawNativeTreasureButton(
+      context, engine, scene,
+      clientX + 507, clientY + 240, 68, 20,
+    );
+  } else {
+    context.drawImage(
+      scene.nativeDialogs.rosterOverviewButton,
+      clientX + 507, clientY + 240,
+    );
+    canvas.dataset.nativeDialogButtonLabel = '\u786e\u5b9a';
+  }
 
   canvas.dataset.nativeDialogX = String(originX);
   canvas.dataset.nativeDialogY = String(originY);
@@ -5242,7 +5253,7 @@ export async function loadNativeScene(engine) {
     versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
     environmentActive, environmentInactive, environmentClient,
     environmentCheckboxUnchecked, unitInfoCaptionActive,
-    rosterCaptionActive, rosterCaptionInactive,
+    rosterCaptionActive, rosterCaptionInactive, rosterOverviewButton,
     saveLoad, saveSave, saveConfirm, saveNotice,
     saveConfirmClient, saveNoticeClient, itemOverviewWindow,
     terrainOverviewWindow, treasureCatalogWindow, terrainMovement, terrainIcons,
@@ -5267,6 +5278,7 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/unit-info-caption-active-285x26.png'),
       loadImageAsset('native-dialog/roster-caption-active.png'),
       loadImageAsset('native-dialog/roster-caption-inactive.png'),
+      loadImageAsset('native-dialog/roster-overview-button-68x20.png'),
       loadImageAsset('native-dialog/save-load.png'),
       loadImageAsset('native-dialog/save-save.png'),
       loadImageAsset('native-dialog/save-confirm.png'),
@@ -6433,6 +6445,7 @@ export async function loadNativeScene(engine) {
       unitInfoCaptionActive,
       rosterCaptionActive,
       rosterCaptionInactive,
+      rosterOverviewButton,
       environmentCheckboxDiff,
       environmentRadioDiff,
       saveLoad,

@@ -220,6 +220,40 @@ try {
     'roster radio faces must use the native classic control pixels',
   );
 
+  const rosterButtonDifference = await page.evaluate(async () => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    const image = new Image();
+    image.src = new URL(
+      'assets/native-scene/native-dialog/roster-overview-button-68x20.png',
+      location.href,
+    ).href;
+    await image.decode();
+    const expected = document.createElement('canvas');
+    expected.width = 68;
+    expected.height = 20;
+    expected.getContext('2d').drawImage(image, 0, 0);
+    const wanted = expected.getContext('2d').getImageData(0, 0, 68, 20).data;
+    const actual = context.getImageData(
+      engine._cc_engine_client_origin_x() +
+        engine._cc_engine_native_dialog_client_x() + 507,
+      engine._cc_engine_client_origin_y() +
+        engine._cc_engine_native_dialog_client_y() + 240,
+      68,
+      20,
+    ).data;
+    let difference = 0;
+    for (let index = 0; index < wanted.length; index += 1) {
+      if (wanted[index] !== actual[index]) difference += 1;
+    }
+    return difference;
+  });
+  assert.equal(
+    rosterButtonDifference,
+    0,
+    'roster confirm button must use its native captured pixels',
+  );
+
   const selected = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const x = engine._cc_engine_native_dialog_control_x(1026) + 10;
