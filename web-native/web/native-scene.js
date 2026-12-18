@@ -1924,9 +1924,9 @@ function drawNativeTerrainOverviewDialog(context, engine, scene) {
 
   drawNativeItemScrollbar(
     context,
-    listX + listWidth - 17,
+    listX + listWidth - 19,
     firstRowY,
-    listHeight - 2 - headerHeight,
+    listHeight - 4 - headerHeight,
     28,
     visibleRows,
     scroll,
@@ -2125,7 +2125,7 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
 
   if (hasScrollbar) drawNativeItemScrollbar(
     context,
-    listX + listWidth - 17,
+    listX + listWidth - 19,
     firstRowY,
     listHeight - 2 - headerHeight,
     rows.length,
@@ -2177,24 +2177,26 @@ function drawNativeItemScrollbar(
   context, x, y, height, rowCount, visibleRows, scroll,
 ) {
   const maximum = Math.max(1, rowCount - visibleRows);
-  const thumbHeight = Math.max(18, Math.floor(height * visibleRows / rowCount));
-  const thumbY = y + Math.floor((height - thumbHeight) * scroll / maximum);
+  const width = 10;
+  const thumbHeight = Math.max(
+    10,
+    Math.floor((height - 16) * visibleRows / rowCount),
+  );
+  const thumbY = y + 1 + Math.floor(
+    (height - thumbHeight - 2) * scroll / maximum,
+  );
   context.fillStyle = '#f0f0f0';
-  context.fillRect(x, y, 17, height);
-  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#ffffff';
   context.fillRect(x, y, 1, height);
-  context.fillStyle = '#ffffff';
-  context.fillRect(x + 1, y, 16, 1);
-  drawNativeScrollButton(context, x, y, 17, 17, 0);
-  drawNativeScrollButton(context, x, y + height - 17, 17, 17, 1);
-  context.fillStyle = '#e3e3e3';
-  context.fillRect(x + 2, thumbY + 1, 13, thumbHeight - 2);
-  context.fillStyle = '#ffffff';
-  context.fillRect(x + 2, thumbY + 1, 13, 1);
-  context.fillRect(x + 2, thumbY + 1, 1, thumbHeight - 2);
-  context.fillStyle = '#a0a0a0';
-  context.fillRect(x + 2, thumbY + thumbHeight - 2, 13, 1);
-  context.fillRect(x + 14, thumbY + 1, 1, thumbHeight - 2);
+  context.fillStyle = '#858585';
+  context.fillRect(x + 8, thumbY + 1, 2, thumbHeight - 2);
+  context.fillStyle = '#929292';
+  context.fillRect(x + 8, thumbY, 1, 1);
+  context.fillRect(x + 8, thumbY + thumbHeight - 1, 1, 1);
+  context.fillStyle = '#939393';
+  context.fillRect(x + 9, thumbY, 1, 1);
+  context.fillRect(x + 9, thumbY + thumbHeight - 1, 1, 1);
 }
 
 function drawNativeScrollButton(context, x, y, width, height, direction) {
@@ -3221,7 +3223,7 @@ function drawNativeUnitInfoStrategyPage(context, scene, view, x, y, rect) {
   }
   if (maximum > 0) {
     drawNativeItemScrollbar(
-      context, listX + listWidth - 17, rowsTop,
+      context, listX + listWidth - 19, rowsTop,
       innerHeight - headerHeight, view.strategies.length, visibleRows, scroll,
     );
   }
@@ -4119,7 +4121,7 @@ function drawNativeRosterOverviewDialog(context, engine, scene) {
 
   if (rowCount > visibleRows) {
     drawNativeItemScrollbar(
-      context, listX + listWidth - 17, firstRowY,
+      context, listX + listWidth - 19, firstRowY,
       listHeight - 2 - headerHeight, rowCount, visibleRows, scroll,
     );
   }
