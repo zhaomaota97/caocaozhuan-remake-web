@@ -1251,18 +1251,50 @@ function drawCustomNativeMenuPopup(
   }
 }
 
-function drawSmallDialogFrame(context, scene, x, y, width, height, caption) {
+function nativeDialogFrameInsets(engine, width, height) {
+  return {
+    left: engine._cc_engine_native_dialog_client_x() -
+      engine._cc_engine_native_dialog_x(),
+    top: engine._cc_engine_native_dialog_client_y() -
+      engine._cc_engine_native_dialog_y(),
+    right: width - engine._cc_engine_native_dialog_client_width() -
+      (engine._cc_engine_native_dialog_client_x() -
+        engine._cc_engine_native_dialog_x()),
+    bottom: height - engine._cc_engine_native_dialog_client_height() -
+      (engine._cc_engine_native_dialog_client_y() -
+        engine._cc_engine_native_dialog_y()),
+  };
+}
+
+function drawSmallDialogFrame(
+  context, scene, x, y, width, height, caption,
+  insets = { left: 3, top: 29, right: 3, bottom: 3 },
+) {
   context.save();
   context.fillStyle = '#ffffff';
   context.fillRect(x, y, width, height);
   context.fillStyle = '#f3f3f3';
-  context.fillRect(x, y, width, 29);
+  context.fillRect(x, y, width, insets.top);
   context.fillStyle = '#f0f0f0';
-  context.fillRect(x + 3, y + 29, width - 6, height - 32);
+  context.fillRect(
+    x + insets.left,
+    y + insets.top,
+    width - insets.left - insets.right,
+    height - insets.top - insets.bottom,
+  );
   context.fillStyle = '#000000';
-  context.fillRect(x, y + 29, 3, height - 29);
-  context.fillRect(x + width - 3, y + 29, 3, height - 29);
-  context.fillRect(x, y + height - 3, width, 3);
+  context.fillRect(
+    x, y + insets.top, insets.left, height - insets.top - insets.bottom,
+  );
+  context.fillRect(
+    x + width - insets.right,
+    y + insets.top,
+    insets.right,
+    height - insets.top - insets.bottom,
+  );
+  context.fillRect(
+    x, y + height - insets.bottom, width, insets.bottom,
+  );
   drawGlyphBytes(
     context,
     scene.dialogFont,
@@ -3761,10 +3793,12 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   const clientY = engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_client_y();
   const clientWidth = engine._cc_engine_native_dialog_client_width();
   const clientHeight = engine._cc_engine_native_dialog_client_height();
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
   drawSmallDialogFrame(
-    context, scene, originX, originY,
-    engine._cc_engine_native_dialog_width(), engine._cc_engine_native_dialog_height(),
+    context, scene, originX, originY, width, height,
     template.title || '武将情报',
+    nativeDialogFrameInsets(engine, width, height),
   );
   fillNativePattern(
     context, saveListSurface(scene, 'dialogFace'),
@@ -3906,6 +3940,7 @@ function drawNativeRosterOverviewDialog(context, engine, scene) {
   drawSmallDialogFrame(
     context, scene, originX, originY, width, height,
     template.title || '\u90e8\u961f\u60c5\u62a5\u4e00\u89c8',
+    nativeDialogFrameInsets(engine, width, height),
   );
   fillNativePattern(
     context,
@@ -4116,6 +4151,7 @@ function drawNativeEditorDialog(context, engine, scene) {
 
   drawSmallDialogFrame(
     context, scene, x, y, width, height, '兵种攻击范围编辑器',
+    nativeDialogFrameInsets(engine, width, height),
   );
 
   const listX = clientX + 8;
