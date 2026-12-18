@@ -441,6 +441,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   native_dialog_close_hovered_ = false;
   native_dialog_close_pressed_ = false;
   small_map_open_ = false;
+  small_map_auto_attempted_ = false;
   small_map_dragging_ = false;
   small_map_close_hovered_ = false;
   small_map_close_pressed_ = false;
@@ -511,6 +512,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   audio_head_ = 0;
   audio_count_ = 0;
   story_.reset();
+  story_.set_environment_behavior(environment_settings_.keep_dialogue_open,
+                                  environment_settings_.message_speed,
+                                  environment_settings_.movement_speed);
   story_selector_ = 0;
   queued_story_selector_ = -1;
   story_completion_handled_ = false;
@@ -521,6 +525,20 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
 void StartupApplication::update(std::uint32_t now_ms) noexcept {
   now_ms_ = now_ms;
   if (small_map_open_ && story_.scene_mode() != 3) close_small_map();
+  if (story_.scene_mode() != 3) {
+    small_map_auto_attempted_ = false;
+  } else if (!small_map_auto_attempted_ && story_.battle_width() > 0 &&
+             story_.battle_height() > 0) {
+    // 0x44D092/0x44D427 test DAT_004B0770 bit 0x8000 and show the native
+    // SmallMap window after the battle surfaces have been initialized. Keep
+    // the one-shot latch so manually closing it does not reopen it every tick.
+    small_map_auto_attempted_ = true;
+    if (environment_settings_.auto_minimap) {
+      small_map_open_ = true;
+      small_map_dragging_ = false;
+      small_map_pointer_active_ = false;
+    }
+  }
   // 0x42B95E: PRESS.AVI, LOGO.E5[12], a three-second hold, LOGO.AVI and the
   // application-menu surface. Only the static third-wave frame is timed here;
   // the host reports decoder completion for the two video boundaries.
@@ -632,6 +650,7 @@ bool StartupApplication::prepare_direct_scenario(std::int32_t scenario) noexcept
   story_completion_handled_ = false;
   story_.set_combat_scenario(scenario);
   story_.seed_default_direct_scenario_party();
+  small_map_auto_attempted_ = false;
   direct_scenario_entry_ = true;
   return true;
 }
@@ -2148,6 +2167,10 @@ void StartupApplication::apply_native_dialog_control(
   switch (control_id) {
     case kEnvironmentConfirmControl:
       environment_settings_ = environment_draft_;
+      story_.set_environment_behavior(
+          environment_settings_.keep_dialogue_open,
+          environment_settings_.message_speed,
+          environment_settings_.movement_speed);
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
       if (!environment_settings_.music) {
         queue_audio({AudioCommand::Type::stop_music, nullptr, -1, false});

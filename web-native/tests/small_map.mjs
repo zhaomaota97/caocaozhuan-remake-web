@@ -127,7 +127,8 @@ for (let step = 0; step < 30000 && engine._cc_engine_story_player_command_ready(
 }
 assert.equal(engine._cc_engine_story_player_command_ready(), 1);
 assert.equal(engine._cc_engine_story_scene_mode(), 3);
-assert.equal(engine._cc_engine_small_map_visible(), 0);
+assert.equal(engine._cc_engine_small_map_visible(), 1,
+  '0x44D092 opens SmallMap automatically when the battle surfaces are ready');
 
 let smallMapItem = -1;
 for (let index = 0; index < engine._cc_engine_top_menu_item_count(2); index += 1) {
@@ -138,6 +139,12 @@ for (let index = 0; index < engine._cc_engine_top_menu_item_count(2); index += 1
 }
 assert.notEqual(smallMapItem, -1);
 assert.equal(engine._cc_engine_top_menu_item_state(2, smallMapItem), 0);
+activateTopMenuCommand(2, 108);
+assert.equal(engine._cc_engine_small_map_visible(), 0);
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_small_map_visible(), 0,
+  'the native one-shot flag must not reopen a manually closed SmallMap');
+
 activateTopMenuCommand(2, 108);
 assert.equal(engine._cc_engine_small_map_visible(), 1);
 
@@ -190,6 +197,9 @@ engine._cc_engine_pointer_down();
 assert.equal(engine._cc_engine_small_map_close_pressed(), 1);
 engine._cc_engine_pointer_up();
 assert.equal(engine._cc_engine_small_map_visible(), 0);
+engine._cc_engine_update(now + 50);
+assert.equal(engine._cc_engine_small_map_visible(), 0,
+  'closing the SmallMap window keeps it closed for the current battle');
 assert.equal(engine._cc_engine_window_width(), 646);
 
 console.log('PASS: native SmallMap state, geometry, drag mapping and close behavior');

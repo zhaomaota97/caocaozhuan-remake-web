@@ -678,6 +678,26 @@ std::int32_t cc_engine_environment_sound_enabled() noexcept {
   return g_application.environment_sound_enabled() ? 1 : 0;
 }
 
+std::int32_t cc_engine_environment_auto_maximize_enabled() noexcept {
+  return g_application.environment_auto_maximize_enabled() ? 1 : 0;
+}
+
+std::int32_t cc_engine_environment_auto_minimap_enabled() noexcept {
+  return g_application.environment_auto_minimap_enabled() ? 1 : 0;
+}
+
+std::int32_t cc_engine_environment_keep_dialogue_open_enabled() noexcept {
+  return g_application.environment_keep_dialogue_open_enabled() ? 1 : 0;
+}
+
+std::int32_t cc_engine_environment_message_speed() noexcept {
+  return g_application.environment_message_speed();
+}
+
+std::int32_t cc_engine_environment_movement_speed() noexcept {
+  return g_application.environment_movement_speed();
+}
+
 const char* cc_engine_window_title() noexcept { return g_application.window_title(); }
 
 const char* cc_engine_presentation_asset() noexcept {

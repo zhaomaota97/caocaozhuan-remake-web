@@ -231,6 +231,15 @@ class StoryRuntime {
   bool load_combat_data(const std::uint8_t* data, std::size_t size,
                         std::string* error = nullptr);
   void set_combat_scenario(std::int32_t scenario) noexcept;
+  // DAT_004B0770 stores the user-visible environment choices as one native
+  // word plus two bytes. The runtime consumes them directly so both desktop
+  // and Web hosts observe the same dialogue and movement timing.
+  void set_environment_behavior(bool keep_dialogue_open,
+                                std::int32_t message_speed,
+                                std::int32_t movement_speed) noexcept;
+  bool keep_dialogue_open() const noexcept { return keep_dialogue_open_; }
+  std::int32_t message_speed() const noexcept { return message_speed_; }
+  std::int32_t movement_speed() const noexcept { return movement_speed_; }
   bool load_effect_learning(const std::uint8_t* data, std::size_t size) noexcept;
   bool set_battle_effect_definition(std::int32_t effect_id,
                                     std::int32_t relation,
@@ -1257,6 +1266,12 @@ class StoryRuntime {
     std::vector<std::uint8_t> path;
     std::size_t path_offset{0};
     std::uint32_t next_tick_ms{0};
+    bool segment_active{false};
+    std::int32_t segment_start_x{0};
+    std::int32_t segment_start_y{0};
+    std::int32_t segment_target_x{0};
+    std::int32_t segment_target_y{0};
+    std::int32_t segment_progress{0};
   };
 
   struct StoryPortraitMotionState {
@@ -1717,6 +1732,9 @@ class StoryRuntime {
   std::uint8_t dialogue_text_speed_{0};
   bool dialogue_text_paced_{false};
   bool dialogue_text_skipped_{false};
+  bool keep_dialogue_open_{true};
+  std::int32_t message_speed_{1};
+  std::int32_t movement_speed_{1};
   std::int32_t unsupported_opcode_{-1};
   std::int32_t scene_mode_{0};
   std::int32_t map_resource_{0};

@@ -302,6 +302,21 @@ class StartupApplication {
   bool environment_sound_enabled() const noexcept {
     return environment_settings_.sound;
   }
+  bool environment_auto_maximize_enabled() const noexcept {
+    return environment_settings_.auto_maximize;
+  }
+  bool environment_auto_minimap_enabled() const noexcept {
+    return environment_settings_.auto_minimap;
+  }
+  bool environment_keep_dialogue_open_enabled() const noexcept {
+    return environment_settings_.keep_dialogue_open;
+  }
+  std::int32_t environment_message_speed() const noexcept {
+    return environment_settings_.message_speed;
+  }
+  std::int32_t environment_movement_speed() const noexcept {
+    return environment_settings_.movement_speed;
+  }
 
   const char* window_title() const noexcept;
   const char* presentation_asset() const noexcept;
@@ -430,6 +445,7 @@ class StartupApplication {
   bool native_dialog_close_hovered_{false};
   bool native_dialog_close_pressed_{false};
   bool small_map_open_{false};
+  bool small_map_auto_attempted_{false};
   bool small_map_dragging_{false};
   bool small_map_close_hovered_{false};
   bool small_map_close_pressed_{false};

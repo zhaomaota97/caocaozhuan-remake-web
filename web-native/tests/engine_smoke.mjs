@@ -3,6 +3,19 @@ import { readFile } from "node:fs/promises";
 import createEngineModule from "../dist/caocao_core.js";
 
 const engine = await createEngineModule();
+const keyboardSelectTopMenuCommand = (root, command) => {
+  let found = false;
+  for (let attempt = 0; attempt < engine._cc_engine_top_menu_item_count(root); attempt += 1) {
+    const hovered = engine._cc_engine_top_menu_hovered_item();
+    if (engine._cc_engine_top_menu_item_command(root, hovered) === command &&
+        engine._cc_engine_top_menu_item_state(root, hovered) === 0) {
+      found = true;
+      break;
+    }
+    engine._cc_engine_key_down(0x28);
+  }
+  assert.equal(found, true, `keyboard navigation must reach top-menu command ${command}`);
+};
 const pmapBytes = await readFile(
   new URL("../public/assets/native-scene/Pmap_0030.bin", import.meta.url),
 );
@@ -290,6 +303,9 @@ assert.equal(engine._cc_engine_story_dialogue_pane_right(), 1);
 assert.equal(engine._cc_engine_story_dialogue_x(), 192);
 assert.equal(engine._cc_engine_story_dialogue_y(), 328,
   "0x42D5F1 keeps the first R_00 panel on the native lower anchor");
+// The first click completes the paced page; the second advances to the next
+// native dialogue line, matching the 0x42D5F1 click gate.
+engine._cc_engine_story_advance();
 engine._cc_engine_story_advance();
 assert.equal(dialogueSpeaker(), "曹操", "0x407757 strips source-name digits");
 assert.equal(engine._cc_engine_story_dialogue_portrait(), 0);
@@ -879,9 +895,9 @@ engine._cc_engine_key_down(0x27);
 assert.equal(engine._cc_engine_top_menu_open_root(), 1);
 engine._cc_engine_key_down(0x27);
 assert.equal(engine._cc_engine_top_menu_open_root(), 2);
-for (let index = 0; index < 4; index += 1) engine._cc_engine_key_down(0x28);
+keyboardSelectTopMenuCommand(2, 40073);
 assert.equal(engine._cc_engine_top_menu_hovered_item(), 7,
-  "keyboard skips disabled rows and separators");
+  "keyboard skips disabled rows and the separator");
 assert.equal(engine._cc_engine_key_down(0x0d), 1);
 assert.equal(engine._cc_engine_take_command(), 40073);
 assert.equal(engine._cc_engine_top_menu_open_root(), -1);
@@ -896,7 +912,7 @@ assert.equal(engine._cc_engine_native_dialog_visible(), 0);
 engine._cc_engine_key_down(0x79);
 engine._cc_engine_key_down(0x27);
 engine._cc_engine_key_down(0x27);
-for (let index = 0; index < 4; index += 1) engine._cc_engine_key_down(0x28);
+keyboardSelectTopMenuCommand(2, 40073);
 engine._cc_engine_key_down(0x0d);
 assert.equal(engine._cc_engine_native_dialog_visible(), 1);
 assert.equal(engine._cc_engine_take_command(), 40073);
@@ -932,6 +948,9 @@ assert.equal(engine._cc_engine_native_dialog_client_height(), 329);
 assert.equal(engine._cc_engine_native_dialog_control_state(1036), 1);
 assert.equal(engine._cc_engine_native_dialog_control_state(1043), 1);
 assert.equal(engine._cc_engine_native_dialog_control_state(1044), 1);
+assert.equal(engine._cc_engine_environment_keep_dialogue_open_enabled(), 1);
+assert.equal(engine._cc_engine_environment_message_speed(), 1);
+assert.equal(engine._cc_engine_environment_movement_speed(), 1);
 const musicCheckboxX = engine._cc_engine_native_dialog_control_x(1036);
 const musicCheckboxY = engine._cc_engine_native_dialog_control_y(1036);
 engine._cc_engine_set_pointer(musicCheckboxX + 2, musicCheckboxY + 2);
@@ -970,6 +989,10 @@ engine._cc_engine_key_down(0x0d);
 assert.equal(engine._cc_engine_take_command(), 1);
 assert.equal(engine._cc_engine_native_dialog_visible(), 0);
 assert.equal(engine._cc_engine_environment_music_enabled(), 0);
+assert.equal(engine._cc_engine_environment_movement_speed(), 2,
+  'Confirm propagates the native slow movement setting into shared gameplay');
+assert.equal(engine._cc_engine_environment_message_speed(), 1);
+assert.equal(engine._cc_engine_environment_keep_dialogue_open_enabled(), 1);
 engine._cc_engine_key_down(0x79);
 engine._cc_engine_key_down(0x27);
 engine._cc_engine_key_down(0x0d);
@@ -1133,6 +1156,12 @@ const areaActors = Array.from(
   { length: engine._cc_engine_story_battle_actor_count() },
   (_, slot) => slot,
 ).filter((slot) => engine._cc_engine_story_battle_actor_status(slot) === 2);
+for (let index = 0; index < 1000 &&
+     engine._cc_engine_story_dialogue_visible(); index += 1) {
+  engine._cc_engine_story_advance();
+}
+assert.equal(engine._cc_engine_story_dialogue_visible(), 0,
+  'native dialogue remains modal until the player acknowledges every page');
 assert.ok(areaActors.length >= 2);
 const areaLeft = Math.min(...areaActors.map((slot) =>
   engine._cc_engine_story_battle_actor_x(slot)));
@@ -1156,7 +1185,18 @@ for (let index = 0; index < 100000 && areaActors.some((slot) =>
   engine._cc_engine_update(storyTime);
 }
 assert.ok(areaActors.every((slot) =>
-  engine._cc_engine_story_battle_actor_status(slot) === 3));
+  engine._cc_engine_story_battle_actor_status(slot) === 3),
+  JSON.stringify(areaActors.map((slot) => [
+    slot,
+    engine._cc_engine_story_battle_actor_status(slot),
+    engine._cc_engine_story_battle_actor_x(slot),
+    engine._cc_engine_story_battle_actor_y(slot),
+    engine._cc_engine_story_battle_occupancy(
+      engine._cc_engine_story_battle_actor_y(slot) *
+        engine._cc_engine_story_battle_width() +
+      engine._cc_engine_story_battle_actor_x(slot),
+    ),
+  ])));
 assert.equal(engine._cc_engine_story_battle_phase(), phaseBeforeArea);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 

@@ -13,22 +13,9 @@ try {
 
   const state = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
-    engine._cc_engine_key_down(0x79);
-    engine._cc_engine_key_down(0x27);
-    engine._cc_engine_key_down(0x27);
-    let found = false;
-    for (let attempt = 0; attempt < engine._cc_engine_top_menu_item_count(2); attempt += 1) {
-      const hovered = engine._cc_engine_top_menu_hovered_item();
-      if (engine._cc_engine_top_menu_item_command(2, hovered) === 108) {
-        found = engine._cc_engine_top_menu_item_state(2, hovered) === 0;
-        break;
-      }
-      engine._cc_engine_key_down(0x28);
-    }
-    if (!found) throw new Error('SmallMap menu command is disabled');
-    engine._cc_engine_key_down(0x0d);
     render();
     return {
+      visible: engine._cc_engine_small_map_visible(),
       width: engine._cc_engine_small_map_window_width(),
       height: engine._cc_engine_small_map_window_height(),
       clientWidth: engine._cc_engine_small_map_client_width(),
@@ -37,6 +24,8 @@ try {
       mapHeight: engine._cc_engine_story_battle_height(),
     };
   });
+  assert.equal(state.visible, 1,
+    '0x44D092 automatically shows SmallMap when the battle surfaces are ready');
   assert.equal(state.clientWidth, state.mapWidth * 6);
   assert.equal(state.clientHeight, state.mapHeight * 6);
   assert.equal(state.width, state.clientWidth + 6);

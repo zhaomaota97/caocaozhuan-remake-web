@@ -325,6 +325,21 @@ std::uint8_t battle_movement_type(std::uint8_t class_id) noexcept {
                                : std::uint8_t{0x1b};
 }
 
+std::int32_t battle_movement_pixel_step(std::uint8_t class_id,
+                                        std::int32_t speed) noexcept {
+  const auto movement_type = battle_movement_type(class_id);
+  // 0x44201B selects 48/12/6 pixels per native tick for the regular bank and
+  // 48/24/12 for movement types 0, 3, 4, 11, 13, 17 and 20. A 0x30-pixel cell
+  // therefore takes one, four or eight updates at fast, normal and slow.
+  const bool long_frames = movement_type == 0 || movement_type == 3 ||
+                           movement_type == 4 || movement_type == 11 ||
+                           movement_type == 13 || movement_type == 17 ||
+                           movement_type == 20;
+  if (speed <= 0) return 0x30;
+  if (speed == 1) return long_frames ? 0x18 : 0x0c;
+  return long_frames ? 0x0c : 0x06;
+}
+
 bool battle_terrain_relation_class(std::uint8_t terrain) noexcept {
   return terrain >= 0x12 && terrain <= 0x16;
 }
@@ -936,6 +951,14 @@ void StoryRuntime::set_combat_scenario(std::int32_t scenario) noexcept {
           ? kBattleTurnLimits[static_cast<std::size_t>(combat_scenario_)]
           : 0;
   if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
+}
+
+void StoryRuntime::set_environment_behavior(
+    bool keep_dialogue_open, std::int32_t message_speed,
+    std::int32_t movement_speed) noexcept {
+  keep_dialogue_open_ = keep_dialogue_open;
+  message_speed_ = std::clamp(message_speed, 0, 2);
+  movement_speed_ = std::clamp(movement_speed, 0, 2);
 }
 
 void StoryRuntime::set_battle_map(std::uint16_t width,
@@ -5024,14 +5047,11 @@ void StoryRuntime::update_battle_interaction() noexcept {
   if (battle_phase_ != 2 || battle_selected_slot_ < 0) return;
   if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) < 0) return;
   auto& actor = battle_actors_[battle_selected_slot_];
-  const auto movement_type = actor.class_id < 0x27
-                                 ? actor.class_id / 3
-                                 : actor.class_id < 0x35 ? actor.class_id - 0x1a : 27;
-  const bool long_frames = movement_type == 0 || movement_type == 3 ||
-                           movement_type == 4 || movement_type == 11 ||
-                           movement_type == 13 || movement_type == 17 ||
-                           movement_type == 20;
-  const auto frame_step = long_frames ? 24 : 12;
+  // 0x44201B owns the same 48/12/6 and 48/24/12 speed banks for player and
+  // scripted battle movement. Do not keep the normal-speed constants here or
+  // the environment dialog will appear to work only outside battle movement.
+  const auto frame_step =
+      battle_movement_pixel_step(actor.class_id, movement_speed_);
   const auto frame_count = 48 / frame_step;
   static constexpr std::array<int, 4> kBank{{1, 2, 0, 2}};
   static constexpr std::array<std::array<int, 2>, 4> kDirections{{
@@ -7647,6 +7667,7 @@ bool StoryRuntime::execute_battle_rectangle_flash_91_for_testing(
 void StoryRuntime::begin_dialogue_for_testing(
     const std::string& raw, std::int32_t speaker,
     std::uint8_t speed, bool force_wait) noexcept {
+  set_environment_behavior(force_wait, speed, movement_speed_);
   scenario_config_[0x10] = speed;
   auto key_word = static_cast<std::uint16_t>(scenario_config_[0]) |
                   (static_cast<std::uint16_t>(scenario_config_[1]) << 8);
@@ -11688,7 +11709,8 @@ void StoryRuntime::advance_motion_tick() noexcept {
       return;
     }
     auto& actor = battle_actors_[motion_.battle_slot];
-    if (motion_.path_offset >= motion_.path.size()) {
+    if (!motion_.segment_active &&
+        motion_.path_offset >= motion_.path.size()) {
       if (motion_.direction != 0xffffu) {
         actor.direction = static_cast<std::uint8_t>(motion_.direction);
         actor.bytes[0x0f] = actor.direction;
@@ -11701,35 +11723,59 @@ void StoryRuntime::advance_motion_tick() noexcept {
 
     static constexpr std::array<std::array<int, 2>, 4> kDirections{{
         {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
-    if (actor.x < battle_width_ && actor.y < battle_height_) {
-      const auto old_index = static_cast<std::size_t>(actor.y) * battle_width_ + actor.x;
-      if (old_index < battle_occupancy_.size() &&
-          battle_occupancy_[old_index] == actor.slot) {
-        battle_occupancy_[old_index] = 0xff;
+
+    if (!motion_.segment_active) {
+      const auto start_x = static_cast<std::int32_t>(actor.x);
+      const auto start_y = static_cast<std::int32_t>(actor.y);
+      if (actor.x < battle_width_ && actor.y < battle_height_) {
+        const auto old_index =
+            static_cast<std::size_t>(actor.y) * battle_width_ + actor.x;
+        if (old_index < battle_occupancy_.size() &&
+            battle_occupancy_[old_index] == actor.slot) {
+          battle_occupancy_[old_index] = 0xff;
+        }
+      }
+      const auto direction = motion_.path[motion_.path_offset++] & 3u;
+      actor.x = static_cast<std::uint8_t>(actor.x + kDirections[direction][0]);
+      actor.y = static_cast<std::uint8_t>(actor.y + kDirections[direction][1]);
+      actor.bytes[6] = actor.x;
+      actor.bytes[7] = actor.y;
+      actor.direction = direction;
+      actor.bytes[0x0f] = actor.direction;
+      battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ +
+                        actor.x] = static_cast<std::uint8_t>(actor.slot);
+      motion_.segment_start_x = start_x * 0x30;
+      motion_.segment_start_y = start_y * 0x30;
+      motion_.segment_target_x = actor.x * 0x30;
+      motion_.segment_target_y = actor.y * 0x30;
+      motion_.segment_progress = 0;
+      motion_.segment_active = true;
+      if (motion_.segment_target_x < battle_camera_x_) update_battle_camera(3);
+      if (motion_.segment_target_x + 0x30 > battle_camera_x_ + 640) {
+        update_battle_camera(1);
+      }
+      if (motion_.segment_target_y < battle_camera_y_) update_battle_camera(0);
+      if (motion_.segment_target_y + 0x30 > battle_camera_y_ + 400) {
+        update_battle_camera(2);
       }
     }
-    const auto direction = motion_.path[motion_.path_offset++] & 3u;
-    actor.x = static_cast<std::uint8_t>(actor.x + kDirections[direction][0]);
-    actor.y = static_cast<std::uint8_t>(actor.y + kDirections[direction][1]);
-    actor.bytes[6] = actor.x;
-    actor.bytes[7] = actor.y;
-    actor.direction = direction;
-    actor.bytes[0x0f] = actor.direction;
-    battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] =
-        static_cast<std::uint8_t>(actor.slot);
-    battle_actor_draw_x_ = actor.x * 0x30;
-    battle_actor_draw_y_ = actor.y * 0x30;
-    battle_actor_frame_ = static_cast<std::int32_t>(motion_.path_offset & 3u);
-    if (actor.x * 0x30 < battle_camera_x_) update_battle_camera(3);
-    if ((actor.x + 1) * 0x30 > battle_camera_x_ + 640) update_battle_camera(1);
-    if (actor.y * 0x30 < battle_camera_y_) update_battle_camera(0);
-    if ((actor.y + 1) * 0x30 > battle_camera_y_ + 400) update_battle_camera(2);
-    if (motion_.path_offset >= motion_.path.size()) {
-      if (motion_.direction != 0xffffu) {
-        actor.direction = static_cast<std::uint8_t>(motion_.direction);
-        actor.bytes[0x0f] = actor.direction;
-      }
-      motion_.active = false;
+
+    motion_.segment_progress = std::min(
+        0x30, motion_.segment_progress +
+                  battle_movement_pixel_step(actor.class_id, movement_speed_));
+    const auto progress = motion_.segment_progress;
+    battle_actor_draw_x_ =
+        motion_.segment_start_x +
+        (motion_.segment_target_x - motion_.segment_start_x) * progress / 0x30;
+    battle_actor_draw_y_ =
+        motion_.segment_start_y +
+        (motion_.segment_target_y - motion_.segment_start_y) * progress / 0x30;
+    battle_actor_frame_ = std::min(3, (progress * 4 + 0x2f) / 0x30);
+    if (progress >= 0x30) {
+      battle_actor_draw_x_ = motion_.segment_target_x;
+      battle_actor_draw_y_ = motion_.segment_target_y;
+      battle_actor_frame_ = 0;
+      motion_.segment_active = false;
     }
     return;
   }
@@ -12383,11 +12429,17 @@ void StoryRuntime::select_dialogue_line(std::size_t index,
   }
   dialogue_text_page_start_ = 0;
   dialogue_text_started_ms_ = started_ms;
-  dialogue_text_speed_ = static_cast<std::uint8_t>(scenario_config_[0x10]);
-  dialogue_text_paced_ = dialogue_text_speed_ != 0;
+  // 0x42CB6D and 0x4327EF read the environment object at DAT_004B0770 for
+  // both the paced-text flag and the message-speed switch. Bit 0x0800,
+  // exposed as "conversation window does not close automatically", forces the
+  // blocking speed-three branch.
+  dialogue_text_speed_ = static_cast<std::uint8_t>(message_speed_);
+  dialogue_text_paced_ = message_speed_ != 0;
   const auto key_word = static_cast<std::uint16_t>(scenario_config_[0]) |
                         (static_cast<std::uint16_t>(scenario_config_[1]) << 8);
-  if ((key_word & 0x0800u) != 0) dialogue_text_speed_ = 3;
+  if (keep_dialogue_open_ || (key_word & 0x0800u) != 0) {
+    dialogue_text_speed_ = 3;
+  }
   const auto page = text_page(line.text, 0,
                               dialogue_rows(dialogue_character_active_));
   dialogue_text_ticks_ = dialogue_page_tick_count(
