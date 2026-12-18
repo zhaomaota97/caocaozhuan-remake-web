@@ -39,13 +39,18 @@ const terrainIndex = JSON.parse(
 );
 const scenarios = links
   .filter((entry) => /^S_\d\d\.eex$/i.test(entry.script))
+  .filter((entry) => !process.env.CAOCAO_SCENARIO_ONLY ||
+    entry.script.toLowerCase() === process.env.CAOCAO_SCENARIO_ONLY.toLowerCase())
   .sort((left, right) => left.script.localeCompare(right.script));
 
-function startApplicationAndStory() {
+function startApplicationAndStory(entry) {
   engine._cc_engine_reset(1000);
   engine._cc_engine_media_finished(0, 2000);
   engine._cc_engine_update(5000);
   engine._cc_engine_media_finished(1, 6000);
+  if (engine._cc_engine_prepare_direct_scenario(entry.map_id) !== 1) {
+    throw new Error(`failed to prepare direct scenario ${entry.map_id}`);
+  }
   engine._cc_engine_set_pointer(
     engine._cc_engine_menu_button_x(0) + 1,
     engine._cc_engine_menu_button_y(0) + 1,
@@ -171,7 +176,44 @@ function waitForNextTurn(clock, minimumRound) {
     }
     stepPendingStoryUi(clock);
   }
-  throw new Error(`turn ${minimumRound} did not reach a stable boundary`);
+  const live = { friendly: 0, hostile: 0 };
+  const leader = {
+    status: engine._cc_engine_story_battle_actor_status(0),
+    unit: engine._cc_engine_story_battle_actor_unit(0),
+    hp: engine._cc_engine_story_battle_actor_hp(0),
+  };
+  for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+    if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+    live[slot < 0x23 ? 'friendly' : 'hostile'] += 1;
+  }
+  // Direct-scenario smoke uses the native default Cao-only identity list and
+  // does not perform campaign party selection. Once every deployed friendly
+  // has retired, there is no player command to wait for even though a reserve
+  // leader can remain status class 1 in the actor table.
+  if (!engine._cc_engine_story_battle_ai_active() &&
+      engine._cc_engine_story_complete() === 1 && live.friendly === 0) {
+    return { step: 400000, sawAi, terminal: 'no-deployed-player' };
+  }
+  throw new Error(
+    `turn ${minimumRound} did not reach a stable boundary: ` +
+    JSON.stringify({
+      round: engine._cc_engine_story_battle_round(),
+      turnLimit: engine._cc_engine_story_battle_turn_limit(),
+      live,
+      leader,
+      phase: engine._cc_engine_story_battle_phase(),
+      ai: engine._cc_engine_story_battle_ai_active(),
+      ready: engine._cc_engine_story_player_command_ready(),
+      complete: engine._cc_engine_story_complete(),
+      scene: engine._cc_engine_story_scene_mode(),
+      dialogue: engine._cc_engine_story_dialogue_visible(),
+      choice: engine._cc_engine_story_choice_visible(),
+      condition: engine._cc_engine_story_battle_condition_visible(),
+      reward: engine._cc_engine_story_victory_reward_visible(),
+      queued: engine._cc_engine_queued_story_selector(),
+      unsupported: engine._cc_engine_story_unsupported_opcode(),
+    }),
+  );
 }
 
 function assertBattleOccupancy(width, height) {
@@ -226,7 +268,7 @@ async function runScenario(entry) {
     engine._free(terrainPointer);
   }
 
-  startApplicationAndStory();
+  startApplicationAndStory(entry);
   const clock = { time: 6000 };
   waitForPlayerCommand(clock);
   assertBattleOccupancy(map.width, map.height);

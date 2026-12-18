@@ -491,6 +491,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   story_selector_ = 0;
   queued_story_selector_ = -1;
   story_completion_handled_ = false;
+  direct_scenario_entry_ = false;
   queued_story_asset_.clear();
 }
 
@@ -507,11 +508,13 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
     story_.update(now_ms);
     // A battlefield EEX block terminator is not the scenario boundary. S_00's
     // opening continues through side passes and returns to player command while
-    // scene mode remains 3. Only non-battle story programs may advance the
-    // R_xx/S_xx queue from interpreter completion.
-    if (story_.complete() &&
+    // scene mode remains 3. The queue advances when either a non-battle program
+    // completes, the authored terminator returns through the queue path, or
+    // native battle state 3 is consumed by 0x42C223 as result bit 0x20.
+    if (!(direct_scenario_entry_ && story_.player_command_ready()) &&
+        story_.complete() &&
         (story_.scene_mode() != 3 || story_.script_status() == 7 ||
-         story_.battle_outcome_resolved())) {
+         story_.battle_outcome_resolved() || story_.battle_state_byte() == 3)) {
       queue_completed_story();
     }
   }
@@ -584,6 +587,7 @@ bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t
   queued_story_selector_ = -1;
   queued_story_asset_.clear();
   story_completion_handled_ = false;
+  direct_scenario_entry_ = false;
   story_.start(now_ms_);
   // StoryRuntime::start performs the native execution-state reset. Reinstall
   // the scenario's map selector after that reset so the web renderer opens the
@@ -591,6 +595,21 @@ bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t
   story_.set_combat_scenario(scenario);
   if (scenario == 0) story_.begin_scenario_opening();
   top_menu_enabled_ = true;
+  return true;
+}
+
+bool StartupApplication::prepare_direct_scenario(std::int32_t scenario) noexcept {
+  if (scenario < 0 || scenario >= 58) return false;
+  // Direct scenario selection is the odd S_xx member of the native 0..115
+  // R/S queue. It skips the campaign handoff but still uses the native
+  // scenario-indexed combat record, map selectors and default Cao-only party.
+  story_selector_ = scenario * 2 + 1;
+  queued_story_selector_ = -1;
+  queued_story_asset_.clear();
+  story_completion_handled_ = false;
+  story_.set_combat_scenario(scenario);
+  story_.seed_default_direct_scenario_party();
+  direct_scenario_entry_ = true;
   return true;
 }
 

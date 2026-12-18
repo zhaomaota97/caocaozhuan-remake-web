@@ -302,6 +302,7 @@ class StartupApplication {
   const char* queued_story_asset() const noexcept { return queued_story_asset_.c_str(); }
   bool load_queued_story(const std::uint8_t* data, std::size_t size,
                          std::string* error = nullptr) noexcept;
+  bool prepare_direct_scenario(std::int32_t scenario) noexcept;
   bool save_story_state(std::vector<std::uint8_t>* data,
                         std::string* error = nullptr) const;
   bool load_story_state(const std::uint8_t* data, std::size_t size,
@@ -472,6 +473,7 @@ class StartupApplication {
   std::int32_t story_selector_{0};
   std::int32_t queued_story_selector_{-1};
   bool story_completion_handled_{false};
+  bool direct_scenario_entry_{false};
   std::string queued_story_asset_;
 };
 

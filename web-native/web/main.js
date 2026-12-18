@@ -26,6 +26,14 @@ const STAGE_NAMES = [
 const canvas = document.querySelector("#game-window");
 const context = canvas.getContext("2d", { alpha: false });
 context.imageSmoothingEnabled = false;
+const queryParameters = new URLSearchParams(window.location.search);
+const requestedScenario = queryParameters.get('scenario');
+const directScenario = requestedScenario === null ? null : Number(requestedScenario);
+let skipDirectStory = queryParameters.get('skipStory') === '1';
+let directScenarioPlayerHold = false;
+const directStoryAsset = directScenario === null
+  ? null
+  : `S_${String(directScenario).padStart(2, '0')}.eex`;
 
 const images = new Map();
 const videos = new Map();
@@ -766,6 +774,10 @@ async function start() {
   });
   engineModule = engine;
   engine._cc_engine_reset(nativePlaybackNowMs());
+  if (directScenario !== null &&
+      (!Number.isInteger(directScenario) || directScenario < 0 || directScenario > 57)) {
+    throw new RangeError(`scenario must be an integer from 0 to 57: ${requestedScenario}`);
+  }
   await loadStory(engine, "R_00.eex");
   const cursorManifest = await fetch(assetUrl("assets/native-cursors/manifest.json"))
     .then((response) => {
@@ -773,6 +785,7 @@ async function start() {
       return response.json();
     });
   const nativeCursorStyles = buildNativeCursorStyles(cursorManifest);
+  if (directStoryAsset !== null) await loadStory(engine, directStoryAsset);
   const edgeScrollModes = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
   let edgeScrollPoint = null;
   let edgeScrollTimer = null;
@@ -1084,12 +1097,12 @@ async function start() {
     battleEntrySound = null;
   };
 
-  const beginBattleEntryTransition = (state, now) => {
+  const beginBattleEntryTransition = (state, now, scenarioOverride = null) => {
     stopEdgeScroll();
     stopMusic();
     for (const sound of activeSounds) sound.pause();
     activeSounds.clear();
-    const scenario = Math.max(0, engine._cc_engine_story_selector());
+    const scenario = scenarioOverride ?? Math.max(0, state.mapId);
     const name = nativeScene.battleMapNames[scenario]
       ?? `S_${String(scenario).padStart(2, '0')}`;
     const transition = {
@@ -1118,6 +1131,35 @@ async function start() {
     }).catch((error) => {
       canvas.dataset.battleEntryTitleError = String(error);
     });
+  };
+
+  const enterDirectScenario = async (scenario, now) => {
+    await nativeScene.ensureBattleResources(scenario);
+    if (engine._cc_engine_prepare_direct_scenario(scenario) !== 1) {
+      throw new RangeError(`Unable to prepare scenario ${scenario}`);
+    }
+    // These are the same host media boundaries and application-menu command
+    // used by normal play. The direct entry only removes the requirement for a
+    // human to click through startup; the shared native lifecycle remains.
+    engine._cc_engine_media_finished(0, now);
+    engine._cc_engine_update(now + 3100);
+    engine._cc_engine_media_finished(1, now + 3200);
+    engine._cc_engine_set_pointer(
+      engine._cc_engine_menu_button_x(0) + 1,
+      engine._cc_engine_menu_button_y(0) + 1,
+    );
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    if (engine._cc_engine_take_command() !== 1027) {
+      throw new Error('Direct scenario did not reach the native new-game command');
+    }
+    // StoryRuntime::start owns the native execution reset. Reinstall the
+    // scenario selector exactly as load_queued_story does for campaign
+    // continuations.
+    engine._cc_engine_story_set_combat_scenario(scenario);
+    const state = battlePresentationState();
+    previousBattlePresentation = state;
+    beginBattleEntryTransition(state, now + 3300, scenario);
   };
 
   const advanceBattleEntryTransition = (now) => {
@@ -1235,6 +1277,42 @@ async function start() {
     return true;
   };
 
+  const skipPendingDirectStory = () => {
+    if (!skipDirectStory || directScenario === null || battleEntryTransition) return false;
+    if (directScenarioPlayerHold) return true;
+    if (engine._cc_engine_story_player_command_ready() === 1) {
+      skipDirectStory = false;
+      directScenarioPlayerHold = true;
+      canvas.dataset.directStorySkipped = '1';
+      return true;
+    }
+    if (engine._cc_engine_story_choice_visible() === 1) {
+      engine._cc_engine_set_pointer(220, 204);
+      engine._cc_engine_pointer_down();
+      engine._cc_engine_pointer_up();
+      return false;
+    }
+    if (engine._cc_engine_story_party_selection_pending() === 1) {
+      const required = engine._cc_engine_story_party_selection_required();
+      for (let index = 0;
+        index < engine._cc_engine_story_party_candidate_count() &&
+          engine._cc_engine_story_party_selected_count() < required;
+        index += 1) {
+        if (engine._cc_engine_story_party_candidate_selected(index) === 0) {
+          engine._cc_engine_story_party_toggle(index);
+        }
+      }
+      if (engine._cc_engine_story_party_confirm_enabled() === 1) {
+        engine._cc_engine_story_party_confirm();
+      }
+      return false;
+    }
+    if (engine._cc_engine_story_dialogue_visible() === 1) {
+      engine._cc_engine_story_advance();
+    }
+    return false;
+  };
+
   const frame = (time) => {
     const now = nativePlaybackNowMs(time);
     if (battleEntryTransition) {
@@ -1245,6 +1323,11 @@ async function start() {
     } else {
       observeBattlePresentation(now);
       if (!battlePhaseTransition) {
+        if (skipPendingDirectStory()) {
+          render();
+          requestAnimationFrame(frame);
+          return;
+        }
         engine._cc_engine_update(now);
         observeNativeBattleSessionTransition(now);
         observeBattlePresentation(now);
@@ -1576,6 +1659,19 @@ async function start() {
   window.addEventListener("focus", () => engine._cc_engine_set_focus(1));
   window.addEventListener("resize", fitCanvas);
   document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
+
+  if (directScenario !== null) {
+    await enterDirectScenario(directScenario, nativePlaybackNowMs());
+  }
+  window.addEventListener('pointerdown', () => {
+    directScenarioPlayerHold = false;
+  }, { capture: true });
+  window.addEventListener('keydown', () => {
+    directScenarioPlayerHold = false;
+  }, { capture: true });
+  window.addEventListener('wheel', () => {
+    directScenarioPlayerHold = false;
+  }, { capture: true, passive: true });
 
   // A test/debug handle is intentionally read-only for product state. It lets
   // parity tests advance native media boundaries without adding URL switches or

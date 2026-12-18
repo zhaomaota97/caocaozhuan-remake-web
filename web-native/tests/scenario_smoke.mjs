@@ -35,13 +35,21 @@ const terrainIndex = JSON.parse(
 );
 const scenarios = links
   .filter((entry) => /^S_\d\d\.eex$/i.test(entry.script))
+  .filter((entry) => !process.env.CAOCAO_SCENARIO_ONLY ||
+    entry.script.toLowerCase() === process.env.CAOCAO_SCENARIO_ONLY.toLowerCase())
   .sort((left, right) => left.script.localeCompare(right.script));
 
-function startApplicationAndStory() {
+function startApplicationAndStory(entry) {
   engine._cc_engine_reset(1000);
   engine._cc_engine_media_finished(0, 2000);
   engine._cc_engine_update(5000);
   engine._cc_engine_media_finished(1, 6000);
+  // Native direct-scenario entry does not run the campaign party-selection
+  // handoff; install the E-partition default Cao-only identity list after the
+  // application reset and immediately before its story start boundary.
+  if (engine._cc_engine_prepare_direct_scenario(entry.map_id) !== 1) {
+    throw new Error(`failed to prepare direct scenario ${entry.map_id}`);
+  }
   engine._cc_engine_set_pointer(
     engine._cc_engine_menu_button_x(0) + 1,
     engine._cc_engine_menu_button_y(0) + 1,
@@ -108,7 +116,7 @@ async function runScenario(entry) {
     engine._free(terrainPointer);
   }
 
-  startApplicationAndStory();
+  startApplicationAndStory(entry);
   let time = 6000;
   for (let step = 0; step < 200000; step += 1) {
     const unsupported = engine._cc_engine_story_unsupported_opcode();
@@ -116,6 +124,25 @@ async function runScenario(entry) {
       throw new Error(`unsupported opcode ${unsupported} at step ${step}`);
     }
     if (engine._cc_engine_story_player_command_ready() === 1) {
+      const width = engine._cc_engine_story_battle_width();
+      const height = engine._cc_engine_story_battle_height();
+      const occupied = new Map();
+      for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+        if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+        const x = engine._cc_engine_story_battle_actor_x(slot);
+        const y = engine._cc_engine_story_battle_actor_y(slot);
+        if (x < 0 || y < 0 || x >= width || y >= height) {
+          throw new Error(`live actor ${slot} has invalid cell ${x},${y}`);
+        }
+        const cell = `${x},${y}`;
+        if (occupied.has(cell)) {
+          throw new Error(`live actors ${occupied.get(cell)} and ${slot} overlap at ${cell}`);
+        }
+        occupied.set(cell, slot);
+        if (engine._cc_engine_story_battle_occupancy(y * width + x) !== slot) {
+          throw new Error(`live actor ${slot} is missing from occupancy at ${cell}`);
+        }
+      }
       return {
         step,
         sceneMode: engine._cc_engine_story_scene_mode(),
@@ -152,7 +179,39 @@ for (const entry of scenarios) {
     const state = await runScenario(entry);
     passed.push(`${entry.script} step=${state.step} actors=${state.actors}`);
   } catch (error) {
-    failures.push(`${entry.script}: ${error.message}`);
+    const actorState = [];
+    for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+      const status = engine._cc_engine_story_battle_actor_status(slot);
+      if (status === 0) continue;
+      actorState.push({
+        slot,
+        status,
+        unit: engine._cc_engine_story_battle_actor_unit(slot),
+        affiliation: engine._cc_engine_story_battle_actor_affiliation(slot),
+        x: engine._cc_engine_story_battle_actor_x(slot),
+        y: engine._cc_engine_story_battle_actor_y(slot),
+        hp: engine._cc_engine_story_battle_actor_hp(slot),
+      });
+    }
+    const records = [];
+    for (let index = 0; index < 0x72; index += 1) {
+      const unit = engine._cc_engine_story_scenario_record_unit(index);
+      if (unit === 0xffffffff || unit === 0xffff) continue;
+      records.push({
+        index,
+        unit,
+        x: engine._cc_engine_story_scenario_record_coordinate(index, 0),
+        y: engine._cc_engine_story_scenario_record_coordinate(index, 1),
+      });
+    }
+    failures.push(
+      `${entry.script}: ${error.message}; ` +
+      `scene=${engine._cc_engine_story_scene_mode()} ` +
+      `phase=${engine._cc_engine_story_battle_phase()} ` +
+      `complete=${engine._cc_engine_story_complete()} ` +
+      `actors=${JSON.stringify(actorState)} ` +
+      `records=${JSON.stringify(records)}`,
+    );
   }
 }
 

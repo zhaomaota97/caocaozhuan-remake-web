@@ -710,6 +710,18 @@ std::int32_t cc_engine_story_load_queued(const std::uint8_t* data,
              : 0;
 }
 
+void cc_engine_story_seed_default_direct_scenario_party() noexcept {
+  g_application.story().seed_default_direct_scenario_party();
+}
+
+std::int32_t cc_engine_prepare_direct_scenario(std::int32_t scenario) noexcept {
+  return g_application.prepare_direct_scenario(scenario) ? 1 : 0;
+}
+
+void cc_engine_story_set_combat_scenario(std::int32_t scenario) noexcept {
+  g_application.story().set_combat_scenario(scenario);
+}
+
 const char* cc_engine_story_error() noexcept { return g_story_error.c_str(); }
 
 std::int32_t cc_engine_story_selector() noexcept {
@@ -855,6 +867,11 @@ EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_victory_reward_duration_ms() 
 std::int32_t cc_engine_story_scenario_record_unit(std::int32_t index) noexcept {
   return static_cast<std::int32_t>(
       g_application.story().scenario_record_unit_id(index));
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_scenario_record_coordinate(
+    std::int32_t index, std::int32_t axis) noexcept {
+  return g_application.story().scenario_record_coordinate(index, axis);
 }
 
 std::int32_t cc_engine_story_party_identity(std::int32_t index) noexcept {
@@ -3028,6 +3045,20 @@ std::int32_t cc_engine_story_battle_test_begin_removal(
              static_cast<std::uint8_t>(parameter2))
              ? 1
              : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_test_state_byte() noexcept {
+  return g_application.story().battle_test_state_byte();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_battle_test_scripted_removal_active() noexcept {
+  return g_application.story().battle_test_scripted_removal_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_test_group_count(
+    std::int32_t group) noexcept {
+  return g_application.story().battle_test_group_count(group);
 }
 
 std::int32_t cc_engine_story_battle_test_settle_actor(

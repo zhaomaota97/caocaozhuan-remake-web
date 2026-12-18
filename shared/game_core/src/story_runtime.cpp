@@ -2523,6 +2523,20 @@ bool StoryRuntime::has_unacted_friendly() const noexcept {
   return false;
 }
 
+bool StoryRuntime::has_live_player_actor() const noexcept {
+  // 0x44E706's player side owns slots 0..0x22. A configured reserve that is
+  // still status class 1 (including x/y 0xff) cannot issue a battlefield
+  // command; only a live, placed status-class-2 record can.
+  for (std::int32_t slot = 0; slot < 0x23; ++slot) {
+    const auto& actor = battle_actors_[static_cast<std::size_t>(slot)];
+    if (actor.status_class == 2 && actor.hp > 0 &&
+        actor.x < battle_width_ && actor.y < battle_height_) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool StoryRuntime::select_next_unacted_friendly() noexcept {
   if (!has_unacted_friendly() || battle_phase_ > 4) return false;
   std::uint8_t count = 0;
@@ -5948,7 +5962,18 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   return true;
 }
 
+void StoryRuntime::seed_default_direct_scenario_party() noexcept {
+  // The native scenario fixture is captured with the E-partition default
+  // identity list: Cao Cao (0) followed by the 0xffff terminator. Opcode 68
+  // then copies those identities into the leading scenario records before the
+  // map setup records are merged by opcodes 70/71.
+  party_identities_.fill(0xffff);
+  party_identities_[0] = 0;
+  direct_scenario_party_seeded_ = true;
+}
+
 void StoryRuntime::reset() noexcept {
+  direct_scenario_party_seeded_ = false;
   reset_execution(false);
 }
 
@@ -6120,6 +6145,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
     story_header_location_set_ = header_location_set;
     story_header_location_ = header_location;
   } else {
+    if (direct_scenario_party_seeded_) party_identities_ = party_identities;
     story_common_word_ = 0;
     interpreter_row1_ = 0xffffffffu;
     story_event_latch_ = false;
@@ -6175,9 +6201,11 @@ void StoryRuntime::begin_scenario_opening() noexcept {
 bool StoryRuntime::player_command_ready() const noexcept {
   return scene_mode_ == 3 && script_status_ == 0 && battle_outcome_ == 0 &&
          !battle_outcome_resolved_ &&
+         has_live_player_actor() &&
          battle_phase_ >= 0 && battle_phase_ <= 4 &&
          !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
+         !motion_.active &&
          !battle_condition_.active &&
          !victory_reward_visible_ && !ui_media_active() &&
          !presentation_overlay_active() &&
@@ -10229,8 +10257,7 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
         }
         return;
       }
-      begin_actor_motion(static_cast<std::uint16_t>(unit), static_cast<std::int32_t>(x),
-                         static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
+      (void)apply_scripted_actor_move_50(instruction);
       return;
     }
     case 58: {
@@ -11023,6 +11050,200 @@ void StoryRuntime::move_actor(std::uint16_t unit_id, std::int32_t x, std::int32_
   }
 }
 
+bool StoryRuntime::apply_scripted_actor_move_50(
+    const Instruction& instruction) noexcept {
+  if (scene_mode_ != 3) return false;
+  const auto mode_value = argument_word(instruction, 0x40);
+  const auto unit_value = argument_word(instruction, 0x02);
+  const auto actor_index = argument_word(instruction, kTagDword, 0);
+  const auto x_value = argument_word(instruction, kTagDword, 1);
+  const auto y_value = argument_word(instruction, kTagDword, 2);
+  const auto direction_value = argument_word(instruction, 0x2b);
+  if ((mode_value & 0xffffu) == 0x8000u ||
+      (unit_value & 0xffffu) == 0x8000u ||
+      actor_index == 0x80000000u || x_value == 0x80000000u ||
+      y_value == 0x80000000u ||
+      (direction_value & 0xffffu) == 0x8000u) {
+    unsupported_opcode_ = 50;
+    return false;
+  }
+
+  const auto mode = (mode_value & 0xffffu) == 0xffffu
+                        ? std::uint16_t{0}
+                        : static_cast<std::uint16_t>(mode_value & 0xffffu);
+  auto unit_id = static_cast<std::uint16_t>(unit_value & 0xffffu);
+  if (mode == 1) {
+    // 0x4132D4 only resolves the first fifteen player slots in this mode.
+    if (actor_index >= 0x0f || actor_index >= battle_actors_.size() ||
+        battle_actors_[actor_index].status_class != 2) {
+      return false;
+    }
+    unit_id = battle_actors_[actor_index].unit_id;
+  } else if (mode != 0) {
+    return false;
+  }
+  if (unit_id == 0xffff) return false;
+
+  StoryBattleActorState* actor = nullptr;
+  for (auto& candidate : battle_actors_) {
+    if (candidate.unit_id == unit_id && candidate.status_class != 0) {
+      actor = &candidate;
+      break;
+    }
+  }
+  if (actor == nullptr || (actor->status_class != 1 &&
+                           actor->status_class != 2 &&
+                           actor->status_class != 3)) {
+    return false;
+  }
+
+  const auto target_x = static_cast<std::uint8_t>(x_value & 0xffu);
+  const auto target_y = static_cast<std::uint8_t>(y_value & 0xffu);
+  if (target_x >= battle_width_ || target_y >= battle_height_ ||
+      battle_occupancy_.size() !=
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return false;
+  }
+  const auto target_index =
+      static_cast<std::size_t>(target_y) * battle_width_ + target_x;
+  if (battle_occupancy_[target_index] != 0xff &&
+      battle_occupancy_[target_index] != actor->slot) {
+    return false;
+  }
+
+  const auto requested_direction = [&]() -> std::uint16_t {
+    if ((direction_value & 0xffffu) == 0xffffu) return 0xffffu;
+    const auto value = static_cast<std::uint16_t>(direction_value & 0xffffu);
+    return value < 4 ? value : std::uint16_t{0xffffu};
+  }();
+  const auto set_direction = [actor](std::uint16_t direction) {
+    if (direction == 0xffffu) return;
+    actor->direction = static_cast<std::uint8_t>(direction);
+    actor->bytes[0x0f] = actor->direction;
+  };
+  const auto sync_actor = [actor]() {
+    actor->status_class = actor->bytes[0x0c];
+    actor->render_mode = actor->bytes[5];
+    actor->x = actor->bytes[6];
+    actor->y = actor->bytes[7];
+    actor->flags = actor->bytes[0x0d];
+    actor->direction = actor->bytes[0x0f];
+    actor->action_mode = actor->bytes[0x0e];
+    actor->status_flags = actor->bytes[0x1e];
+  };
+  const auto release_old_cell = [this, actor]() {
+    if (actor->x >= battle_width_ || actor->y >= battle_height_) return;
+    const auto index = static_cast<std::size_t>(actor->y) * battle_width_ + actor->x;
+    if (index < battle_occupancy_.size() &&
+        battle_occupancy_[index] == actor->slot) {
+      battle_occupancy_[index] = 0xff;
+    }
+  };
+  const auto commit_cell = [this, actor](std::uint8_t x, std::uint8_t y) {
+    actor->bytes[6] = x;
+    actor->bytes[7] = y;
+    actor->x = x;
+    actor->y = y;
+    battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x] =
+        static_cast<std::uint8_t>(actor->slot);
+  };
+
+  // 0x459487 treats class three as a non-moving placement record. Ordinary
+  // class-one records activate into class two, while class-two records travel
+  // through the native battlefield mover.
+  if (actor->status_class == 3) {
+    release_old_cell();
+    commit_cell(target_x, target_y);
+    sync_actor();
+    return true;
+  }
+
+  const auto old_x = actor->x;
+  const auto old_y = actor->y;
+
+  std::vector<std::uint8_t> path;
+  if (old_x != target_x || old_y != target_y || old_x >= battle_width_ ||
+      old_y >= battle_height_) {
+    const auto cell_count = static_cast<std::size_t>(battle_width_) * battle_height_;
+    const auto invalid = std::numeric_limits<std::size_t>::max();
+    static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+        {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+    const auto start_x = old_x < battle_width_ ? old_x : target_x;
+    const auto start_y = old_y < battle_height_ ? old_y : target_y;
+    const auto start = static_cast<std::size_t>(start_y) * battle_width_ + start_x;
+    const auto goal = static_cast<std::size_t>(target_y) * battle_width_ + target_x;
+    std::vector<std::size_t> previous(cell_count, invalid);
+    std::vector<std::uint8_t> previous_direction(cell_count, 0xff);
+    std::vector<std::size_t> pending;
+    pending.reserve(cell_count);
+    pending.push_back(start);
+    previous[start] = start;
+    for (std::size_t head = 0; head < pending.size() && previous[goal] == invalid;
+         ++head) {
+      const auto current = pending[head];
+      const auto current_x = static_cast<std::int32_t>(current % battle_width_);
+      const auto current_y = static_cast<std::int32_t>(current / battle_width_);
+      for (std::uint8_t direction = 0; direction < 4; ++direction) {
+        const auto next_x = current_x + kDirections[direction][0];
+        const auto next_y = current_y + kDirections[direction][1];
+        if (next_x < 0 || next_y < 0 || next_x >= battle_width_ ||
+            next_y >= battle_height_) {
+          continue;
+        }
+        const auto next = static_cast<std::size_t>(next_y) * battle_width_ + next_x;
+        if (previous[next] != invalid) continue;
+        if (next != goal && battle_occupancy_[next] != 0xff) continue;
+        previous[next] = current;
+        previous_direction[next] = direction;
+        pending.push_back(next);
+        if (next == goal) break;
+      }
+    }
+    if (previous[goal] == invalid) return false;
+    for (auto current = goal; current != start; current = previous[current]) {
+      path.push_back(previous_direction[current]);
+    }
+    std::reverse(path.begin(), path.end());
+  }
+
+  // 0x459487 asks the native mover to prepare a route before committing the
+  // record. A failed route therefore leaves both the actor and its occupancy
+  // untouched. Class-one records likewise remain unactivated unless the move
+  // can be prepared.
+  if (actor->status_class == 1) {
+    actor->bytes[0x0c] = 2;
+    actor->status_class = 2;
+    if (actor->slot < scenario_records_.size()) {
+      const auto presentation =
+          (read_setup_u32(scenario_records_[actor->slot], 8) & 8u) != 0;
+      if (presentation) actor->bytes[0x0d] |= 8;
+      else actor->bytes[0x0d] &= static_cast<std::uint8_t>(~8);
+    }
+  }
+  sync_actor();
+  if (path.empty()) {
+    release_old_cell();
+    commit_cell(target_x, target_y);
+    set_direction(requested_direction);
+    sync_actor();
+    return true;
+  }
+
+  motion_ = {};
+  motion_.active = true;
+  motion_.battle_slot = static_cast<std::int32_t>(actor->slot);
+  motion_.unit_id = unit_id;
+  motion_.direction = requested_direction;
+  motion_.path = std::move(path);
+  motion_.next_tick_ms = update_ms_ + 50;
+  actor->direction = motion_.path.front();
+  actor->bytes[0x0f] = actor->direction;
+  battle_actor_draw_x_ = actor->x * 0x30;
+  battle_actor_draw_y_ = actor->y * 0x30;
+  battle_actor_frame_ = 0;
+  return true;
+}
+
 void StoryRuntime::begin_actor_motion(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
                                       std::uint16_t direction) noexcept {
   StoryActorState* target = nullptr;
@@ -11436,6 +11657,58 @@ bool StoryRuntime::advance_story_map_effect_motion_tick(
 }
 
 void StoryRuntime::advance_motion_tick() noexcept {
+  if (motion_.battle_slot >= 0) {
+    if (motion_.battle_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+      motion_.active = false;
+      return;
+    }
+    auto& actor = battle_actors_[motion_.battle_slot];
+    if (motion_.path_offset >= motion_.path.size()) {
+      if (motion_.direction != 0xffffu) {
+        actor.direction = static_cast<std::uint8_t>(motion_.direction);
+        actor.bytes[0x0f] = actor.direction;
+      }
+      battle_actor_draw_x_ = actor.x * 0x30;
+      battle_actor_draw_y_ = actor.y * 0x30;
+      motion_.active = false;
+      return;
+    }
+
+    static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+        {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+    if (actor.x < battle_width_ && actor.y < battle_height_) {
+      const auto old_index = static_cast<std::size_t>(actor.y) * battle_width_ + actor.x;
+      if (old_index < battle_occupancy_.size() &&
+          battle_occupancy_[old_index] == actor.slot) {
+        battle_occupancy_[old_index] = 0xff;
+      }
+    }
+    const auto direction = motion_.path[motion_.path_offset++] & 3u;
+    actor.x = static_cast<std::uint8_t>(actor.x + kDirections[direction][0]);
+    actor.y = static_cast<std::uint8_t>(actor.y + kDirections[direction][1]);
+    actor.bytes[6] = actor.x;
+    actor.bytes[7] = actor.y;
+    actor.direction = direction;
+    actor.bytes[0x0f] = actor.direction;
+    battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] =
+        static_cast<std::uint8_t>(actor.slot);
+    battle_actor_draw_x_ = actor.x * 0x30;
+    battle_actor_draw_y_ = actor.y * 0x30;
+    battle_actor_frame_ = static_cast<std::int32_t>(motion_.path_offset & 3u);
+    if (actor.x * 0x30 < battle_camera_x_) update_battle_camera(3);
+    if ((actor.x + 1) * 0x30 > battle_camera_x_ + 640) update_battle_camera(1);
+    if (actor.y * 0x30 < battle_camera_y_) update_battle_camera(0);
+    if ((actor.y + 1) * 0x30 > battle_camera_y_ + 400) update_battle_camera(2);
+    if (motion_.path_offset >= motion_.path.size()) {
+      if (motion_.direction != 0xffffu) {
+        actor.direction = static_cast<std::uint8_t>(motion_.direction);
+        actor.bytes[0x0f] = actor.direction;
+      }
+      motion_.active = false;
+    }
+    return;
+  }
+
   StoryActorState* actor = nullptr;
   for (auto& candidate : actors_) {
     if (candidate.active && candidate.unit_id == motion_.unit_id) {
@@ -12389,6 +12662,9 @@ std::int32_t StoryRuntime::battle_attack_cell(std::int32_t index) const noexcept
 }
 
 std::int32_t StoryRuntime::battle_actor_draw_x(std::int32_t slot) const noexcept {
+  if (motion_.active && motion_.battle_slot == slot) {
+    return battle_actor_draw_x_;
+  }
   if (battle_phase_ == 5 && slot == battle_selected_slot_) {
     static constexpr std::array<int, 4> kDx{{0, 8, 0, -8}};
     return battle_actor(slot).x * 0x30 + kDx[battle_actor(slot).direction & 3];
@@ -12399,6 +12675,9 @@ std::int32_t StoryRuntime::battle_actor_draw_x(std::int32_t slot) const noexcept
 }
 
 std::int32_t StoryRuntime::battle_actor_draw_y(std::int32_t slot) const noexcept {
+  if (motion_.active && motion_.battle_slot == slot) {
+    return battle_actor_draw_y_;
+  }
   if (battle_phase_ == 5 && slot == battle_selected_slot_) {
     static constexpr std::array<int, 4> kDy{{-8, 0, 8, 0}};
     return battle_actor(slot).y * 0x30 + kDy[battle_actor(slot).direction & 3];
@@ -12409,6 +12688,9 @@ std::int32_t StoryRuntime::battle_actor_draw_y(std::int32_t slot) const noexcept
 }
 
 std::int32_t StoryRuntime::battle_actor_frame(std::int32_t slot) const noexcept {
+  if (motion_.active && motion_.battle_slot == slot) {
+    return battle_actor_frame_;
+  }
   if (battle_phase_ == 5 && slot == battle_selected_slot_) {
     return 3;
   }
@@ -12667,6 +12949,15 @@ std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const no
     return 0xffffffffu;
   }
   return read_setup_u32(scenario_records_[index], 0);
+}
+
+std::int32_t StoryRuntime::scenario_record_coordinate(
+    std::int32_t index, std::int32_t axis) const noexcept {
+  if (index < 0 || axis < 0 || axis > 1 ||
+      index >= static_cast<std::int32_t>(scenario_records_.size())) {
+    return -1;
+  }
+  return scenario_records_[index].bytes[4 + static_cast<std::size_t>(axis)];
 }
 
 std::uint32_t StoryRuntime::party_identity(std::int32_t index) const noexcept {

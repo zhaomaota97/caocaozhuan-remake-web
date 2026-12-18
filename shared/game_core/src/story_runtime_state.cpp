@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 31;
+constexpr std::uint16_t kStateVersion = 32;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -222,6 +222,8 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.bytes(motion_.path.data(), motion_.path.size());
   writer.u32(static_cast<std::uint32_t>(motion_.path_offset));
   writer.u32(motion_.next_tick_ms);
+  writer.i32(motion_.battle_slot);
+  writer.u16(motion_.direction);
   writer.u32(reference_for_node(choice_node_));
   writer.u32(static_cast<std::uint32_t>(choice_options_.size()));
   for (const auto& option : choice_options_) writer.string(option);
@@ -693,7 +695,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 19 && version != 20 && version != 21 && version != 22 &&
        version != 23 && version != 24 && version != 25 && version != 26 &&
        version != 27 && version != 28 && version != 29 && version != 30 &&
-       version != kStateVersion)) {
+       version != 31 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -827,9 +829,17 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   std::uint32_t path_offset = 0;
   if (!reader.bytes(staged.motion_.path.data(), staged.motion_.path.size()) ||
       !reader.u32(&path_offset) ||
-      !reader.u32(&staged.motion_.next_tick_ms) || !reader.u32(&value_u32)) {
+      !reader.u32(&staged.motion_.next_tick_ms) ||
+      (version >= 32 &&
+       (!reader.i32(&staged.motion_.battle_slot) ||
+        !reader.u16(&staged.motion_.direction))) ||
+      !reader.u32(&value_u32)) {
     if (error != nullptr) *error = "truncated motion state";
     return false;
+  }
+  if (version < 32) {
+    staged.motion_.battle_slot = -1;
+    staged.motion_.direction = 0xffff;
   }
   staged.motion_.path_offset = path_offset;
   if (value_u32 != kInvalidReference &&

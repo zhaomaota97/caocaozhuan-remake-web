@@ -243,6 +243,11 @@ class StoryRuntime {
                            std::uint16_t width, std::uint16_t height) noexcept;
   bool load_continuation(const std::uint8_t* data, std::size_t size,
                          std::string* error = nullptr);
+  // Native direct scenario entry starts from the E-partition's default
+  // Cao-only party (0x48B350 = {0, 0xffff, ...}). This is deliberately a
+  // separate operation from load()/load_continuation(): campaign continuations
+  // already carry the selected party and must not be overwritten.
+  void seed_default_direct_scenario_party() noexcept;
   // Browser storage is only the byte transport. The complete runtime state,
   // including the EEX program and execution stack, is serialized here.
   bool save_state(std::vector<std::uint8_t>* data,
@@ -359,6 +364,17 @@ class StoryRuntime {
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
+  std::int32_t battle_test_state_byte() const noexcept {
+    return battle_state_byte_;
+  }
+  bool battle_test_scripted_removal_active() const noexcept {
+    return battle_removal_scripted_;
+  }
+  std::int32_t battle_test_group_count(std::int32_t group) const noexcept {
+    return group >= 0 && group <= 0xff
+               ? battle_actor_group_count(static_cast<std::uint8_t>(group))
+               : -1;
+  }
   bool settle_battle_actor_stats_for_testing(std::int32_t slot) noexcept;
   bool execute_actor_flash_92_for_testing(std::uint16_t unit_id) noexcept;
   bool execute_battle_rectangle_flash_91_for_testing(
@@ -647,6 +663,10 @@ class StoryRuntime {
     return battle_ai_active_ && !battle_ai_friendly_ ? 1 : 0;
   }
   std::int32_t battle_round() const noexcept { return battle_round_; }
+  // 0x44EEC5 returns 3 after the terminal battlefield branch has completed.
+  // 0x42C223 turns that return into result bit 0x20, which makes 0x42BF8A
+  // select the next R_xx/S_xx record.
+  std::int32_t battle_state_byte() const noexcept { return battle_state_byte_; }
   bool battle_outcome_resolved() const noexcept {
     return battle_outcome_resolved_;
   }
@@ -1068,6 +1088,8 @@ class StoryRuntime {
   }
   std::int32_t battle_strategy_target_cell(std::int32_t index) const noexcept;
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
+  std::int32_t scenario_record_coordinate(std::int32_t index,
+                                          std::int32_t axis) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
   std::int32_t party_setup_mode() const noexcept { return party_setup_mode_; }
@@ -1220,7 +1242,9 @@ class StoryRuntime {
   struct MotionState {
     bool active{false};
     bool map_effect{false};
+    std::int32_t battle_slot{-1};
     std::uint16_t unit_id{0};
+    std::uint16_t direction{0xffff};
     std::vector<std::uint8_t> path;
     std::size_t path_offset{0};
     std::uint32_t next_tick_ms{0};
@@ -1360,7 +1384,9 @@ class StoryRuntime {
   void update_scenario_opening() noexcept;
   bool apply_scripted_actor_appearance(const Instruction& instruction) noexcept;
   void apply_scripted_actor_move_85(const Instruction& instruction) noexcept;
+  bool apply_scripted_actor_move_50(const Instruction& instruction) noexcept;
   bool battle_slot_is_next_actionable(std::int32_t slot) const noexcept;
+  bool has_live_player_actor() const noexcept;
   bool battle_attack_reaches(
       std::int32_t attacker_slot, std::int32_t attacker_x,
       std::int32_t attacker_y, std::int32_t target_slot) const noexcept;
@@ -1629,6 +1655,7 @@ class StoryRuntime {
   std::vector<std::vector<SegmentBranch>> segments_;
   bool loaded_{false};
   bool continuation_start_{false};
+  bool direct_scenario_party_seeded_{false};
   bool started_{false};
   bool complete_{false};
   std::int32_t script_status_{0};

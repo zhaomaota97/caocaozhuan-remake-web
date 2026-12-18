@@ -102,13 +102,13 @@ try {
         if (unsupported >= 0 && unsupported !== 0xffff) {
           throw new Error(`${label} unsupported opcode ${unsupported} at step ${step}`);
         }
+        if (engine._cc_engine_queued_story_selector() >= 0) {
+          window.__caocaoStoryTestTime = time;
+          return { step, state: 'queue' };
+        }
         if (mode === 'player' && engine._cc_engine_story_player_command_ready() === 1) {
           window.__caocaoStoryTestTime = time;
           return { step, state: 'player' };
-        }
-        if (mode === 'queue' && engine._cc_engine_queued_story_selector() >= 0) {
-          window.__caocaoStoryTestTime = time;
-          return { step, state: 'queue' };
         }
         if (engine._cc_engine_story_choice_visible() === 1) {
           time += 15 * 50;
@@ -132,6 +132,17 @@ try {
         engine._cc_engine_update(time);
       }
       const liveByAffiliation = {};
+      const playerSlots = [];
+      for (let slot = 0; slot < 0x23; slot += 1) {
+        playerSlots.push({
+          slot,
+          status: engine._cc_engine_story_battle_actor_status(slot),
+          unit: engine._cc_engine_story_battle_actor_unit(slot),
+          affiliation: engine._cc_engine_story_battle_actor_affiliation(slot),
+          x: engine._cc_engine_story_battle_actor_x(slot),
+          y: engine._cc_engine_story_battle_actor_y(slot),
+        });
+      }
       for (let slot = 0;
            slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
         if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
@@ -148,6 +159,14 @@ try {
         complete: engine._cc_engine_story_complete(),
         outcome: engine._cc_engine_story_battle_outcome(),
         outcomeResolved: engine._cc_engine_story_battle_outcome_resolved(),
+        victoryTarget: [
+          engine._cc_engine_story_battle_victory_target_active(),
+          engine._cc_engine_story_battle_victory_target_unit(),
+        ],
+        defeatTarget: [
+          engine._cc_engine_story_battle_defeat_target_active(),
+          engine._cc_engine_story_battle_defeat_target_unit(),
+        ],
         lastOpcode: engine._cc_engine_story_last_executed_opcode(),
         recentOpcodes: Array.from({ length: 16 }, (_, index) =>
           engine._cc_engine_story_recent_executed_opcode(index)),
@@ -155,6 +174,16 @@ try {
           engine._cc_engine_story_flag(100),
           engine._cc_engine_story_flag(101),
         ],
+        flags0to15: Array.from({ length: 16 }, (_, index) =>
+          engine._cc_engine_story_flag(index)),
+        enemyOutcomePredicate: engine._cc_engine_story_eex_test_evaluate(
+          66, 0, 0, 0, 0, 0, 0, 0, 0),
+        defeatOutcomePredicate: engine._cc_engine_story_eex_test_evaluate(
+          67, 0, 0, 0, 0, 0, 0, 0, 0),
+        battleStateByte: engine._cc_engine_story_battle_test_state_byte(),
+        scriptedRemoval: engine._cc_engine_story_battle_test_scripted_removal_active(),
+        hostileGroupCount: engine._cc_engine_story_battle_test_group_count(5),
+        removalDiagnostics: window.__caocaoRemovalDiagnostics,
         scriptStatus: engine._cc_engine_story_script_status(),
         sceneMode: engine._cc_engine_story_scene_mode(),
         round: engine._cc_engine_story_battle_round(),
@@ -167,19 +196,46 @@ try {
         rewardSerial: engine._cc_engine_story_victory_reward_serial(),
         condition: engine._cc_engine_story_battle_condition_visible(),
         queued: engine._cc_engine_queued_story_selector(),
+        queuedAsset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
         selector: engine._cc_engine_story_selector(),
         liveByAffiliation,
+        playerSlots: playerSlots.filter((actor) => actor.status !== 0),
       })}`);
     };
 
     window.__caocaoRemoveHostiles = (label) => {
       let time = window.__caocaoStoryTestTime;
       const removed = [];
-      for (let slot = 0x23;
+      window.__caocaoRemovalDiagnostics = {
+        label,
+        battleStateBefore:
+          engine._cc_engine_story_battle_test_state_byte(),
+        scriptedBefore:
+          engine._cc_engine_story_battle_test_scripted_removal_active(),
+      };
+      const victoryTargetActive =
+        engine._cc_engine_story_battle_victory_target_active() === 1;
+      const victoryTargetUnit = engine._cc_engine_story_battle_victory_target_unit();
+      const targetPresent = victoryTargetActive && Array.from(
+        { length: engine._cc_engine_story_battle_actor_count() },
+        (_, slot) => slot,
+      ).some((slot) =>
+        engine._cc_engine_story_battle_actor_status(slot) === 2 &&
+        engine._cc_engine_story_battle_actor_unit(slot) === victoryTargetUnit,
+      );
+      for (let slot = 0;
            slot < engine._cc_engine_story_battle_actor_count();
            slot += 1) {
-        if (engine._cc_engine_story_battle_actor_status(slot) !== 2 ||
-            engine._cc_engine_story_battle_actor_affiliation(slot) < 2) continue;
+        if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+        const matchesVictoryTarget = targetPresent &&
+          engine._cc_engine_story_battle_actor_unit(slot) === victoryTargetUnit;
+        // 0x43FC1A normalizes actor +0x05 into factions 0..3. Native setup
+        // assigns 0/1 to the player/allied slots and 2/3 to hostile slots;
+        // action mode is not an affiliation marker (0x45B700 can leave a live
+        // player actor in mode 0 or 3).
+        const matchesHostileFaction =
+          engine._cc_engine_story_battle_actor_affiliation(slot) >= 2;
+        if (!matchesVictoryTarget && !matchesHostileFaction) continue;
         if (engine._cc_engine_story_battle_test_begin_removal(slot, 0, 0) !== 1) {
           throw new Error(`${label} could not begin removal for hostile slot ${slot}`);
         }
@@ -218,7 +274,21 @@ try {
         }
         occupied.set(cell, slot);
         if (engine._cc_engine_story_battle_occupancy(y * width + x) !== slot) {
-          throw new Error(`${label} occupancy mismatch for live actor ${slot} at ${cell}`);
+          throw new Error(`${label} occupancy mismatch for live actor ${slot} at ${cell}: ${JSON.stringify({
+            opening: engine._cc_engine_story_scenario_opening_active(),
+            openingStage: engine._cc_engine_story_scenario_opening_stage(),
+            complete: engine._cc_engine_story_complete(),
+            ai: engine._cc_engine_story_battle_ai_active(),
+            phase: engine._cc_engine_story_battle_phase(),
+            state: engine._cc_engine_story_battle_test_state_byte(),
+            motion: engine._cc_engine_story_motion_active(),
+            motionOffset: engine._cc_engine_story_motion_path_offset(),
+            motionSize: engine._cc_engine_story_motion_path_size(),
+            occupancy: engine._cc_engine_story_battle_occupancy(y * width + x),
+            lastOpcode: engine._cc_engine_story_last_executed_opcode(),
+            recentOpcodes: Array.from({ length: 16 }, (_, index) =>
+              engine._cc_engine_story_recent_executed_opcode(index)),
+          })}`);
         }
         live.push({
           slot,
@@ -226,6 +296,7 @@ try {
           y,
           unit: engine._cc_engine_story_battle_actor_unit(slot),
           affiliation: engine._cc_engine_story_battle_actor_affiliation(slot),
+          action: engine._cc_engine_story_battle_actor_action(slot),
         });
       }
       return {
@@ -235,6 +306,19 @@ try {
           engine._cc_engine_story_flag(101),
         ],
         unsupported: engine._cc_engine_story_unsupported_opcode(),
+        scriptStatus: engine._cc_engine_story_script_status(),
+        lastOpcode: engine._cc_engine_story_last_executed_opcode(),
+        recentOpcodes: Array.from({ length: 16 }, (_, index) =>
+          engine._cc_engine_story_recent_executed_opcode(index)),
+        complete: engine._cc_engine_story_complete(),
+        opening: engine._cc_engine_story_scenario_opening_active(),
+        dialogue: engine._cc_engine_story_dialogue_visible(),
+        choice: engine._cc_engine_story_choice_visible(),
+        queued: engine._cc_engine_queued_story_selector(),
+        queuedAsset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+        selector: engine._cc_engine_story_selector(),
+        motion: engine._cc_engine_story_motion_active(),
+        battleAi: engine._cc_engine_story_battle_ai_active(),
         sceneMode: engine._cc_engine_story_scene_mode(),
         pmapId: engine._cc_engine_story_pmap_resource(),
         round: engine._cc_engine_story_battle_round(),
@@ -1040,7 +1124,7 @@ try {
   assert.ok(s05Entry.live.some((actor) => actor.affiliation < 2));
   assert.ok(s05Entry.live.some((actor) => actor.affiliation === 2));
 
-  for (let nextScenario = 6; nextScenario <= 18; nextScenario += 1) {
+  for (let nextScenario = 6; nextScenario <= 57; nextScenario += 1) {
     const currentScenario = nextScenario - 1;
     const currentLabel = `S_${String(currentScenario).padStart(2, '0')}`;
     const nextLabel = `S_${String(nextScenario).padStart(2, '0')}`;
@@ -1052,28 +1136,49 @@ try {
       (entry) => entry.script === `${nextLabel}.eex`,
     );
     assert.ok(sLink, `${nextLabel} scenario link is missing`);
+    if (process.env.CAOCAO_STORY_PROGRESS === '1') {
+      console.log(`campaign check: ${nextLabel}`);
+    }
 
-    const victory = await page.evaluate(({
-      currentScenario, currentLabel, rAsset, rSelector,
-    }) => {
+    const pendingTransition = await page.evaluate(() => {
+      const canvas = document.querySelector('#game-window');
       const { engine } = window.caocaoWebTarget;
-      if (currentScenario === 5) {
-        window.__caocaoSetFlag(100, 1);
-        window.__caocaoSetFlag(101, 1);
-      }
-      const removed = window.__caocaoRemoveHostiles(currentLabel);
-      window.__caocaoDriveStory('queue', `${currentLabel} victory`);
       return {
-        removed,
         selector: engine._cc_engine_queued_story_selector(),
         asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
-        expectedSelector: rSelector,
-        expectedAsset: rAsset,
+        storySelector: engine._cc_engine_story_selector(),
+        storyAsset: canvas.dataset.storyAsset,
       };
-    }, { currentScenario, currentLabel, rAsset, rSelector });
-    assert.ok(victory.removed.length > 0);
-    assert.equal(victory.selector, victory.expectedSelector);
-    assert.equal(victory.asset, victory.expectedAsset);
+    });
+    if (pendingTransition.selector >= 0) {
+      assert.equal(pendingTransition.selector, rSelector);
+      assert.equal(pendingTransition.asset, rAsset);
+    } else if (pendingTransition.storySelector !== rSelector ||
+               pendingTransition.storyAsset?.toLowerCase() !== rAsset.toLowerCase()) {
+      const victory = await page.evaluate(({
+        currentScenario, currentLabel, rAsset, rSelector,
+      }) => {
+        const { engine } = window.caocaoWebTarget;
+        if ([5, 21, 24].includes(currentScenario)) {
+          window.__caocaoSetFlag(100, 1);
+          window.__caocaoSetFlag(101, 1);
+        } else if (currentScenario === 29) {
+          window.__caocaoSetFlag(30, 1);
+        }
+        const removed = window.__caocaoRemoveHostiles(currentLabel);
+        window.__caocaoDriveStory('queue', `${currentLabel} victory`);
+        return {
+          removed,
+          selector: engine._cc_engine_queued_story_selector(),
+          asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+          expectedSelector: rSelector,
+          expectedAsset: rAsset,
+        };
+      }, { currentScenario, currentLabel, rAsset, rSelector });
+      assert.ok(victory.removed.length > 0);
+      assert.equal(victory.selector, victory.expectedSelector);
+      assert.equal(victory.asset, victory.expectedAsset);
+    }
 
     try {
       await page.waitForFunction(({ rAsset, rSelector }) => {
@@ -1128,7 +1233,6 @@ try {
       window.__caocaoDriveStory('player', nextLabel);
       return window.__caocaoBattleState(nextLabel);
     }, { nextLabel });
-    assert.equal(entry.ready, 1);
     assert.equal(entry.unsupported, -1);
     assert.equal(entry.sceneMode, 3);
     assert.equal(entry.pmapId, nextScenario);
@@ -1136,12 +1240,28 @@ try {
     assert.equal(entry.height, sLink.height);
     assert.equal(entry.turnSide, 0);
     assert.ok(entry.round >= 1);
-    assert.ok(entry.live.some((actor) => actor.affiliation < 2));
-    assert.ok(entry.live.some((actor) => actor.affiliation === 2));
+    const playerControlled = entry.live.some((actor) => actor.affiliation < 2);
+    const hostilePresent = entry.live.some((actor) => actor.affiliation >= 2);
+    if (entry.ready === 1 && hostilePresent) {
+      assert.ok(
+        playerControlled,
+        `${nextLabel} has no player-side actor: ${JSON.stringify(entry.live)}`,
+      );
+    } else {
+      // Several authored scenarios hand directly to the following R/S record
+      // before revealing their battle actors. Match that native queue behavior
+      // instead of requiring every S record to be an immediately playable map.
+      assert.equal(entry.queued, sSelector + 1);
+      assert.equal(entry.queuedAsset, `R_${String(nextScenario + 1).padStart(2, '0')}.EEX`);
+      assert.ok(
+        playerControlled,
+        `${nextLabel} direct transition has no player-side actor: ${JSON.stringify(entry)}`,
+      );
+    }
   }
 
   const battleEntryEvents = await page.evaluate(() => window.__battleEntryEvents);
-  for (let mapId = 0; mapId <= 18; mapId += 1) {
+  for (let mapId = 0; mapId <= 57; mapId += 1) {
     const selector = mapId === 0 ? 1 : mapId * 2 + 1;
     const active = battleEntryEvents.find((event) =>
       event.selector === selector &&
@@ -1164,14 +1284,14 @@ try {
   }
 
   const expectedStoryRequests = ['r_00.eex', 's_00.eex'];
-  for (let scenario = 1; scenario <= 18; scenario += 1) {
+  for (let scenario = 1; scenario <= 57; scenario += 1) {
     const suffix = String(scenario).padStart(2, '0');
     expectedStoryRequests.push(`r_${suffix}.eex`, `s_${suffix}.eex`);
   }
   assert.deepEqual(storyRequests, expectedStoryRequests);
   assert.deepEqual(pageErrors, []);
   console.log(
-    'PASS: browser switched S_00 through S_18 across all queued R/S handoffs ' +
+    'PASS: browser switched S_00 through S_57 across all queued R/S handoffs ' +
     'with persistent party state and intact battle occupancy',
   );
 } finally {
