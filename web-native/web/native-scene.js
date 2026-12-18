@@ -293,23 +293,6 @@ function partySetupMetrics(record, items, classMovement) {
   };
 }
 
-/** Native 0x4075A7 portrait selector for the current character record. */
-function partySetupPortraitIndex(record) {
-  const unitId = (record[0] | (record[1] << 8)) & 0x0fff;
-  const stored = ((
-    record[4] | (record[5] << 8) | (record[6] << 16) | (record[7] << 24)
-  ) + 7) >>> 0;
-  // Resource 236 uses the same portrait selector as dialogue. The common
-  // record flags are not exposed through the Web ABI yet; its default first
-  // playthrough values select the fixed branches below.
-  if (unitId === 0) return 0;
-  if (unitId === 1) return 0xdf;
-  if (unitId === 0x23) return 0xd6;
-  if (unitId === 8) return 0xe2;
-  if (unitId === 4) return 0xe3;
-  return stored;
-}
-
 function battleConditionPattern(context, rgb) {
   const key = rgb.join(',');
   let tile = BATTLE_CONDITION_PATTERN_CACHE.get(key);
@@ -9832,7 +9815,8 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     }
     const portraitControl = controls.get(1076);
     if (portraitControl?.rect) {
-      const portraitIndex = partySetupPortraitIndex(record);
+      const portraitIndex =
+        engine._cc_engine_story_party_candidate_portrait(hovered);
       const portrait = assets.portrait(portraitIndex);
       if (portrait) {
         context.fillStyle = '#a0a0a0';

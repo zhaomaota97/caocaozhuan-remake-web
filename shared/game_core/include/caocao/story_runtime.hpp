@@ -342,6 +342,8 @@ class StoryRuntime {
   std::int32_t resolve_native_portrait_for_testing(
       std::int32_t identity, std::uint32_t stored_portrait,
       std::int32_t chapter_phase, std::uint8_t flags) const noexcept;
+  bool set_story_portrait_context_for_testing(
+      std::int32_t chapter_phase, std::uint8_t flags) noexcept;
   std::int32_t battle_actor_native_byte_for_testing(
       std::int32_t slot, std::int32_t offset) const noexcept;
   bool execute_scenario_presentation_78_for_testing(
@@ -1172,6 +1174,8 @@ class StoryRuntime {
     return static_cast<std::int32_t>(party_candidates_.size());
   }
   std::uint32_t party_selection_candidate_identity(
+      std::int32_t index) const noexcept;
+  std::int32_t party_selection_candidate_portrait(
       std::int32_t index) const noexcept;
   bool party_selection_candidate_selected(std::int32_t index) const noexcept;
   std::int32_t party_selection_selected_count() const noexcept {

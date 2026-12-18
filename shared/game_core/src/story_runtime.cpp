@@ -7628,6 +7628,14 @@ std::int32_t StoryRuntime::resolve_native_portrait_for_testing(
       chapter_phase, flags);
 }
 
+bool StoryRuntime::set_story_portrait_context_for_testing(
+    std::int32_t chapter_phase, std::uint8_t flags) noexcept {
+  if (chapter_phase < 0 || chapter_phase > 0xff) return false;
+  chapter_phase_ = chapter_phase;
+  story_portrait_flags_ = flags;
+  return true;
+}
+
 std::int32_t StoryRuntime::battle_actor_native_byte_for_testing(
     std::int32_t slot, std::int32_t offset) const noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
@@ -13619,6 +13627,18 @@ std::uint32_t StoryRuntime::party_selection_candidate_identity(
     return 0xffffffffu;
   }
   return party_candidates_[static_cast<std::size_t>(index)].identity;
+}
+
+std::int32_t StoryRuntime::party_selection_candidate_portrait(
+    std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(party_candidates_.size())) {
+    return -1;
+  }
+
+  // 0x41856A retains the character record pointer. Resolve from that exact
+  // record so the chapter phase and common +0x11 flags pass through 0x4075A7.
+  return portrait_for_unit(
+      party_candidates_[static_cast<std::size_t>(index)].record_index);
 }
 
 bool StoryRuntime::party_selection_candidate_selected(

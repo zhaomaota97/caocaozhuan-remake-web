@@ -167,6 +167,8 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\rules\class-attack-range
   '-Wl,--export=cc_engine_story_header_location' `
   '-Wl,--export=cc_engine_story_header_location_size' `
   '-Wl,--export=cc_engine_story_test_resolve_portrait' `
+  '-Wl,--export=cc_engine_story_test_set_portrait_context' `
+  '-Wl,--export=cc_engine_story_party_candidate_portrait' `
   '-Wl,--export=cc_engine_story_portrait_actor_x' `
   '-Wl,--export=cc_engine_story_portrait_actor_y' `
   '-Wl,--export=cc_engine_story_portrait_dismissal_active' `

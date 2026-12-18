@@ -1047,6 +1047,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_identity(
       g_application.story().party_selection_candidate_identity(index));
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_portrait(
+    std::int32_t index) noexcept {
+  return g_application.story().party_selection_candidate_portrait(index);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_selected(
     std::int32_t index) noexcept {
   return g_application.story().party_selection_candidate_selected(index) ? 1 : 0;
@@ -1390,6 +1395,14 @@ std::int32_t cc_engine_story_test_resolve_portrait(
   return g_application.story().resolve_native_portrait_for_testing(
       identity, stored_portrait, chapter_phase,
       static_cast<std::uint8_t>(flags));
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_set_portrait_context(
+    std::int32_t chapter_phase, std::int32_t flags) noexcept {
+  return g_application.story().set_story_portrait_context_for_testing(
+             chapter_phase, static_cast<std::uint8_t>(flags))
+             ? 1
+             : 0;
 }
 
 std::int32_t cc_engine_story_portrait_actor_x(std::int32_t slot) noexcept {

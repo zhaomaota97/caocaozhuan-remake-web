@@ -6,17 +6,6 @@ import { chromium } from 'playwright';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
 
-function expectedPortraitIndex(record) {
-  const unitId = (record[0] | (record[1] << 8)) & 0x0fff;
-  const stored = ((record[4] | (record[5] << 8) |
-    (record[6] << 16) | (record[7] << 24)) + 7) >>> 0;
-  return unitId === 0 ? 0
-    : unitId === 1 ? 0xdf
-    : unitId === 0x23 ? 0xd6
-    : unitId === 8 ? 0xe2
-    : unitId === 4 ? 0xe3
-    : stored;
-}
 const browser = await chromium.launch({
   headless: true,
   args: ['--autoplay-policy=no-user-gesture-required'],
@@ -176,16 +165,14 @@ try {
     window.caocaoWebTarget.engine._cc_engine_story_party_hovered() === 0);
   const portraitState = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
-    const identity = engine._cc_engine_story_party_candidate_identity(0);
     return {
       portrait: document.querySelector('#game-window')?.dataset.partySetupPortrait,
-      record: Array.from({ length: 0x48 }, (_, offset) =>
-        engine._cc_engine_story_character_byte(identity, offset)),
+      nativePortrait: engine._cc_engine_story_party_candidate_portrait(0),
     };
   });
   assert.equal(
     portraitState.portrait,
-    String(expectedPortraitIndex(portraitState.record)),
+    String(portraitState.nativePortrait),
   );
   assert.equal(await page.evaluate(() =>
     window.caocaoWebTarget.engine._cc_engine_story_party_selected_count()), 1);

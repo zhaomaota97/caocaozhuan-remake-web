@@ -158,6 +158,73 @@ assert.deepEqual(
   [displayOrder[0], 1, 4, 0xffff],
 );
 
+// Candidate portraits use the retained character record, not the low-12
+// display identity or a JavaScript approximation of 0x4075A7.
+configureAvailability([0, 1, 4, 8, 0x23]);
+configure(5, noForced, noExclusions);
+assert.equal(engine._cc_engine_story_party_test_select(), 1);
+const candidateIndex = (identity) => {
+  const count = engine._cc_engine_story_party_candidate_count();
+  return Array.from({ length: count }, (_, index) => index).find((index) =>
+    engine._cc_engine_story_party_candidate_identity(index) === identity);
+};
+const recordIndex = (identity) => {
+  for (let index = 0; index < 512; index += 1) {
+    const low = engine._cc_engine_story_character_byte(index, 0);
+    const high = engine._cc_engine_story_character_byte(index, 1);
+    if (((low | (high << 8)) & 0x0fff) === identity) return index;
+  }
+  return -1;
+};
+for (const identity of [1, 4, 8, 0x23]) {
+  const record = recordIndex(identity);
+  assert.ok(record >= 0);
+  assert.equal(engine._cc_engine_story_test_set_character_byte(record, 4, 20), 1);
+  assert.equal(engine._cc_engine_story_test_set_character_byte(record, 5, 0), 1);
+  assert.equal(engine._cc_engine_story_test_set_character_byte(record, 6, 0), 1);
+  assert.equal(engine._cc_engine_story_test_set_character_byte(record, 7, 0), 1);
+}
+assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0), 1);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(0)), 0,
+);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(1)), 0xdf,
+);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(0x23)), 27,
+);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(8)), 27,
+);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(4)), 27,
+);
+assert.equal(engine._cc_engine_story_test_set_portrait_context(2, 3), 1);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(0)), 7,
+);
+assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0x10), 1);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(0x23)), 0xd6,
+);
+assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0x20), 1);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(8)), 0xe2,
+);
+assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0x40), 1);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(4)), 0xe3,
+);
+assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0x84), 1);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(1)), 0xe0,
+);
+assert.equal(engine._cc_engine_story_test_set_portrait_context(0, 0x80), 1);
+assert.equal(
+  engine._cc_engine_story_party_candidate_portrait(candidateIndex(1)), 27,
+);
+
 // Forced records still pass through the character +0x2A availability gate;
 // exclusions apply to the subsequent 0..511 scan.
 configureAvailability([2, 3, 4]);
