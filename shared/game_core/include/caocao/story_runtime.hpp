@@ -1488,6 +1488,8 @@ class StoryRuntime {
   void rebuild_battle_attack_cells(std::int32_t slot) noexcept;
   bool battle_actor_can_attack(std::int32_t slot) const noexcept;
   bool battle_actor_can_use_strategy(std::int32_t slot) const noexcept;
+  std::vector<std::uint8_t> available_battle_strategy_commands(
+      std::int32_t slot) const noexcept;
   bool battle_actor_can_use_item(std::int32_t slot) const noexcept;
   void open_battle_item_menu() noexcept;
   void layout_battle_item_menu() noexcept;

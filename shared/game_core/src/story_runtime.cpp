@@ -3338,22 +3338,60 @@ bool StoryRuntime::battle_actor_can_attack(std::int32_t slot) const noexcept {
   return false;
 }
 
-bool StoryRuntime::battle_actor_can_use_strategy(std::int32_t slot) const noexcept {
+std::vector<std::uint8_t> StoryRuntime::available_battle_strategy_commands(
+    std::int32_t slot) const noexcept {
+  std::array<bool, 68> available{};
   if (!effect_learning_loaded_ || slot < 0 ||
       slot >= static_cast<std::int32_t>(battle_actors_.size())) {
-    return false;
+    return {};
   }
   const auto& actor = battle_actors_[slot];
-  if (actor.class_id >= 0x35 || actor.level == 0) return false;
-  for (const auto& command : effect_learning_) {
-    // DAT_004AF4C0 stores effect metadata in bytes 0x00..0x10 followed by one
-    // learning level for each of the 53 native classes. 0x465A40 indexes the
-    // class column with a +0x11 bias; reading byte +class_id returned header
-    // bytes instead of the selected unit's learned commands.
-    const auto level = command[0x11 + actor.class_id];
-    if (level != 0 && level <= actor.level) return true;
+  if (actor.class_id >= 0x35 || actor.level == 0) return {};
+
+  // DAT_004AF4C0 stores effect metadata in bytes 0x00..0x10 followed by one
+  // learning level for each of the 53 native classes. 0x465A40 indexes the
+  // class column with a +0x11 bias.
+  const auto grant_class = [this, &available](std::uint8_t class_id,
+                                               std::uint8_t level) {
+    if (class_id >= 0x35) return;
+    for (std::size_t command = 0; command < available.size(); ++command) {
+      const auto required = effect_learning_[command][0x11 + class_id];
+      if (required != 0 && required <= level) available[command] = true;
+    }
+  };
+  grant_class(actor.class_id, actor.level);
+
+  // 0x407A09 accepts 遁甲天书 (item 78) in the auxiliary slot or the same
+  // effect category on either of the first two equipment slots. 0x465A40 then
+  // unions the learned commands of the four cardinally adjacent records.
+  if (battle_actor_has_equipment_category(slot, 0x33) &&
+      battle_occupancy_.size() ==
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+        {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+    for (const auto& direction : kDirections) {
+      const auto x = static_cast<std::int32_t>(actor.x) + direction[0];
+      const auto y = static_cast<std::int32_t>(actor.y) + direction[1];
+      if (x < 0 || y < 0 || x >= battle_width_ || y >= battle_height_) continue;
+      const auto marker =
+          battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x];
+      if (marker == 0xff || marker >= battle_actors_.size()) continue;
+      const auto& adjacent = battle_actors_[marker];
+      grant_class(adjacent.class_id, adjacent.level);
+    }
   }
-  return false;
+
+  std::vector<std::uint8_t> commands;
+  for (std::size_t command = 0; command < available.size(); ++command) {
+    if (available[command]) {
+      commands.push_back(static_cast<std::uint8_t>(command));
+    }
+  }
+  return commands;
+}
+
+bool StoryRuntime::battle_actor_can_use_strategy(std::int32_t slot) const noexcept {
+  return !available_battle_strategy_commands(slot).empty();
 }
 
 bool StoryRuntime::battle_actor_can_use_item(std::int32_t slot) const noexcept {
@@ -3491,37 +3529,17 @@ std::int32_t StoryRuntime::battle_strategy_menu_effect_id(
 
 std::int32_t StoryRuntime::unit_info_strategy_count(
     std::int32_t slot) const noexcept {
-  if (!effect_learning_loaded_ || slot < 0 ||
-      slot >= static_cast<std::int32_t>(battle_actors_.size())) {
-    return 0;
-  }
-  const auto& actor = battle_actors_[static_cast<std::size_t>(slot)];
-  if (actor.class_id >= 0x35 || actor.level == 0) return 0;
-  std::int32_t count = 0;
-  for (const auto& command : effect_learning_) {
-    const auto required = command[0x11 + actor.class_id];
-    if (required != 0 && required <= actor.level) ++count;
-  }
-  return count;
+  return static_cast<std::int32_t>(
+      available_battle_strategy_commands(slot).size());
 }
 
 std::int32_t StoryRuntime::unit_info_strategy_effect_id(
     std::int32_t slot, std::int32_t index) const noexcept {
-  if (!effect_learning_loaded_ || slot < 0 || index < 0 ||
-      slot >= static_cast<std::int32_t>(battle_actors_.size())) {
-    return -1;
-  }
-  const auto& actor = battle_actors_[static_cast<std::size_t>(slot)];
-  if (actor.class_id >= 0x35 || actor.level == 0) return -1;
-  std::int32_t visible = 0;
-  for (std::size_t effect_id = 0; effect_id < effect_learning_.size();
-       ++effect_id) {
-    const auto required = effect_learning_[effect_id][0x11 + actor.class_id];
-    if (required == 0 || required > actor.level) continue;
-    if (visible == index) return static_cast<std::int32_t>(effect_id);
-    ++visible;
-  }
-  return -1;
+  if (index < 0) return -1;
+  const auto commands = available_battle_strategy_commands(slot);
+  return index < static_cast<std::int32_t>(commands.size())
+             ? static_cast<std::int32_t>(commands[static_cast<std::size_t>(index)])
+             : -1;
 }
 
 std::int32_t StoryRuntime::battle_strategy_menu_mp() const noexcept {
@@ -3993,47 +4011,8 @@ void StoryRuntime::open_battle_strategy_menu() noexcept {
           static_cast<std::size_t>(battle_width_) * battle_height_) {
     return;
   }
-  constexpr std::size_t kCommandCount = 68;
-  std::array<bool, kCommandCount> available{};
-  const auto& actor = battle_actors_[battle_selected_slot_];
-  if (actor.class_id >= 0x35 || actor.level == 0) return;
-
-  // 0x465A40 first grants the selected unit's class table. A unit carrying
-  // equipment category 0x33 additionally grants every eligible command from
-  // the four adjacent battle records. The native function marks a command
-  // available first for all adjacent units, then appends the merged list in
-  // command-number order.
-  for (std::size_t command = 0; command < kCommandCount; ++command) {
-    const auto required = effect_learning_[command][0x11 + actor.class_id];
-    if (required != 0 && required <= actor.level) available[command] = true;
-  }
-  if (battle_actor_has_equipment_category(battle_selected_slot_, 0x33)) {
-    static constexpr std::array<std::array<int, 2>, 4> kDirections{{
-        {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
-    for (const auto& direction : kDirections) {
-      const auto x = static_cast<std::int32_t>(actor.x) + direction[0];
-      const auto y = static_cast<std::int32_t>(actor.y) + direction[1];
-      if (x < 0 || y < 0 || x >= battle_width_ || y >= battle_height_) continue;
-      const auto marker =
-          battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x];
-      if (marker == 0xff || marker >= battle_actors_.size()) continue;
-      const auto& adjacent = battle_actors_[marker];
-      if (adjacent.class_id >= 0x35) continue;
-      for (std::size_t command = 0; command < kCommandCount; ++command) {
-        const auto required =
-            effect_learning_[command][0x11 + adjacent.class_id];
-        if (required != 0 && required <= adjacent.level) available[command] = true;
-      }
-    }
-  }
-
-  battle_strategy_menu_commands_.clear();
-  for (std::size_t command = 0; command < kCommandCount; ++command) {
-    if (available[command]) {
-      battle_strategy_menu_commands_.push_back(
-          static_cast<std::uint8_t>(command));
-    }
-  }
+  battle_strategy_menu_commands_ =
+      available_battle_strategy_commands(battle_selected_slot_);
   if (battle_strategy_menu_commands_.empty()) return;
   battle_action_menu_visible_ = false;
   battle_action_menu_hovered_ = -1;
