@@ -3142,6 +3142,25 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_mode_nine_17(
              : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_fade_in_28()
+    noexcept {
+  return g_application.story().execute_scene_fade_in_28_for_testing() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_fade_out_29()
+    noexcept {
+  return g_application.story().execute_scene_fade_out_29_for_testing() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_tick_wait_30()
+    noexcept {
+  return g_application.story().execute_scene_tick_wait_30_for_testing() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_tick_wait_active() noexcept {
+  return g_application.story().story_tick_wait_active() ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_runtime_option_40(
     std::int32_t value) noexcept {
   return g_application.story().execute_runtime_option_40_for_testing(

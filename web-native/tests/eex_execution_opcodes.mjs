@@ -146,6 +146,41 @@ assert.equal(engine._cc_engine_story_test_execute_runtime_option_40(0x1234), 1);
 assert.equal(engine._cc_engine_story_scenario_runtime_option_203c(), 0x1234);
 assert.equal(engine._cc_engine_story_config_byte(0x36), 0);
 
+assert.equal(engine._cc_engine_story_test_execute_tick_wait_30(), 1);
+assert.equal(engine._cc_engine_story_tick_wait_active(), 1);
+engine._cc_engine_story_test_update(1_000);
+assert.equal(
+  engine._cc_engine_story_tick_wait_active(),
+  0,
+  'status 2 yields one scheduler pass without a fixed 20 ms deadline',
+);
+
+assert.equal(engine._cc_engine_story_test_execute_fade_in_28(), 1);
+assert.equal(engine._cc_engine_story_palette_fade_active(), 1);
+assert.equal(engine._cc_engine_story_palette_brightness(), 0);
+for (let tick = 1; tick <= 10; tick += 1) {
+  engine._cc_engine_story_test_update(1_000 + tick);
+  assert.equal(
+    engine._cc_engine_story_palette_brightness(),
+    tick * 10,
+    `fade-in frame ${tick} must advance exactly once`,
+  );
+}
+assert.equal(engine._cc_engine_story_palette_fade_active(), 0);
+
+assert.equal(engine._cc_engine_story_test_execute_fade_out_29(), 1);
+assert.equal(engine._cc_engine_story_palette_fade_active(), 1);
+assert.equal(engine._cc_engine_story_palette_brightness(), 100);
+for (let tick = 1; tick <= 10; tick += 1) {
+  engine._cc_engine_story_test_update(2_000 + tick);
+  assert.equal(
+    engine._cc_engine_story_palette_brightness(),
+    Math.max(0, 100 - tick * 10),
+    `fade-out frame ${tick} must advance exactly once`,
+  );
+}
+assert.equal(engine._cc_engine_story_palette_fade_active(), 0);
+
 assert.equal(engine._cc_engine_story_test_execute_scene_mode_15(2), 1);
 assert.equal(engine._cc_engine_story_svcmn_e5s_byte(2), 1);
 assert.equal(engine._cc_engine_story_ui_media_mode(), 2);
@@ -163,5 +198,5 @@ assert.equal(engine._cc_engine_story_battle_session_transition_serial(), 1);
 
 console.log(
   'PASS: native EEX opcodes 4, 12, 15, 16, 17, 27, 31, 40, 53, 55, 56, 57, ' +
-  '60, 82, 84, 93 and 94',
+  '60, 82, 84, 93, 94 plus fade/tick scheduling',
 );

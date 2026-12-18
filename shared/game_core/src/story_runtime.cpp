@@ -7915,6 +7915,30 @@ bool StoryRuntime::execute_mode_nine_17_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_scene_fade_in_28_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 28;
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_scene_fade_out_29_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 29;
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_scene_tick_wait_30_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 30;
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::execute_runtime_option_40_for_testing(
     std::uint32_t value) noexcept {
   Instruction instruction;

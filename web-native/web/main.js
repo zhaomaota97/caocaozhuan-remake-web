@@ -32,6 +32,8 @@ const requestedScenario = queryParameters.get('scenario');
 const directScenario = requestedScenario === null ? null : Number(requestedScenario);
 let skipDirectStory = queryParameters.get('skipStory') === '1';
 let directScenarioPlayerHold = false;
+let directScenarioReadyCandidate = false;
+let directScenarioReadySince = 0;
 const directStoryAsset = directScenario === null
   ? null
   : `S_${String(directScenario).padStart(2, '0')}.eex`;
@@ -1372,12 +1374,33 @@ async function start() {
   const skipPendingDirectStory = () => {
     if (!skipDirectStory || directScenario === null || battleEntryTransition) return false;
     if (directScenarioPlayerHold) return true;
-    if (engine._cc_engine_story_player_command_ready() === 1) {
-      skipDirectStory = false;
-      directScenarioPlayerHold = true;
-      canvas.dataset.directStorySkipped = '1';
-      return true;
+    const ready = engine._cc_engine_story_player_command_ready() === 1 &&
+      engine._cc_engine_story_scene_mode() === 3 &&
+      engine._cc_engine_story_scenario_opening_active() === 0 &&
+      engine._cc_engine_story_battle_ai_active() === 0 &&
+      engine._cc_engine_story_dialogue_visible() === 0 &&
+      engine._cc_engine_story_choice_visible() === 0 &&
+      engine._cc_engine_story_party_selection_pending() === 0;
+    if (ready) {
+      // The first ready frame can still be followed by a post-entry story
+      // opcode. Keep the core advancing for a short stable interval before
+      // handing control back, otherwise the skip flag is cleared while
+      // dialogue is opening.
+      if (directScenarioReadyCandidate) {
+        if (performance.now() - directScenarioReadySince >= 750) {
+          skipDirectStory = false;
+          directScenarioPlayerHold = true;
+          canvas.dataset.directStorySkipped = '1';
+          return true;
+        }
+        return false;
+      }
+      directScenarioReadyCandidate = true;
+      directScenarioReadySince = performance.now();
+      return false;
     }
+    directScenarioReadyCandidate = false;
+    directScenarioReadySince = 0;
     if (engine._cc_engine_story_choice_visible() === 1) {
       engine._cc_engine_set_pointer(220, 204);
       engine._cc_engine_pointer_down();
