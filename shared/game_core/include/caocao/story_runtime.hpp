@@ -635,6 +635,10 @@ class StoryRuntime {
   bool battle_condition_visible() const noexcept {
     return battle_condition_.active;
   }
+  bool battle_condition_available() const noexcept {
+    return !battle_condition_.lines.empty();
+  }
+  bool show_battle_condition() noexcept;
   std::int32_t battle_condition_phase() const noexcept {
     return battle_condition_.phase;
   }
@@ -1628,6 +1632,7 @@ class StoryRuntime {
   void apply_story_text_44(const Instruction& instruction) noexcept;
   void finish_story_text_wait() noexcept;
   void begin_battle_condition_26(const Instruction& instruction) noexcept;
+  void start_battle_condition_presentation(bool resume_script) noexcept;
   void advance_battle_condition_tick() noexcept;
   void finish_battle_condition() noexcept;
   void begin_dialogue(const std::string& raw,
@@ -1752,6 +1757,7 @@ class StoryRuntime {
   std::string battle_notice_text_;
   StoryDuelState duel_;
   BattleConditionState battle_condition_;
+  bool battle_condition_resume_script_{true};
   std::uint8_t battle_turn_limit_{0};
   std::array<StoryBattleActorState, kBattleActorCount> battle_actors_{};
   std::array<std::array<std::uint8_t, 0x48>, 0x200> characters_{};

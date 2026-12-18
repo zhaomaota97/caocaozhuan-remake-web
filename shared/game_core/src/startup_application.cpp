@@ -1356,6 +1356,7 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 40151) open_native_dialog(kTreasureCatalogDialog);
   if (command == 105) open_native_dialog(kRosterOverviewDialog);
   if (command == kEditorCommand) open_native_dialog(kEditorDialog);
+  if (command == 106 && story_.show_battle_condition()) queued_command_ = 0;
   if (command == 109) story_.end_player_turn();
   if (command == 110) story_.select_next_unacted_friendly();
   if (command == 101 || command == 102) queued_command_ = 0;
@@ -2856,11 +2857,11 @@ std::int32_t StartupApplication::top_menu_item_state(
   if (root == 1 && command == 110) {
     return story_.has_unacted_friendly() ? 0 : 1;
   }
-  if (items[index].state != 0) return 1;
-  if (root == 2 && (command == 106 || command == 108) &&
-      !runtime_mode_is_three) {
+  if (root == 2 && command == 106 && !runtime_mode_is_three) {
     return 1;
   }
+  if (root == 2 && command == 106) return 0;
+  if (items[index].state != 0) return 1;
   return items[index].state;
 }
 
@@ -3417,9 +3418,15 @@ bool StartupApplication::load_story_state(const std::uint8_t* data,
   hovered_menu_ = -1;
   pressed_menu_ = -1;
   top_menu_enabled_ = true;
-  story_completion_handled_ = story_.complete();
-  queued_story_selector_ = -1;
-  queued_story_asset_.clear();
+  // The story snapshot does not own the application's R/S queue. Keep a
+  // completion that was already handed to the host; otherwise re-establish the
+  // queue from the loaded runtime on the next update.
+  const bool has_pending_story = queued_story_selector_ >= 0;
+  story_completion_handled_ = has_pending_story || story_.complete();
+  if (!has_pending_story) {
+    queued_story_selector_ = -1;
+    queued_story_asset_.clear();
+  }
   close_top_menu();
   pending_save_action_ = 0;
   pending_save_slot_ = -1;

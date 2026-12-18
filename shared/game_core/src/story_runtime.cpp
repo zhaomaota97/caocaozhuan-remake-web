@@ -6018,6 +6018,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   battle_notice_active_ = false;
   battle_notice_started_ms_ = 0;
   battle_notice_text_.clear();
+  battle_condition_resume_script_ = true;
   duel_ = {};
   chapter_phase_ = 0;
   battle_outcome_ = 0;
@@ -11944,18 +11945,7 @@ void StoryRuntime::begin_battle_condition_26(
   }
 
   battle_condition_ = {};
-  battle_condition_.active = true;
-  battle_condition_.phase = 1;
-  // 0x44BD27 derives the panel size from the full native viewport width,
-  // not from the title font or a host preference. A 20-column battlefield is
-  // 960 pixels wide and therefore selects the 64-pixel font.
-  const auto viewport_width =
-      static_cast<std::uint32_t>(battle_width_) * 0x30u;
-  battle_condition_.font_size =
-      viewport_width < 0x2d0u ? 0x20 : viewport_width < 0x3c0u ? 0x30 : 0x40;
-  battle_condition_.next_y =
-      0x48 + 0x10 + battle_condition_.font_size;
-  battle_condition_.next_tick_ms = update_ms_ + kBattleConditionTicks * kNativeTickMs;
+  battle_condition_.active = false;
 
   // The native loop consumes at most thirty bytes per row, forcing two leading
   // spaces and treating LF as a row terminator.
@@ -11969,6 +11959,26 @@ void StoryRuntime::begin_battle_condition_26(
     }
     battle_condition_.lines.push_back(std::move(line));
   }
+  start_battle_condition_presentation(true);
+}
+
+void StoryRuntime::start_battle_condition_presentation(
+    bool resume_script) noexcept {
+  battle_condition_.active = true;
+  battle_condition_.phase = 1;
+  battle_condition_resume_script_ = resume_script;
+  // 0x44BD27 derives the panel size from the full native viewport width,
+  // not from the title font or a host preference. A 20-column battlefield is
+  // 960 pixels wide and therefore selects the 64-pixel font.
+  const auto viewport_width =
+      static_cast<std::uint32_t>(battle_width_) * 0x30u;
+  battle_condition_.font_size =
+      viewport_width < 0x2d0u ? 0x20 : viewport_width < 0x3c0u ? 0x30 : 0x40;
+  battle_condition_.next_y =
+      0x48 + 0x10 + battle_condition_.font_size;
+  battle_condition_.next_tick_ms = update_ms_ + kBattleConditionTicks * kNativeTickMs;
+  battle_condition_.line_index = 0;
+  battle_condition_.rows.clear();
 
   // Captured GBK bytes at 0x48E1D4: "victory conditions".
   static constexpr std::array<char, 8> kTitle{{
@@ -11982,6 +11992,16 @@ void StoryRuntime::begin_battle_condition_26(
   title.role = 0;
   title.text.assign(kTitle.data(), kTitle.size());
   battle_condition_.rows.push_back(std::move(title));
+}
+
+bool StoryRuntime::show_battle_condition() noexcept {
+  if (scene_mode_ != 3 || battle_condition_.active ||
+      battle_condition_.lines.empty()) {
+    return false;
+  }
+  reset_battle_interaction();
+  start_battle_condition_presentation(false);
+  return true;
 }
 
 void StoryRuntime::advance_battle_condition_tick() noexcept {
@@ -12070,8 +12090,17 @@ void StoryRuntime::advance_battle_condition_tick() noexcept {
 }
 
 void StoryRuntime::finish_battle_condition() noexcept {
-  battle_condition_ = {};
-  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+  const auto resume_script = battle_condition_resume_script_;
+  battle_condition_resume_script_ = true;
+  battle_condition_.active = false;
+  battle_condition_.phase = 0;
+  battle_condition_.next_tick_ms = 0;
+  battle_condition_.font_size = 0;
+  battle_condition_.next_y = 0;
+  battle_condition_.line_index = 0;
+  battle_condition_.rows.clear();
+  if (resume_script && started_ && !complete_ && !dialogue_visible_ &&
+      !choice_visible_ &&
       !party_selection_pending_ && unsupported_opcode_ < 0) {
     run_until_block();
   }

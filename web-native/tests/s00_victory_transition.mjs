@@ -27,6 +27,25 @@ const story = (body) => {
 
 const engine = await createEngineModule();
 const gbk = new TextDecoder('gbk');
+const activateTopMenuCommand = (root, command) => {
+  engine._cc_engine_key_down(0x79);
+  for (let index = 0; index < root; index += 1) {
+    engine._cc_engine_key_down(0x27);
+  }
+  const itemCount = engine._cc_engine_top_menu_item_count(root);
+  let found = false;
+  for (let attempt = 0; attempt < itemCount; attempt += 1) {
+    const hovered = engine._cc_engine_top_menu_hovered_item();
+    if (engine._cc_engine_top_menu_item_command(root, hovered) === command &&
+        engine._cc_engine_top_menu_item_state(root, hovered) === 0) {
+      found = true;
+      break;
+    }
+    engine._cc_engine_key_down(0x28);
+  }
+  assert.equal(found, true, `top-menu command ${command} must be enabled`);
+  engine._cc_engine_key_down(0x0d);
+};
 const loadBlob = async (name, loader) => {
   const bytes = await readFile(
     new URL(`../public/assets/native-scene/${name}`, import.meta.url),
@@ -282,14 +301,17 @@ const conditionState = engine.HEAPU8.slice(
   conditionStatePointer,
   conditionStatePointer + engine._cc_engine_story_save_state_size(),
 );
+const conditionStateStorage = engine._malloc(conditionState.length);
+engine.HEAPU8.set(conditionState, conditionStateStorage);
 assert.equal(
   engine._cc_engine_story_load_state(
-    conditionStatePointer,
+    conditionStateStorage,
     conditionState.length,
   ),
   1,
   engine.UTF8ToString(engine._cc_engine_story_error()),
 );
+engine._free(conditionStateStorage);
 assert.equal(engine._cc_engine_story_battle_condition_visible(), 1);
 assert.equal(engine._cc_engine_story_battle_condition_phase(), 2);
 assert.equal(engine._cc_engine_story_battle_condition_row_count(), 2);
@@ -334,6 +356,32 @@ now += 1;
 engine._cc_engine_update(now);
 assert.equal(engine._cc_engine_story_battle_condition_visible(), 0);
 
+// The objective text must survive a save made after the opening presentation
+// closes, because the APPMENU command can reopen it later in the same battle.
+assert.equal(
+  engine._cc_engine_story_save_state(),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+const inactiveConditionPointer = engine._cc_engine_story_save_state_data();
+const inactiveConditionSize = engine._cc_engine_story_save_state_size();
+const inactiveConditionState = engine.HEAPU8.slice(
+  inactiveConditionPointer,
+  inactiveConditionPointer + inactiveConditionSize,
+);
+const inactiveConditionStorage = engine._malloc(inactiveConditionState.length);
+engine.HEAPU8.set(inactiveConditionState, inactiveConditionStorage);
+assert.equal(
+  engine._cc_engine_story_load_state(
+    inactiveConditionStorage,
+    inactiveConditionSize,
+  ),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(inactiveConditionStorage);
+assert.equal(engine._cc_engine_story_battle_condition_visible(), 0);
+
 for (let step = 0; step < 50000 &&
      engine._cc_engine_story_unsupported_opcode() < 0 &&
      engine._cc_engine_story_player_command_ready() === 0 &&
@@ -350,12 +398,34 @@ assert.ok(
     engine._cc_engine_queued_story_selector() >= 0,
   JSON.stringify({
     choiceVisible: engine._cc_engine_story_choice_visible(),
+    conditionVisible: engine._cc_engine_story_battle_condition_visible(),
+    complete: engine._cc_engine_story_complete(),
+    sceneMode: engine._cc_engine_story_scene_mode(),
+    battlePhase: engine._cc_engine_story_battle_phase(),
+    outcome: engine._cc_engine_story_battle_outcome(),
+    outcomeResolved: engine._cc_engine_story_battle_outcome_resolved(),
     dialogueVisible: engine._cc_engine_story_dialogue_visible(),
     textWait: engine._cc_engine_story_text_wait_active(),
     playerCommandReady: engine._cc_engine_story_player_command_ready(),
     queuedSelector: engine._cc_engine_queued_story_selector(),
   }),
 );
+
+// Once the battle controller is accepting player commands, APPMENU
+// "victory conditions" reopens the same native state machine. It must not
+// consume or advance the EEX script.
+activateTopMenuCommand(2, 106);
+assert.equal(engine._cc_engine_take_command(), 0);
+assert.equal(engine._cc_engine_story_battle_condition_visible(), 1);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 1);
+assert.equal(engine._cc_engine_story_battle_condition_row_count(), 1);
+for (let step = 0; step < 16 &&
+     engine._cc_engine_story_battle_condition_visible() !== 0; step += 1) {
+  now += 400;
+  engine._cc_engine_update(now);
+}
+assert.equal(engine._cc_engine_story_battle_condition_visible(), 0);
+assert.equal(engine._cc_engine_story_player_command_ready(), 1);
 
 const enemySlots = [];
 for (let slot = 0x23; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
@@ -389,6 +459,13 @@ assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 assert.equal(
   engine._cc_engine_queued_story_selector(), 4,
   JSON.stringify({
+    conditionVisible: engine._cc_engine_story_battle_condition_visible(),
+    complete: engine._cc_engine_story_complete(),
+    sceneMode: engine._cc_engine_story_scene_mode(),
+    battlePhase: engine._cc_engine_story_battle_phase(),
+    outcome: engine._cc_engine_story_battle_outcome(),
+    outcomeResolved: engine._cc_engine_story_battle_outcome_resolved(),
+    victoryRewardVisible: engine._cc_engine_story_victory_reward_visible(),
     playerCommandReady: engine._cc_engine_story_player_command_ready(),
     dialogueVisible: engine._cc_engine_story_dialogue_visible(),
     choiceVisible: engine._cc_engine_story_choice_visible(),

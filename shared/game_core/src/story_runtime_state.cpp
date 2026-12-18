@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 32;
+constexpr std::uint16_t kStateVersion = 33;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -666,6 +666,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u32(scenario_runtime_option_203c_);
   writer.bytes(svcmn_e5s_.data(), svcmn_e5s_.size());
   writer.bytes(class_attack_ranges_.data(), class_attack_ranges_.size());
+  writer.flag(battle_condition_resume_script_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -695,7 +696,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 19 && version != 20 && version != 21 && version != 22 &&
        version != 23 && version != 24 && version != 25 && version != 26 &&
        version != 27 && version != 28 && version != 29 && version != 30 &&
-       version != 31 && version != kStateVersion)) {
+       version != 31 && version != 32 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1630,6 +1631,11 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
                       staged.class_attack_ranges_.size())) {
       return false;
     }
+    if (version >= 33 &&
+        !reader.flag(&staged.battle_condition_resume_script_)) {
+      return false;
+    }
+    if (version < 33) staged.battle_condition_resume_script_ = true;
   }
   if (!reader.done()) {
     if (error != nullptr) *error = "trailing or truncated save state";
