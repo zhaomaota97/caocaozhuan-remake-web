@@ -231,8 +231,42 @@ function assertBattleOccupancy(width, height) {
       throw new Error(`live actors ${occupied.get(cell)} and ${slot} overlap at ${cell}`);
     }
     occupied.set(cell, slot);
-    if (engine._cc_engine_story_battle_occupancy(y * width + x) !== slot) {
-      throw new Error(`occupancy mismatch for live actor ${slot} at ${cell}`);
+    const occupancy =
+      engine._cc_engine_story_battle_occupancy(y * width + x);
+    // The native mover releases its source cell while the first pixel frame is
+    // in flight. Actor coordinates intentionally remain on that source cell
+    // until the frame completes, so only validate the occupancy plane at a
+    // stable boundary. Duplicate live-actor coordinates are still invalid.
+    if (occupancy !== slot && engine._cc_engine_story_battle_phase() !== 2) {
+      const occupants = [];
+      for (
+        let candidate = 0;
+        candidate < actorCount;
+        candidate += 1
+      ) {
+        if (
+          engine._cc_engine_story_battle_actor_status(candidate) === 2 &&
+          engine._cc_engine_story_battle_actor_x(candidate) === x &&
+          engine._cc_engine_story_battle_actor_y(candidate) === y
+        ) {
+          occupants.push(candidate);
+        }
+      }
+      throw new Error(
+        `occupancy mismatch for live actor ${slot} at ${cell}: ` +
+        `cell=${occupancy}, round=${engine._cc_engine_story_battle_round()}, ` +
+        `occupants=${occupants.join(',')}, ` +
+        `units=${occupants.map((candidate) =>
+          engine._cc_engine_story_battle_actor_unit(candidate)).join(',')}, ` +
+        `occupantStatus=${occupancy < actorCount
+          ? engine._cc_engine_story_battle_actor_status(occupancy)
+          : 'none'}, ` +
+        `opcode=${engine._cc_engine_story_last_executed_opcode()}, ` +
+        `recent=${Array.from(
+          { length: 8 },
+          (_, index) => engine._cc_engine_story_recent_executed_opcode(index),
+        ).join(',')}`,
+      );
     }
   }
 }

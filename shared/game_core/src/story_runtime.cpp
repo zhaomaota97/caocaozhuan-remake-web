@@ -6833,6 +6833,21 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     update_dialogue_text(now_ms);
     return;
   }
+  // 0x459487 owns the same actor table and occupancy plane as the battle
+  // controllers. Finish a scripted route before allowing the AI controller to
+  // prepare another route; otherwise both movers can legally observe an old
+  // occupancy snapshot and commit different actors into the same cell.
+  if (motion_.active) {
+    if (static_cast<std::int32_t>(now_ms - motion_.next_tick_ms) >= 0) {
+      motion_.next_tick_ms = now_ms + 50;
+      advance_motion_tick();
+      if (!motion_.active && !dialogue_visible_ && !choice_visible_ && !complete_ &&
+          unsupported_opcode_ < 0) {
+        run_until_block();
+      }
+    }
+    return;
+  }
   update_scenario_opening();
   // A resolved terminal branch can still own scripted actor retirements and
   // their camera/removal sequences before control reaches opcodes 13/89.
