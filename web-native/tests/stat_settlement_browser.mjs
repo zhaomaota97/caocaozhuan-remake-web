@@ -218,6 +218,7 @@ try {
       finalStats: readStats(),
       lastSettlement: lastUnitSettlement,
       panel: unitPanel,
+      settlementSerial: engine._cc_engine_story_battle_stat_settlement_serial(),
     };
 
     clearEquipment();
@@ -261,6 +262,12 @@ try {
         document.querySelector('#game-window')
           .dataset.battleResourcePanelItemExperience1,
       ],
+      phase: document.querySelector('#game-window')
+        .dataset.battleResourcePanelPhase,
+      itemFrame: document.querySelector('#game-window')
+        .dataset.battleResourcePanelItemFrame,
+      settlement: document.querySelector('#game-window')
+        .dataset.battleStatSettlement,
     };
     const equipmentGrowth = {
       effects: [equipment0Effect, equipment1Effect],
@@ -300,7 +307,7 @@ try {
     const canvas = document.querySelector('#game-window');
     const initial = {
       branch: canvas.dataset.battleResourcePanelBranch,
-      phase: canvas.dataset.battleResourcePanelPhase,
+      phase: canvas.dataset.battleResourcePanelInitialPhase,
       status: canvas.dataset.battleResourcePanelStatus,
       experience: engine._cc_engine_story_battle_actor_experience(slot),
       layout: {
@@ -311,14 +318,17 @@ try {
         items: canvas.dataset.battleResourcePanelItemOffsetY,
       },
     };
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    window.caocaoWebTarget.render();
+    const renderAtTick = (tick) => {
+      window.caocaoWebTarget.scene.battleTargetPanelStarted =
+        window.caocaoWebTarget.playback.now() - tick * 50;
+      window.caocaoWebTarget.render();
+    };
+    renderAtTick(1);
     const rolled = {
       phase: canvas.dataset.battleResourcePanelPhase,
       valueFrame: canvas.dataset.battleResourcePanelValueFrame,
     };
-    await new Promise((resolve) => setTimeout(resolve, 280));
-    window.caocaoWebTarget.render();
+    renderAtTick(6);
     const held = {
       phase: canvas.dataset.battleResourcePanelPhase,
       valueFrame: canvas.dataset.battleResourcePanelValueFrame,

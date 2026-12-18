@@ -9177,14 +9177,13 @@ function nativeTargetPanelValue(currentValue, change, frame) {
   return currentValue - change + Math.trunc(change / 4) * (4 - frame);
 }
 
-function nativeTargetPanelItemValue(
-  startValue, growthValue, timeline, phase,
-) {
+function nativeTargetPanelItemValue(startValue) {
   if (startValue < 0 || startValue === 0xff) return '--';
-  if (phase === 'static') return String(startValue);
-  if (!timeline.hasItemGrowth) return String(startValue);
-  const frame = phase === 'items' ? 3 - timeline.itemFrame : 0;
-  return String(startValue + growthValue - Math.trunc(growthValue / 4) * frame);
+  // 0x450036 re-reads character +0x30 throughout the item redraw loop. The
+  // caller writes the gained experience only after that function returns, so
+  // the settlement panel keeps showing the pre-settlement value even while
+  // the item row is redrawn.
+  return String(startValue);
 }
 
 function nativeProjectBattleViewportCoordinate(
@@ -9258,8 +9257,9 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const cameraY = engine._cc_engine_story_battle_camera_y();
   const detail = engine._cc_engine_story_battle_actor_render_mode(targetSlot) === 0;
   const frameHeight = defaultInfo ? 2 : detail ? 3 : 2;
+  const panelKeyChanged = scene.battleTargetPanelKey !== panelKey;
   let start = scene.battleTargetPanelStarted;
-  if (!start || scene.battleTargetPanelKey !== panelKey) {
+  if (!start || panelKeyChanged) {
     start = nativePlaybackNowMs();
     scene.battleTargetPanelStarted = start;
     scene.battleTargetPanelSlot = targetSlot;
@@ -9268,9 +9268,15 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const timeline = defaultInfo
     ? { phase: 'static', tick: 0, valueFrame: 0, itemFrame: 0,
         hasItemGrowth: false, durationMs: Number.POSITIVE_INFINITY }
-    : nativeTargetPanelTimeline({
+    : panelKeyChanged
+      ? { phase: 'static', tick: 0, valueFrame: 0, itemFrame: 0,
+          hasItemGrowth: false, durationMs: Number.POSITIVE_INFINITY }
+      : nativeTargetPanelTimeline({
         equipmentGrowth, finalWaitTicks,
       }, detail, start);
+  if (panelKeyChanged) {
+    context.canvas.dataset.battleResourcePanelInitialPhase = timeline.phase;
+  }
   const framePhase = timeline.phase === 'static' ? 0 : timeline.tick & 1;
   const [frameCellX, frameCellY] = nativeProjectBattleViewportCoordinate(
     targetX, targetY, 4, frameHeight,
@@ -9427,9 +9433,7 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
       drawTargetPanelIcon(context, scene, { itemSlot: 0 }, textX + 0x10, itemY);
       const experience = equipment0ExperienceBefore ??
         engine._cc_engine_story_battle_actor_equipment_experience(targetSlot, 0);
-      itemDisplay0 = nativeTargetPanelItemValue(
-        experience, equipmentGrowth[0] ?? 0, timeline, timeline.phase,
-      );
+      itemDisplay0 = nativeTargetPanelItemValue(experience);
       drawText(
         asciiBytes(itemDisplay0),
         textX + 6 * 8, itemY + 8, foreground, null,
@@ -9439,9 +9443,7 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
       drawTargetPanelIcon(context, scene, { itemSlot: 1 }, textX + 0x68, itemY);
       const experience = equipment1ExperienceBefore ??
         engine._cc_engine_story_battle_actor_equipment_experience(targetSlot, 1);
-      itemDisplay1 = nativeTargetPanelItemValue(
-        experience, equipmentGrowth[1] ?? 0, timeline, timeline.phase,
-      );
+      itemDisplay1 = nativeTargetPanelItemValue(experience);
       drawText(
         asciiBytes(itemDisplay1),
         textX + 0x11 * 8, itemY + 8, foreground, null,
