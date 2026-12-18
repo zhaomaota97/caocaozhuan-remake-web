@@ -178,6 +178,48 @@ try {
     'roster captions must match native active and inactive pixels',
   );
 
+  const rosterRadioDifferences = await page.evaluate(async () => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    const image = new Image();
+    image.src = new URL(
+      'assets/native-scene/native-dialog/environment-settings-client.png',
+      location.href,
+    ).href;
+    await image.decode();
+    const compare = (controlId, sourceX) => {
+      const expected = document.createElement('canvas');
+      expected.width = 13;
+      expected.height = 13;
+      expected.getContext('2d').drawImage(
+        image, sourceX, 185, 13, 13, 0, 0, 13, 13,
+      );
+      const wanted = expected.getContext('2d').getImageData(0, 0, 13, 13).data;
+      const actual = context.getImageData(
+        engine._cc_engine_client_origin_x() +
+          engine._cc_engine_native_dialog_control_x(controlId) + 1,
+        engine._cc_engine_client_origin_y() +
+          engine._cc_engine_native_dialog_control_y(controlId),
+        13,
+        13,
+      ).data;
+      let difference = 0;
+      for (let index = 0; index < wanted.length; index += 1) {
+        if (wanted[index] !== actual[index]) difference += 1;
+      }
+      return difference;
+    };
+    return {
+      friendly: compare(1033, 104),
+      enemy: compare(1043, 44),
+    };
+  });
+  assert.deepEqual(
+    rosterRadioDifferences,
+    { friendly: 0, enemy: 0 },
+    'roster radio faces must use the native classic control pixels',
+  );
+
   const selected = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const x = engine._cc_engine_native_dialog_control_x(1026) + 10;

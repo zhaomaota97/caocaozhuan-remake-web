@@ -4068,18 +4068,25 @@ function drawNativeRosterOverviewDialog(context, engine, scene) {
       engine._cc_engine_native_dialog_control_y(controlId);
     const boxX = controlX + 1;
     const boxY = controlY + Math.trunc((14 - 13) / 2);
-    context.beginPath();
-    context.arc(boxX + 6.5, boxY + 6.5, 6, 0, Math.PI * 2);
-    context.fillStyle = '#ffffff';
-    context.fill();
-    context.strokeStyle = '#a0a0a0';
-    context.lineWidth = 1;
-    context.stroke();
-    if (checked) {
+    if (!drawNativeClassicRadioFace(context, scene, boxX, boxY, checked)) {
       context.beginPath();
-      context.arc(boxX + 6.5, boxY + 6.5, 2, 0, Math.PI * 2);
-      context.fillStyle = '#000000';
+      context.arc(boxX + 6.5, boxY + 6.5, 6, 0, Math.PI * 2);
+      context.fillStyle = '#ffffff';
       context.fill();
+      context.strokeStyle = '#a0a0a0';
+      context.lineWidth = 1;
+      context.stroke();
+      if (checked) {
+        context.beginPath();
+        context.arc(boxX + 6.5, boxY + 6.5, 2, 0, Math.PI * 2);
+        context.fillStyle = '#000000';
+        context.fill();
+      }
+    }
+    if (nativeEnvironmentControlPressed(engine, controlId)) {
+      drawNativeEnvironmentToggleFace(
+        context, boxX, boxY, checked, true, true,
+      );
     }
     drawGlyphBytes(
       context, scene.dialogFont, encodeNativeGbkText(label),
@@ -4690,6 +4697,15 @@ function drawSaveSlotRows(context, engine, scene, x, y, resource, rows) {
 function nativeEnvironmentControlPressed(engine, controlId) {
   return engine._cc_engine_native_dialog_pressed_control() === controlId &&
     engine._cc_engine_native_dialog_hovered_control() === controlId;
+}
+
+function drawNativeClassicRadioFace(context, scene, x, y, selected) {
+  const image = scene.nativeDialogs.environmentClient;
+  if (!image) return false;
+  context.drawImage(
+    image, selected ? 104 : 44, 185, 13, 13, x, y, 13, 13,
+  );
+  return true;
 }
 
 function drawNativeEnvironmentToggleFace(
