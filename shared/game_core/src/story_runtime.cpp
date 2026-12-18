@@ -2091,6 +2091,174 @@ void StoryRuntime::apply_character_class_82(std::uint16_t unit_id,
   refresh_battle_actor_character(unit_id);
 }
 
+void StoryRuntime::apply_character_equipment_62(
+    std::uint16_t unit_id, std::uint8_t slot, std::uint32_t input_item,
+    std::uint8_t stored_level) noexcept {
+  if (unit_id >= characters_.size() || slot > 2 || input_item == 0xffu ||
+      input_item > 0x67u) {
+    return;
+  }
+  auto& character = characters_[static_cast<std::size_t>(unit_id)];
+  const auto clear_slot = [&character](std::uint8_t target) noexcept {
+    const auto offset = 0x2e + static_cast<std::size_t>(target) * 3;
+    character[offset] = 0xff;
+    character[offset + 1] = 0xff;
+    character[offset + 2] = 0xff;
+  };
+  const auto slot_class = [this](std::uint8_t item) noexcept {
+    const auto category = equipment_items_[item & 0xff][1];
+    return category < 0x0e ? std::uint8_t{0}
+           : category < 0x12 ? std::uint8_t{1}
+           : category < 0x3f ? std::uint8_t{2}
+                             : std::uint8_t{3};
+  };
+  const auto eligible = [this, &character, &slot_class](
+                            std::uint8_t item) noexcept {
+    const auto target = slot_class(item);
+    if (target == 3) return false;
+    if (target == 2) {
+      return equipment_items_[item][6] == 0xff ||
+             battle_movement_type(character[0x2b]) == equipment_items_[item][6];
+    }
+    const auto class_id = static_cast<std::size_t>(character[0x2b]);
+    return class_id < class_growth_.size() &&
+           class_growth_[class_id][9 + (equipment_items_[item][1] & 0x1fu)] != 0;
+  };
+
+  if (input_item == 0) {
+    // 0x407FE7 equips the first compatible class-growth category. The tier
+    // is derived from the character's current level as in the native table.
+    if (slot > 1) return;
+    const auto level = character[0x2c];
+    const auto rank = level / 12 < 3 ? level / 12 : 2;
+    const auto tier = level < 0x24 ? ((level % 12 >> 2) + 1) : 3;
+    const auto first = slot == 0 ? 0 : 0x0e;
+    const auto end = slot == 0 ? 0x0e : 0x12;
+    const auto class_id = static_cast<std::size_t>(character[0x2b]);
+    for (std::uint8_t category = first; category < end; ++category) {
+      if (class_id >= class_growth_.size() ||
+          class_growth_[class_id][9 + (category & 0x1fu)] == 0) {
+        continue;
+      }
+      const auto item = static_cast<std::uint8_t>(
+          slot == 0 ? rank + (category / 2) * 3
+                    : 0x26 + rank + ((category - 0x0e) / 2) * 3);
+      const auto offset = 0x2e + static_cast<std::size_t>(slot) * 3;
+      character[offset] = item;
+      character[offset + 1] = static_cast<std::uint8_t>(tier);
+      character[offset + 2] = tier < 3 ? 0 : 0xff;
+      refresh_battle_actor_character(unit_id);
+      return;
+    }
+    return;
+  }
+  if (input_item == 1) {
+    clear_slot(slot);
+    refresh_battle_actor_character(unit_id);
+    return;
+  }
+
+  static constexpr std::array<std::int32_t, 3> kItemOffsets{{-2, 0x24, 0x33}};
+  const auto item_index = static_cast<std::uint16_t>(
+      static_cast<std::int32_t>(input_item) + kItemOffsets[slot]);
+  if (item_index >= equipment_items_.size() ||
+      slot_class(static_cast<std::uint8_t>(item_index)) != slot ||
+      !eligible(static_cast<std::uint8_t>(item_index))) {
+    return;
+  }
+  const auto category = equipment_items_[item_index][1];
+  const auto required = slot < 2 && (category & 1) != 0 ? 9 : 3;
+  auto stored = stored_level;
+  if (stored == 0) {
+    stored = (category & 1) != 0 && slot < 2
+                 ? static_cast<std::uint8_t>(
+                       std::min<std::uint32_t>(9, (character[0x2c] >> 2) + 1))
+                 : character[0x2c] < 0x24
+                       ? static_cast<std::uint8_t>((character[0x2c] % 12 >> 2) + 1)
+                       : std::uint8_t{3};
+  } else if (stored != 0xff && stored > required) {
+    stored = static_cast<std::uint8_t>(required);
+  }
+  const auto below = stored < required;
+  if (slot == 2) stored = 0xff;
+  const auto offset = 0x2e + static_cast<std::size_t>(slot) * 3;
+  character[offset] = static_cast<std::uint8_t>(item_index);
+  character[offset + 1] = stored;
+  character[offset + 2] = below ? 0 : 0xff;
+  refresh_battle_actor_character(unit_id);
+}
+
+void StoryRuntime::apply_character_roster_59(std::uint16_t unit_id,
+                                             std::uint16_t mode,
+                                             std::uint16_t level) noexcept {
+  if (unit_id >= characters_.size()) return;
+  auto& character = characters_[static_cast<std::size_t>(unit_id)];
+  if (mode == 0xffffu || mode == 0xffu) {
+    // 0x40C28C removes an active character, returns each equipped triplet to
+    // the first free native inventory slot, then marks the roster byte +0x2a
+    // as absent (0xff).
+    if (character[0x2a] == 0) {
+      const std::array<std::array<std::uint8_t, 3>, 3> equipment{{
+          {{character[0x2e], character[0x2f], character[0x30]}},
+          {{character[0x31], character[0x32], character[0x33]}},
+          {{character[0x34], character[0x35], character[0x36]}},
+      }};
+      for (std::uint8_t slot = 0; slot < 3; ++slot) {
+        apply_character_equipment_62(unit_id, slot, 1, 0xff);
+      }
+      for (const auto& equipped : equipment) {
+        if (equipped[0] == 0xff) continue;
+        const auto free_slot = std::find_if(
+            inventory_items_.begin(), inventory_items_.end(),
+            [](const StoryInventoryItemState& item) {
+              return item.item_id == 0xff;
+            });
+        if (free_slot == inventory_items_.end()) break;
+        free_slot->item_id = equipped[0];
+        free_slot->value = equipped[1];
+        free_slot->remaining = equipped[2];
+      }
+    }
+    character[0x2a] = 0xff;
+    refresh_battle_actor_character(unit_id);
+    return;
+  }
+  if (mode != 0 || character[0x2a] == 0) return;
+
+  // 0x40C28C restores the source character record, derives the requested
+  // level from the average available party level, applies native class
+  // promotion/growth, auto-equips the first two slots, and joins the roster.
+  const auto average = average_available_party_level();
+  if (unit_id < character_sources_.size()) {
+    character = character_sources_[static_cast<std::size_t>(unit_id)];
+  }
+  std::uint32_t desired = 1;
+  if (level < 0x33u) {
+    desired = std::min<std::uint32_t>(0x32u, average + level);
+  } else {
+    desired = average > static_cast<std::uint32_t>(level - 0x32u)
+                  ? average - static_cast<std::uint32_t>(level - 0x32u)
+                  : 0u;
+  }
+  if (desired == 0) desired = 1;
+
+  auto class_id = character[0x2b];
+  if (class_id < 0x27) {
+    if (desired < 0x1e) {
+      if (desired > 0x0e) ++class_id;
+    } else {
+      class_id = static_cast<std::uint8_t>(class_id + 2);
+    }
+  }
+  character[0x2b] = class_id;
+  character[0x2c] = 0;
+  apply_level_growth_57(unit_id, static_cast<std::uint8_t>(desired));
+  apply_character_equipment_62(unit_id, 0, 0, 0);
+  apply_character_equipment_62(unit_id, 1, 0, 0);
+  characters_[static_cast<std::size_t>(unit_id)][0x2a] = 0;
+  refresh_battle_actor_character(unit_id);
+}
+
 void StoryRuntime::apply_level_growth_57(std::uint16_t unit_id,
                                          std::uint8_t levels) noexcept {
   if (unit_id >= characters_.size()) return;
@@ -6129,6 +6297,12 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   scene_mode_ = 0;
   map_resource_ = 0;
   palette_resource_ = 0;
+  palette_fade_active_ = false;
+  palette_fade_in_ = false;
+  palette_brightness_ = 100;
+  palette_fade_next_tick_ms_ = 0;
+  story_tick_wait_active_ = false;
+  story_tick_wait_deadline_ms_ = 0;
   pmap_resource_ = 0;
   gauge_ = 50;
   update_ms_ = 0;
@@ -6145,6 +6319,8 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   victory_reward_duration_ms_ = 0;
   flags_.fill(0);
   execution_frames_.clear();
+  audio_events_.clear();
+  audio_event_index_ = 0;
   motion_ = {};
   story_portrait_motion_ = {};
   story_portrait_dismissal_ = {};
@@ -6571,10 +6747,40 @@ void StoryRuntime::update_scenario_opening() noexcept {
   }
 }
 
+bool StoryRuntime::take_audio_event(StoryAudioEvent& event) noexcept {
+  if (audio_event_index_ >= audio_events_.size()) {
+    event = {};
+    audio_events_.clear();
+    audio_event_index_ = 0;
+    return false;
+  }
+  event = audio_events_[audio_event_index_++];
+  if (audio_event_index_ == audio_events_.size()) {
+    audio_events_.clear();
+    audio_event_index_ = 0;
+  }
+  return true;
+}
+
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
   update_battle_weather(now_ms);
   if (ui_media_active()) return;
+  if (palette_fade_active_) {
+    update_story_palette_fade(now_ms);
+    return;
+  }
+  if (story_tick_wait_active_) {
+    if (static_cast<std::int32_t>(now_ms - story_tick_wait_deadline_ms_) >= 0) {
+      story_tick_wait_active_ = false;
+      story_tick_wait_deadline_ms_ = 0;
+      if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+          !party_selection_pending_ && unsupported_opcode_ < 0) {
+        run_until_block();
+      }
+    }
+    return;
+  }
   if (mcall_request_kind_ != 0) return;
   if (battle_condition_.active) {
     if (static_cast<std::int32_t>(now_ms - battle_condition_.next_tick_ms) >= 0) {
@@ -7499,6 +7705,16 @@ bool StoryRuntime::execute_map_scene_48_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_map_scene_52_for_testing(
+    std::uint32_t unit, std::uint32_t subtype) noexcept {
+  Instruction instruction;
+  instruction.opcode = 52;
+  instruction.arguments = {{0x02, unit}, {0x0d, subtype}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::execute_effect_49_for_testing(
     std::uint32_t mode, std::uint32_t unit, std::uint32_t x0,
     std::uint32_t y0, std::uint32_t x1, std::uint32_t y1,
@@ -7625,6 +7841,34 @@ bool StoryRuntime::execute_character_class_82_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_character_equipment_62_for_testing(
+    std::uint32_t unit, std::uint32_t item0, std::uint32_t level0,
+    std::uint32_t item1, std::uint32_t level1,
+    std::uint32_t item2) noexcept {
+  Instruction instruction;
+  instruction.opcode = 62;
+  instruction.arguments = {
+      {0x02, unit}, {0x3b, item0}, {0x49, level0}, {0x3c, item1},
+      {0x49, level1}, {0x3d, item2},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_character_roster_59_for_testing(
+    std::uint32_t unit, std::uint32_t mode,
+    std::uint32_t level) noexcept {
+  Instruction instruction;
+  instruction.opcode = 59;
+  instruction.arguments = {
+      {0x02, unit}, {0x0e, mode}, {0x3e, level},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::execute_level_growth_57_for_testing(
     std::uint32_t unit, std::uint32_t levels) noexcept {
   Instruction instruction;
@@ -7653,6 +7897,11 @@ bool StoryRuntime::execute_scene_mode_15_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::set_scene_mode_for_testing(std::uint32_t mode) noexcept {
+  scene_mode_ = static_cast<std::int32_t>(mode);
+  return true;
+}
+
 bool StoryRuntime::execute_scene_refresh_16_for_testing() noexcept {
   Instruction instruction;
   instruction.opcode = 16;
@@ -7676,6 +7925,34 @@ bool StoryRuntime::execute_runtime_option_40_for_testing(
   Instruction instruction;
   instruction.opcode = 40;
   instruction.arguments = {{0x36, value}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_audio_35_for_testing(
+    std::uint32_t sound_id, std::uint32_t mode) noexcept {
+  Instruction instruction;
+  instruction.opcode = 35;
+  instruction.arguments = {{0x1e, sound_id}, {0x04, mode}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_audio_36_for_testing(
+    std::uint32_t selector) noexcept {
+  Instruction instruction;
+  instruction.opcode = 36;
+  instruction.arguments = {{0x09, selector}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_effect_reset_47_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 47;
   unsupported_opcode_ = -1;
   execute_instruction(instruction);
   return unsupported_opcode_ < 0;
@@ -7868,7 +8145,8 @@ void StoryRuntime::run_until_block() noexcept {
       story_portrait_motion_.active || story_portrait_dismissal_.active ||
       story_text_wait_active_ || battle_condition_.active ||
       battle_removal_slot_ >= 0 || battle_removal_scripted_ ||
-      story_effect_wait_identity_ != 0xffff || story_effect_wait_all_) return;
+      story_effect_wait_identity_ != 0xffff || story_effect_wait_all_ ||
+      palette_fade_active_ || story_tick_wait_active_) return;
   while (!execution_frames_.empty()) {
     auto& frame = execution_frames_.back();
     if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
@@ -7903,7 +8181,8 @@ void StoryRuntime::run_until_block() noexcept {
         story_portrait_motion_.active || story_portrait_dismissal_.active ||
         story_text_wait_active_ || battle_condition_.active ||
         battle_removal_slot_ >= 0 || battle_removal_scripted_ ||
-        story_effect_wait_identity_ != 0xffff || story_effect_wait_all_) {
+        story_effect_wait_identity_ != 0xffff || story_effect_wait_all_ ||
+        palette_fade_active_ || story_tick_wait_active_) {
       return;
     }
   }
@@ -10480,15 +10759,168 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       if (scene_mode_ == 3) battle_state_byte_ = 3;
       return;
     case 28:
-    case 29:
-    case 30:
-    case 35:
-    case 36:
-    case 47:
-    case 52:
-    case 59:
-    case 62:
+      // 0x413EBD dispatches through 0x428B11 in runtime mode two, then enters
+      // the ten-step 0x41E405 palette fade from black to the selected scene.
+      begin_story_palette_fade(true);
       return;
+    case 29:
+      // 0x413EE2 calls 0x41E5C2, which stops the timer and runs 0x41E231(1),
+      // the native palette fade from the current scene to black.
+      begin_story_palette_fade(false);
+      return;
+    case 30:
+      // 0x413EF1 returns interpreter status two. The current instruction is a
+      // one-native-tick yield before the following instruction can run.
+      story_tick_wait_active_ = true;
+      story_tick_wait_deadline_ms_ = update_ms_ + kNativeTickMs;
+      return;
+    case 52: {
+      // 0x413567 -> 0x428B87. The wrapper validates the unit and subtype, then
+      // resets the existing native map object selected by unit | 0x1000. It
+      // leaves the object's map position untouched, clears its animation
+      // counter, and optionally replaces its 0x48B920 resource subtype. A
+      // missing identity is a successful no-op because the wrapper discards
+      // 0x428B87's 0xffff failure result.
+      const auto unit = argument_word(instruction, 0x02);
+      const auto subtype = argument_word(instruction, 0x0d);
+      if ((unit & 0xffffu) == 0x8000u ||
+          (subtype & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto identity = static_cast<std::uint16_t>(unit | 0x1000u);
+      for (auto& effect : story_map_effects_) {
+        if (!effect.active || effect.identity != identity) continue;
+        effect.animation_index = 0;
+        effect.moving = false;
+        effect.path.clear();
+        effect.path_offset = 0;
+        effect.next_tick_ms = 0;
+        if ((subtype & 0xffffu) != 0xffffu) {
+          effect.subtype = static_cast<std::uint8_t>(subtype & 0xffu);
+        }
+        effect.frame = story_effect_sequence_frame(effect.subtype, 0);
+        return;
+      }
+      return;
+    }
+    case 59: {
+      // 0x4148FE -> 0x40C28C. Mode 0xff/0xffff removes an active character;
+      // mode zero joins an absent character at an average-party-relative
+      // level. Any other mode is a successful no-op.
+      const auto unit_value = argument_word(instruction, 0x02);
+      const auto mode = argument_word(instruction, 0x0e);
+      const auto level = argument_word(instruction, 0x3e);
+      if ((unit_value & 0xffffu) == 0x8000u ||
+          (mode & 0xffffu) == 0x8000u ||
+          (level & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto unit_id = static_cast<std::uint16_t>(unit_value & 0xffffu);
+      if (unit_id == 0xffffu || unit_id >= characters_.size()) return;
+      // 0x4148FE skips 0x40C28C while 0x40B922 reports the live battle mode.
+      // The instruction still succeeds, but neither removal nor joining mutates
+      // the roster during a battlefield EEX body.
+      if (scene_mode_ == 3) return;
+      apply_character_roster_59(
+          unit_id, static_cast<std::uint16_t>(mode & 0xffffu),
+          static_cast<std::uint16_t>(level & 0xffffu));
+      return;
+    }
+    case 62: {
+      // 0x416319 replaces up to three equipment slots. Zero/0xffff means
+      // "leave the slot alone", one clears it, and any other value selects an
+      // item through the native per-slot catalog offsets. In battle mode the
+      // native path first finds the live actor with this identity.
+      const auto unit_value = argument_word(instruction, 0x02);
+      const auto item0 = argument_word(instruction, 0x3b);
+      const auto level0 = argument_word(instruction, 0x49, 0);
+      const auto item1 = argument_word(instruction, 0x3c);
+      const auto level1 = argument_word(instruction, 0x49, 1);
+      const auto item2 = argument_word(instruction, 0x3d);
+      if ((unit_value & 0xffffu) == 0x8000u ||
+          (item0 & 0xffffu) == 0x8000u ||
+          (level0 & 0xffffu) == 0x8000u ||
+          (item1 & 0xffffu) == 0x8000u ||
+          (level1 & 0xffffu) == 0x8000u ||
+          (item2 & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto unit_id = static_cast<std::uint16_t>(unit_value & 0xffffu);
+      if (unit_id == 0xffffu || unit_id > 0x1ffu) return;
+      if (scene_mode_ == 3 && find_battle_actor_slot_by_unit_id(unit_id) < 0) {
+        return;
+      }
+      const auto apply = [this, unit_id](std::uint8_t slot,
+                                         std::uint32_t item,
+                                         std::uint32_t level) noexcept {
+        const auto normalized_item =
+            (item & 0xffffu) == 0xffffu ? 0u : (item & 0xffffu);
+        if (normalized_item != 0) {
+          apply_character_equipment_62(
+              unit_id, slot, normalized_item,
+              static_cast<std::uint8_t>(level & 0xffu));
+        }
+      };
+      apply(0, item0, level0);
+      apply(1, item1, level1);
+      apply(2, item2, 0xff);
+      return;
+    }
+    case 47:
+      // 0x413652 -> 0x426BD5. Every one of the 128 native 0x40-byte effect
+      // records clears its status word at +0x28, its path word at +0x2e and
+      // its surface pointer at +0x10. The reconstructed record fields are the
+      // story effect list and fixed 0x80-entry map-effect bank.
+      effects_.clear();
+      story_map_effects_.fill({});
+      story_map_effect_path_status_ = -1;
+      story_effect_wait_identity_ = 0xffff;
+      story_effect_wait_all_ = false;
+      return;
+    case 35: {
+      // 0x4157B4 -> 0x474A07. Native sound files are SE00.WAV for ids 0..42,
+      // SE_M_00.WAV for 100..136 and SE_E_00.WAV for 200..208. Mode zero asks
+      // sndPlaySoundA for SND_LOOP, mode one is a single asynchronous play, and
+      // 0xff stops the shared no-CD sound object before the id is retained.
+      const auto id = argument_word(instruction, 0x1e);
+      const auto mode = argument_word(instruction, 0x04);
+      if ((id & 0xffffu) == 0x8000u || mode == 0x80000000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      StoryAudioEvent event;
+      if ((mode & 0xffffu) == 0xffu) {
+        event.type = StoryAudioEventType::stop_sound;
+      } else {
+        event.type = StoryAudioEventType::play_sound;
+        event.id = static_cast<std::int32_t>(id & 0xffffu);
+        event.loop = (mode & 0xffffu) == 0;
+      }
+      audio_events_.push_back(event);
+      return;
+    }
+    case 36: {
+      // 0x41581C -> 0x4745FE. The script value is the logical music selector;
+      // 0xff stops CD audio and other values play CD track selector + 2.
+      const auto selector = argument_word(instruction, 0x09);
+      if ((selector & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      StoryAudioEvent event;
+      if ((selector & 0xffffu) == 0xffu) {
+        event.type = StoryAudioEventType::stop_music;
+      } else {
+        event.type = StoryAudioEventType::play_music;
+        event.id = static_cast<std::int32_t>(selector & 0xffffu) + 2;
+        event.loop = true;
+      }
+      audio_events_.push_back(event);
+      return;
+    }
     case 13:
       // 0x4143AE writes the common terminator and returns status 7. The queue
       // owner consumes that status after the current EEX body is exhausted.
@@ -12045,6 +12477,36 @@ void StoryRuntime::finish_story_text_wait() noexcept {
   story_text_wait_deadline_ms_ = 0;
   if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
       unsupported_opcode_ < 0) {
+    run_until_block();
+  }
+}
+
+void StoryRuntime::begin_story_palette_fade(bool fade_in) noexcept {
+  // 0x41E405 fades the native palette from black in ten increments. 0x41E231(1)
+  // performs the reverse eleven-step fade to black. The script interpreter is
+  // blocked until this palette transaction reaches its endpoint.
+  palette_fade_active_ = true;
+  palette_fade_in_ = fade_in;
+  palette_brightness_ = fade_in ? 0 : 100;
+  palette_fade_next_tick_ms_ = update_ms_ + kNativeTickMs;
+}
+
+void StoryRuntime::update_story_palette_fade(std::uint32_t now_ms) noexcept {
+  if (!palette_fade_active_) return;
+  while (palette_fade_active_ &&
+         static_cast<std::int32_t>(now_ms - palette_fade_next_tick_ms_) >= 0) {
+    if (palette_fade_in_) {
+      palette_brightness_ = std::min(100, palette_brightness_ + 10);
+      if (palette_brightness_ >= 100) palette_fade_active_ = false;
+    } else {
+      palette_brightness_ = std::max(0, palette_brightness_ - 10);
+      if (palette_brightness_ <= 0) palette_fade_active_ = false;
+    }
+    palette_fade_next_tick_ms_ += kNativeTickMs;
+  }
+  if (!palette_fade_active_ && !story_tick_wait_active_ && started_ &&
+      !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0) {
     run_until_block();
   }
 }

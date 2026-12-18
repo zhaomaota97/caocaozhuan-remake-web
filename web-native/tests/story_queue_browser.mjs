@@ -113,7 +113,10 @@ try {
         if (engine._cc_engine_story_choice_visible() === 1) {
           time += 15 * 50;
           engine._cc_engine_update(time);
-          engine._cc_engine_set_pointer(220, 204);
+          const panelX = (engine._cc_engine_client_width() >> 1) - 0xd8;
+          const panelY = (engine._cc_engine_client_height() >> 1) - 0x30;
+          const textX = ((panelX + 0x70) >> 3) << 3;
+          engine._cc_engine_set_pointer(textX + 4, panelY + 0x1e);
           engine._cc_engine_pointer_down();
           engine._cc_engine_pointer_up();
         } else if (engine._cc_engine_story_party_selection_pending() === 1) {

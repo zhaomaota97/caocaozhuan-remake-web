@@ -1,6 +1,7 @@
 #include <caocao/startup_application.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <iterator>
 
 namespace caocao::game {
@@ -516,6 +517,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   queued_command_ = 0;
   audio_head_ = 0;
   audio_count_ = 0;
+  for (auto& asset : audio_asset_storage_) asset.clear();
   story_.reset();
   story_.set_environment_behavior(environment_settings_.keep_dialogue_open,
                                   environment_settings_.message_speed,
@@ -554,6 +556,10 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
   }
   if (stage_ == Stage::opening_scene) {
     story_.update(now_ms);
+    StoryAudioEvent story_audio;
+    while (story_.take_audio_event(story_audio)) {
+      queue_story_audio_event(story_audio);
+    }
     // A battlefield EEX block terminator is not the scenario boundary. S_00's
     // opening continues through side passes and returns to player command while
     // scene mode remains 3. The queue advances when either a non-battle program
@@ -2836,6 +2842,61 @@ std::int32_t StartupApplication::take_command() noexcept {
   return command;
 }
 
+void StartupApplication::queue_story_audio_event(
+    const StoryAudioEvent& event) noexcept {
+  if (audio_count_ >= std::size(audio_queue_)) return;
+  const auto index = static_cast<std::size_t>(
+      (audio_head_ + audio_count_) % std::size(audio_queue_));
+  auto& storage = audio_asset_storage_[index];
+  storage.clear();
+  AudioCommand command;
+  switch (event.type) {
+    case StoryAudioEventType::play_sound: {
+      char path[80];
+      if (event.id >= 0 && event.id <= 42) {
+        std::snprintf(path, sizeof(path), "assets/audio/native/se%02d.wav",
+                      event.id);
+      } else if (event.id >= 100 && event.id <= 136) {
+        std::snprintf(path, sizeof(path),
+                      "assets/audio/native/se_m_%02d.wav", event.id - 100);
+      } else if (event.id >= 200 && event.id <= 208) {
+        std::snprintf(path, sizeof(path),
+                      "assets/audio/native/se_e_%02d.wav", event.id - 200);
+      } else {
+        return;
+      }
+      storage = path;
+      command.type = AudioCommand::Type::play_sound;
+      command.id = event.id;
+      command.loop = event.loop;
+      break;
+    }
+    case StoryAudioEventType::stop_sound:
+      command.type = AudioCommand::Type::stop_sound;
+      command.id = -1;
+      break;
+    case StoryAudioEventType::play_music: {
+      char path[80];
+      std::snprintf(path, sizeof(path),
+                    "assets/audio/bgm/%02d-AudioTrack %02d.mp3", event.id,
+                    event.id);
+      storage = path;
+      command.type = AudioCommand::Type::play_music;
+      command.id = event.id;
+      command.loop = event.loop;
+      break;
+    }
+    case StoryAudioEventType::stop_music:
+      command.type = AudioCommand::Type::stop_music;
+      command.id = -1;
+      break;
+    case StoryAudioEventType::none:
+      return;
+  }
+  command.asset = storage.empty() ? nullptr : storage.c_str();
+  queue_audio(command);
+}
+
 void StartupApplication::queue_audio(AudioCommand command) noexcept {
   if (audio_count_ >= sizeof(audio_queue_) / sizeof(audio_queue_[0])) {
     return;
@@ -2846,6 +2907,10 @@ void StartupApplication::queue_audio(AudioCommand command) noexcept {
 }
 
 bool StartupApplication::take_audio(AudioCommand& command) noexcept {
+  StoryAudioEvent story_audio;
+  while (story_.take_audio_event(story_audio)) {
+    queue_story_audio_event(story_audio);
+  }
   if (audio_count_ == 0) {
     command = {};
     return false;

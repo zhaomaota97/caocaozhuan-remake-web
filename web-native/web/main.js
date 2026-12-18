@@ -269,9 +269,10 @@ function stopMusic() {
   pendingMusic = null;
 }
 
-function playSound(path) {
+function playSound(path, loop = false) {
   const sound = new Audio(assetUrl(path));
   sound.playbackRate = nativePlaybackRate();
+  sound.loop = loop;
   activeSounds.add(sound);
   sound.addEventListener("ended", () => activeSounds.delete(sound), { once: true });
   sound.addEventListener("error", () => activeSounds.delete(sound), { once: true });
@@ -282,6 +283,14 @@ function playSound(path) {
     // shared game state.
     canvas.dataset.soundError = path;
   });
+}
+
+function stopSounds() {
+  for (const sound of activeSounds) {
+    sound.pause();
+    sound.currentTime = 0;
+  }
+  activeSounds.clear();
 }
 
 subscribeNativePlaybackRate((rate) => {
@@ -373,8 +382,10 @@ function pollAudio(engine) {
       stopMusic();
     } else if (type === 3) {
       if (engine._cc_engine_environment_sound_enabled() !== 0) {
-        playSound(path);
+        playSound(path, loop);
       }
+    } else if (type === 4) {
+      stopSounds();
     }
     canvas.dataset.lastAudio = `${type}:${path}`;
   }
@@ -684,6 +695,15 @@ function drawPresentation(engine, loadedImages, nativeScene) {
   }
   if (stage === 4 && nativeScene) {
     drawNativeScene(context, engine, nativeScene, clientX, clientY);
+  }
+
+  // 0x41E405 and 0x41E231 animate the indexed game palette, not the Win32
+  // non-client frame. Keep the caption, menu bar and application-menu popup
+  // outside this client-only black wash.
+  const paletteBrightness = engine._cc_engine_story_palette_brightness();
+  if (paletteBrightness < 100) {
+    context.fillStyle = `rgba(0, 0, 0, ${Math.max(0, 100 - paletteBrightness) / 100})`;
+    context.fillRect(clientX, clientY, clientWidth, clientHeight);
   }
   context.restore();
 }

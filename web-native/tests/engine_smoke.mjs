@@ -78,12 +78,42 @@ assert.equal(
   'effect subtype 1 initializes from the native 0x48B920 frame table',
 );
 assert.equal(
+  effectEngine._cc_engine_story_test_execute_map_scene_52(0x20, 3),
+  1,
+);
+assert.deepEqual(
+  [
+    effectEngine._cc_engine_story_map_effect_active(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_x(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_y(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_subtype(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_frame(mapEffectSlot),
+  ],
+  [1, 5, 6, 3, 5],
+  'opcode 52 resets an existing map object and replaces its native subtype',
+);
+assert.equal(
+  effectEngine._cc_engine_story_test_execute_map_scene_52(0x20, 0xffff),
+  1,
+);
+assert.equal(effectEngine._cc_engine_story_map_effect_subtype(mapEffectSlot), 3);
+assert.equal(
+  effectEngine._cc_engine_story_test_execute_map_scene_52(0x22, 0),
+  1,
+  'opcode 52 ignores a missing identity without surfacing an interpreter error',
+);
+assert.equal(effectEngine._cc_engine_story_unsupported_opcode(), -1);
+assert.equal(
   effectEngine._cc_engine_story_battle_test_execute_effect_49(
     0, 0x20, 0, 0, 0, 0, 0,
   ),
   1,
 );
 assert.equal(effectEngine._cc_engine_story_map_effect_active(mapEffectSlot), 0);
+assert.equal(effectEngine._cc_engine_story_map_effect_active(singleFrameEffect), 1);
+assert.equal(effectEngine._cc_engine_story_test_execute_effect_reset_47(), 1);
+assert.equal(effectEngine._cc_engine_story_map_effect_active(singleFrameEffect), 0);
+assert.equal(effectEngine._cc_engine_story_map_effect_path_status(), -1);
 assert.equal(effectEngine._cc_engine_story_unsupported_opcode(), -1);
 effectEngine._cc_engine_reset(0);
 const battleDataBytes = await readFile(
@@ -108,6 +138,27 @@ assert.equal(
   engine.UTF8ToString(engine._cc_engine_story_error()),
 );
 engine._free(combatDataPointer);
+const equipmentProbe = 0xf0;
+const savedEquipment = [0x2e, 0x2f, 0x30].map((offset) =>
+  engine._cc_engine_story_character_byte(equipmentProbe, offset));
+assert.equal(engine._cc_engine_story_test_set_character_byte(
+  equipmentProbe, 0x2e, 0x12), 1);
+assert.equal(engine._cc_engine_story_test_set_character_byte(
+  equipmentProbe, 0x2f, 2), 1);
+assert.equal(engine._cc_engine_story_test_set_character_byte(
+  equipmentProbe, 0x30, 0xff), 1);
+assert.equal(engine._cc_engine_story_test_execute_character_equipment_62(
+  equipmentProbe, 1, 0, 0xffff, 0, 0xffff), 1);
+assert.deepEqual(
+  [0x2e, 0x2f, 0x30].map((offset) =>
+    engine._cc_engine_story_character_byte(equipmentProbe, offset)),
+  [0xff, 0xff, 0xff],
+  'opcode 62 item value 1 clears the requested native equipment slot',
+);
+for (const [index, offset] of [0x2e, 0x2f, 0x30].entries()) {
+  assert.equal(engine._cc_engine_story_test_set_character_byte(
+    equipmentProbe, offset, savedEquipment[index]), 1);
+}
 engine._cc_engine_story_set_battle_map(20, 20);
 const battleTerrain = await readFile(
   new URL('../public/assets/native-scene/S_00-terrain.bin', import.meta.url),
@@ -193,6 +244,17 @@ assert.equal(engine._cc_engine_story_pmap_resource(), 30);
 assert.equal(engine._cc_engine_story_gauge(), 50);
 assert.equal(engine._cc_engine_story_dialogue_visible(), 0);
 assert.equal(engine._cc_engine_story_actor_count(), 0);
+assert.equal(
+  engine._cc_engine_story_palette_fade_active(),
+  1,
+  'opcode 28 starts the native palette transaction before map effects continue',
+);
+assert.equal(engine._cc_engine_story_palette_brightness(), 0);
+for (let tick = 1; tick <= 10; tick += 1) {
+  engine._cc_engine_update(storyStartTime + tick * 20);
+  assert.equal(engine._cc_engine_story_palette_brightness(), tick * 10);
+}
+assert.equal(engine._cc_engine_story_palette_fade_active(), 0);
 assert.deepEqual(
   [
     engine._cc_engine_story_map_effect_identity(0),
@@ -246,11 +308,12 @@ const storyMapEffectIndex = (identity) => Array.from(
     engine._cc_engine_story_map_effect_identity(index) === identity,
 );
 
-engine._cc_engine_update(storyStartTime + 49);
+const storyPhaseStartTime = storyStartTime + 200;
+engine._cc_engine_update(storyPhaseStartTime + 49);
 assert.equal(engine._cc_engine_story_map_effect_y(0), 5,
   "motion waits for the 50 ms tick");
 for (let tick = 1; tick <= 128; tick += 1) {
-  engine._cc_engine_update(storyStartTime + tick * 50);
+  engine._cc_engine_update(storyPhaseStartTime + tick * 50);
   if (tick <= 4) {
     assert.equal(
       engine._cc_engine_story_map_effect_frame(0),
@@ -346,7 +409,7 @@ assert.equal(engine._cc_engine_audio_id(), 0);
 assert.equal(engine._cc_engine_take_audio(), 1);
 assert.equal(engine._cc_engine_audio_type(), 2, "new game stops startup track 0x12");
 
-let storyTime = storyStartTime + 128 * 50;
+let storyTime = storyPhaseStartTime + 128 * 50;
 for (let index = 0; index < 5000 && !engine._cc_engine_story_choice_visible(); index += 1) {
   storyTime += 50;
   engine._cc_engine_update(storyTime);
@@ -422,11 +485,12 @@ assert.deepEqual(
     engine._cc_engine_story_map_effect_y(index),
   ]),
   [
-    [4277, 40, 98],
-    [4096, 40, 98],
-    [4253, 54, 5],
-    [4278, 40, 98],
+    [0xffff, 0, 0],
+    [0xffff, 0, 0],
+    [0xffff, 0, 0],
+    [0xffff, 0, 0],
   ],
+  "R_00 ends with native opcode 47, which clears all map-effect records",
 );
 
 engine._cc_engine_update(storyTime + 50);
@@ -561,6 +625,10 @@ assert.deepEqual(
   ]),
   [[234, 7, 80], [235, 7, 80], [334, 7, 80]],
 );
+for (let tick = 0; tick < 128 && !engine._cc_engine_story_dialogue_visible(); tick += 1) {
+  storyTime += 20;
+  engine._cc_engine_update(storyTime);
+}
 assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 for (let index = 0; index < 30000 &&
@@ -1198,6 +1266,55 @@ assert.ok(areaActors.every((slot) =>
     ),
   ])));
 assert.equal(engine._cc_engine_story_battle_phase(), phaseBeforeArea);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+
+const rosterProbe = 0xf2;
+assert.equal(engine._cc_engine_story_test_set_character_byte(
+  rosterProbe, 0x2a, 0), 1);
+assert.equal(engine._cc_engine_story_test_set_character_byte(
+  rosterProbe, 0x2e, 2), 1);
+assert.equal(engine._cc_engine_story_test_set_character_byte(
+  rosterProbe, 0x2f, 1), 1);
+assert.equal(engine._cc_engine_story_test_set_character_byte(
+  rosterProbe, 0x30, 0), 1);
+for (const offset of [0x31, 0x32, 0x33, 0x34, 0x35, 0x36]) {
+  assert.equal(engine._cc_engine_story_test_set_character_byte(
+    rosterProbe, offset, 0xff), 1);
+}
+let firstFreeInventory = 0;
+while (firstFreeInventory < 200 &&
+       engine._cc_engine_story_inventory_item_id(firstFreeInventory) !== 0xff) {
+  firstFreeInventory += 1;
+}
+assert.ok(firstFreeInventory < 200);
+assert.equal(engine._cc_engine_story_scene_mode(), 3);
+assert.equal(engine._cc_engine_story_test_execute_character_roster_59(
+  rosterProbe, 0xff, 0), 1);
+assert.equal(
+  engine._cc_engine_story_character_byte(rosterProbe, 0x2a),
+  0,
+  'opcode 59 skips 0x40C28C while 0x40B922 reports battle mode',
+);
+assert.equal(engine._cc_engine_story_inventory_item_id(firstFreeInventory), 0xff);
+assert.equal(engine._cc_engine_story_test_set_scene_mode(0), 1);
+assert.equal(engine._cc_engine_story_test_execute_character_roster_59(
+  rosterProbe, 0xff, 0), 1);
+assert.equal(engine._cc_engine_story_character_byte(rosterProbe, 0x2a), 0xff);
+assert.deepEqual(
+  [
+    engine._cc_engine_story_inventory_item_id(firstFreeInventory),
+    engine._cc_engine_story_inventory_item_value(firstFreeInventory),
+    engine._cc_engine_story_inventory_item_remaining(firstFreeInventory),
+  ],
+  [2, 1, 0],
+  'opcode 59 removal returns the equipped item triplet to free inventory',
+);
+assert.equal(engine._cc_engine_story_test_execute_character_roster_59(
+  rosterProbe, 0, 0), 1);
+assert.equal(engine._cc_engine_story_character_byte(rosterProbe, 0x2a), 0);
+assert.ok(engine._cc_engine_story_character_byte(rosterProbe, 0x2c) >= 1);
+assert.ok(engine._cc_engine_story_character_byte(rosterProbe, 0x2c) <= 50);
+assert.equal(engine._cc_engine_story_test_set_scene_mode(3), 1);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 
 const pagedDialogueText = 'ABCDEFGH\nIJKLMNOP\nQRSTUVWX\nYELLOW\nSECOND\nTHIRD';

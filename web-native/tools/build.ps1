@@ -68,6 +68,9 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\rules\class-attack-range
   '-Wl,--export=cc_engine_story_battle_test_execute_effect_49' `
   '-Wl,--export=cc_engine_story_battle_test_execute_effect_50' `
   '-Wl,--export=cc_engine_story_test_execute_mcall_107' `
+  '-Wl,--export=cc_engine_story_test_execute_audio_35' `
+  '-Wl,--export=cc_engine_story_test_execute_audio_36' `
+  '-Wl,--export=cc_engine_story_test_execute_effect_reset_47' `
   '-Wl,--export=cc_engine_story_test_set_scenario_config_byte' `
   '-Wl,--export=cc_engine_story_battle_test_execute_strategy_effect' `
   '-Wl,--export=cc_engine_story_test_apply_weather_selection' `

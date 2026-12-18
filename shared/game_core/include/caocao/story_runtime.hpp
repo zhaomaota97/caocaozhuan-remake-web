@@ -101,6 +101,23 @@ struct StoryActionState {
   bool wait_after{false};
 };
 
+// EEX opcodes 35 and 36 drive the native no-CD sound object at DAT_004B69B0
+// and the CD-audio object at DAT_004B69B8. The runtime owns the decoded script
+// transaction; hosts only decode the referenced asset.
+enum class StoryAudioEventType : std::uint8_t {
+  none = 0,
+  play_sound = 1,
+  stop_sound = 2,
+  play_music = 3,
+  stop_music = 4,
+};
+
+struct StoryAudioEvent {
+  StoryAudioEventType type{StoryAudioEventType::none};
+  std::int32_t id{-1};
+  bool loop{false};
+};
+
 struct StoryRetirementState {
   std::uint16_t actor_id{0xffff};
   std::uint8_t parameter1{0};
@@ -278,6 +295,7 @@ class StoryRuntime {
   void start(std::uint32_t now_ms) noexcept;
   void begin_scenario_opening() noexcept;
   void update(std::uint32_t now_ms) noexcept;
+  bool take_audio_event(StoryAudioEvent& event) noexcept;
   void advance_dialogue() noexcept;
   void set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept;
   bool scroll_battlefield_camera(std::int32_t horizontal,
@@ -346,6 +364,8 @@ class StoryRuntime {
   bool execute_map_scene_48_for_testing(
       std::uint32_t unit, std::uint32_t x, std::uint32_t y,
       std::uint32_t direction, std::uint32_t subtype) noexcept;
+  bool execute_map_scene_52_for_testing(
+      std::uint32_t unit, std::uint32_t subtype) noexcept;
   bool execute_effect_49_for_testing(
       std::uint32_t mode, std::uint32_t unit, std::uint32_t x0,
       std::uint32_t y0, std::uint32_t x1, std::uint32_t y1,
@@ -373,13 +393,28 @@ class StoryRuntime {
       std::uint32_t operation, std::uint32_t value) noexcept;
   bool execute_character_class_82_for_testing(std::uint32_t unit,
                                               std::uint32_t class_id) noexcept;
+  bool execute_character_equipment_62_for_testing(
+      std::uint32_t unit, std::uint32_t item0, std::uint32_t level0,
+      std::uint32_t item1, std::uint32_t level1,
+      std::uint32_t item2) noexcept;
+  bool execute_character_roster_59_for_testing(
+      std::uint32_t unit, std::uint32_t mode,
+      std::uint32_t level) noexcept;
   bool execute_level_growth_57_for_testing(std::uint32_t unit,
                                            std::uint32_t levels) noexcept;
   bool execute_control_12_for_testing() noexcept;
   bool execute_scene_mode_15_for_testing(std::uint32_t mode) noexcept;
+  bool set_scene_mode_for_testing(std::uint32_t mode) noexcept;
   bool execute_scene_refresh_16_for_testing() noexcept;
   bool execute_mode_nine_17_for_testing(std::uint32_t value) noexcept;
+  bool execute_scene_fade_in_28_for_testing() noexcept;
+  bool execute_scene_fade_out_29_for_testing() noexcept;
+  bool execute_scene_tick_wait_30_for_testing() noexcept;
   bool execute_runtime_option_40_for_testing(std::uint32_t value) noexcept;
+  bool execute_audio_35_for_testing(std::uint32_t sound_id,
+                                    std::uint32_t mode) noexcept;
+  bool execute_audio_36_for_testing(std::uint32_t selector) noexcept;
+  bool execute_effect_reset_47_for_testing() noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -535,6 +570,10 @@ class StoryRuntime {
 
   std::int32_t map_resource() const noexcept { return map_resource_; }
   std::int32_t palette_resource() const noexcept { return palette_resource_; }
+  bool palette_fade_active() const noexcept { return palette_fade_active_; }
+  std::int32_t palette_brightness() const noexcept {
+    return palette_brightness_;
+  }
   std::int32_t pmap_resource() const noexcept { return pmap_resource_; }
   std::int32_t scene_mode() const noexcept { return scene_mode_; }
   std::int32_t gauge() const noexcept { return gauge_; }
@@ -1555,6 +1594,13 @@ class StoryRuntime {
                                std::uint32_t value) noexcept;
   void apply_character_class_82(std::uint16_t unit_id,
                                 std::uint8_t class_id) noexcept;
+  void apply_character_equipment_62(std::uint16_t unit_id,
+                                    std::uint8_t slot,
+                                    std::uint32_t input_item,
+                                    std::uint8_t stored_level) noexcept;
+  void apply_character_roster_59(std::uint16_t unit_id,
+                                 std::uint16_t mode,
+                                 std::uint16_t level) noexcept;
   void apply_level_growth_57(std::uint16_t unit_id,
                              std::uint8_t levels) noexcept;
   void apply_class_level(std::array<std::uint8_t, 0x48>* character,
@@ -1657,6 +1703,8 @@ class StoryRuntime {
       std::uint16_t unit_id) const noexcept;
   void apply_story_text_44(const Instruction& instruction) noexcept;
   void finish_story_text_wait() noexcept;
+  void begin_story_palette_fade(bool fade_in) noexcept;
+  void update_story_palette_fade(std::uint32_t now_ms) noexcept;
   void begin_battle_condition_26(const Instruction& instruction) noexcept;
   void start_battle_condition_presentation(bool resume_script) noexcept;
   void advance_battle_condition_tick() noexcept;
@@ -1723,6 +1771,8 @@ class StoryRuntime {
   std::int32_t last_executed_opcode_{-1};
   std::array<std::int32_t, 16> recent_opcodes_{};
   std::int32_t recent_opcode_count_{0};
+  std::vector<StoryAudioEvent> audio_events_;
+  std::size_t audio_event_index_{0};
   std::uint8_t battle_state_byte_{0};
   bool battle_outcome_enemy_active_{false};
   std::uint16_t battle_outcome_enemy_unit_{0xffff};
@@ -1749,6 +1799,12 @@ class StoryRuntime {
   std::int32_t scene_mode_{0};
   std::int32_t map_resource_{0};
   std::int32_t palette_resource_{0};
+  bool palette_fade_active_{false};
+  bool palette_fade_in_{false};
+  std::int32_t palette_brightness_{100};
+  std::uint32_t palette_fade_next_tick_ms_{0};
+  bool story_tick_wait_active_{false};
+  std::uint32_t story_tick_wait_deadline_ms_{0};
   std::int32_t pmap_resource_{0};
   std::int32_t gauge_{50};
   std::uint32_t update_ms_{0};

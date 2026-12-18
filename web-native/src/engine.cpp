@@ -910,6 +910,14 @@ std::int32_t cc_engine_story_palette_resource() noexcept {
   return g_application.story().palette_resource();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_palette_fade_active() noexcept {
+  return g_application.story().palette_fade_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_palette_brightness() noexcept {
+  return g_application.story().palette_brightness();
+}
+
 std::int32_t cc_engine_story_pmap_resource() noexcept {
   return g_application.story().pmap_resource();
 }
@@ -3073,6 +3081,28 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_class_8
              : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_test_execute_character_equipment_62(
+    std::int32_t unit, std::uint32_t item0, std::uint32_t level0,
+    std::uint32_t item1, std::uint32_t level1,
+    std::uint32_t item2) noexcept {
+  return g_application.story()
+                 .execute_character_equipment_62_for_testing(
+                     static_cast<std::uint32_t>(unit), item0, level0,
+                     item1, level1, item2)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_roster_59(
+    std::int32_t unit, std::uint32_t mode, std::uint32_t level) noexcept {
+  return g_application.story()
+                 .execute_character_roster_59_for_testing(
+                     static_cast<std::uint32_t>(unit), mode, level)
+             ? 1
+             : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_level_growth_57(
     std::int32_t unit, std::int32_t levels) noexcept {
   return g_application.story().execute_level_growth_57_for_testing(unit, levels)
@@ -3087,6 +3117,14 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_control_12() noex
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_scene_mode_15(
     std::int32_t mode) noexcept {
   return g_application.story().execute_scene_mode_15_for_testing(
+             static_cast<std::uint32_t>(mode))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_set_scene_mode(
+    std::int32_t mode) noexcept {
+  return g_application.story().set_scene_mode_for_testing(
              static_cast<std::uint32_t>(mode))
              ? 1
              : 0;
@@ -3108,6 +3146,31 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_runtime_option_40
     std::int32_t value) noexcept {
   return g_application.story().execute_runtime_option_40_for_testing(
              static_cast<std::uint32_t>(value))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_audio_35(
+    std::int32_t sound_id, std::uint32_t mode) noexcept {
+  return g_application.story().execute_audio_35_for_testing(
+             static_cast<std::uint32_t>(sound_id), mode)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_audio_36(
+    std::uint32_t selector) noexcept {
+  return g_application.story().execute_audio_36_for_testing(selector) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_effect_reset_47()
+    noexcept {
+  return g_application.story().execute_effect_reset_47_for_testing() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_map_scene_52(
+    std::uint32_t unit, std::uint32_t subtype) noexcept {
+  return g_application.story().execute_map_scene_52_for_testing(unit, subtype)
              ? 1
              : 0;
 }

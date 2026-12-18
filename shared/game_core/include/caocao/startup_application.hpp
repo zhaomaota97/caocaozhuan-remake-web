@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -22,6 +23,7 @@ struct AudioCommand {
     play_music = 1,
     stop_music = 2,
     play_sound = 3,
+    stop_sound = 4,
   };
 
   Type type{Type::none};
@@ -347,6 +349,7 @@ class StartupApplication {
   void queue_completed_story() noexcept;
   void update_queued_story_asset() noexcept;
   void queue_audio(AudioCommand command) noexcept;
+  void queue_story_audio_event(const StoryAudioEvent& event) noexcept;
   std::int32_t hit_test_menu(std::int32_t x, std::int32_t y) const noexcept;
   std::int32_t hit_test_top_menu_root(std::int32_t x,
                                       std::int32_t y) const noexcept;
@@ -518,6 +521,7 @@ class StartupApplication {
   EnvironmentSettings environment_draft_{};
   std::int32_t queued_command_{0};
   AudioCommand audio_queue_[8]{};
+  std::array<std::string, 8> audio_asset_storage_{};
   std::uint8_t audio_head_{0};
   std::uint8_t audio_count_{0};
   StoryRuntime story_{};
