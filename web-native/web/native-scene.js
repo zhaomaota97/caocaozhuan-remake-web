@@ -8998,7 +8998,6 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
 
   const textX = frameX + 8;
   const panelX = frameX + 0x30;
-  const panelY = frameY + 8;
   const foreground = paletteColor(scene, 0x12);
   const shadow = paletteColor(scene, 0x1f);
   const unitId = engine._cc_engine_story_battle_actor_unit(targetSlot);
@@ -9030,7 +9029,12 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
     }
     drawGlyphBytes(context, scene.nameFont, bytes, x, y, color, 0x120, 8, 16);
   };
-  const headerY = defaultInfo ? frameY + 4 : panelY + 8;
+  // 0x44FC4B returns the outer panel cell. 0x450036 uses that cell's top
+  // edge directly for the detailed header, while 0x450984 first advances by
+  // 8 pixels for its compact header. The gauge and icon rows below use the
+  // same absolute offsets as their native drawing calls; adding panelY here
+  // shifted every row down and made the rows overlap the frame edges.
+  const headerY = defaultInfo ? frameY + 4 : detail ? frameY : frameY + 8;
   if (defaultInfo) {
     const renderMode = engine._cc_engine_story_battle_actor_render_mode(targetSlot);
     const flags = engine._cc_engine_story_battle_actor_flags(targetSlot);
@@ -9077,12 +9081,18 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const displayStatus = timeline.phase === 'static'
     ? status
     : nativeTargetPanelValue(status, statusGain, timeline.valueFrame);
+  const firstBarY = defaultInfo
+    ? frameY + 0x20 : frameY + (detail ? 0x20 : 0x28);
+  const barStep = 0x18;
   const bars = [
-    { kind: 0, y: defaultInfo ? frameY + 32 : panelY + 0x28, textY: defaultInfo ? frameY + 24 : panelY + 0x28, value: displayHp, max: maxHp },
-    { kind: 1, y: defaultInfo ? frameY + 56 : panelY + 0x40, textY: defaultInfo ? frameY + 48 : panelY + 0x40, value: displayMp, max: maxMp },
+    { kind: 0, y: firstBarY, textY: defaultInfo ? frameY + 0x18 : firstBarY,
+      value: displayHp, max: maxHp },
+    { kind: 1, y: firstBarY + barStep,
+      textY: defaultInfo ? frameY + 0x30 : firstBarY + barStep,
+      value: displayMp, max: maxMp },
     ...(detail && !defaultInfo
-      ? [{ kind: 2, y: panelY + 0x58, textY: panelY + 0x58,
-          value: displayStatus, max: 100 }]
+      ? [{ kind: 2, y: firstBarY + barStep * 2,
+          textY: firstBarY + barStep * 2, value: displayStatus, max: 100 }]
       : []),
   ];
   for (let index = 0; index < bars.length; index += 1) {
@@ -9091,7 +9101,7 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
       scene,
       { kind: index },
       textX + 8,
-      defaultInfo ? bars[index].y - 8 : panelY + 0x20 + index * 0x18,
+      defaultInfo ? bars[index].y - 8 : firstBarY + index * barStep,
     );
   }
   for (const bar of bars) {
@@ -9107,7 +9117,7 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   let itemDisplay0 = null;
   let itemDisplay1 = null;
   if (detail && !defaultInfo) {
-    const itemY = panelY + 0x70;
+    const itemY = frameY + 0x70;
     const first = engine._cc_engine_story_battle_actor_equipment(targetSlot, 0);
     const second = engine._cc_engine_story_battle_actor_equipment(targetSlot, 1);
     if (first !== 0xff) {
@@ -9183,6 +9193,16 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   context.canvas.dataset.battleResourcePanel = panelKey;
   context.canvas.dataset.battleTargetSlot = String(targetSlot);
   context.canvas.dataset.battleResourcePanelCell = `${frameCellX},${frameCellY}`;
+  context.canvas.dataset.battleResourcePanelFrameY = String(frameY);
+  context.canvas.dataset.battleResourcePanelHeaderOffsetY = String(headerY - frameY);
+  context.canvas.dataset.battleResourcePanelFirstBarOffsetY = String(firstBarY - frameY);
+  context.canvas.dataset.battleResourcePanelSecondBarOffsetY = String(firstBarY + barStep - frameY);
+  context.canvas.dataset.battleResourcePanelThirdBarOffsetY = String(
+    detail && !defaultInfo ? firstBarY + barStep * 2 - frameY : -1,
+  );
+  context.canvas.dataset.battleResourcePanelItemOffsetY = String(
+    detail && !defaultInfo ? 0x70 : -1,
+  );
   context.canvas.dataset.battleResourcePanelBranch = defaultInfo
     ? 'information' : detail ? 'detail' : 'compact';
   context.canvas.dataset.battleResourcePanelPhase = timeline.phase;

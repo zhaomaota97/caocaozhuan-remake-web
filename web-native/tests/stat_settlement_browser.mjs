@@ -303,6 +303,13 @@ try {
       phase: canvas.dataset.battleResourcePanelPhase,
       status: canvas.dataset.battleResourcePanelStatus,
       experience: engine._cc_engine_story_battle_actor_experience(slot),
+      layout: {
+        header: canvas.dataset.battleResourcePanelHeaderOffsetY,
+        firstBar: canvas.dataset.battleResourcePanelFirstBarOffsetY,
+        secondBar: canvas.dataset.battleResourcePanelSecondBarOffsetY,
+        thirdBar: canvas.dataset.battleResourcePanelThirdBarOffsetY,
+        items: canvas.dataset.battleResourcePanelItemOffsetY,
+      },
     };
     await new Promise((resolve) => setTimeout(resolve, 80));
     window.caocaoWebTarget.render();
@@ -325,6 +332,13 @@ try {
       branch: canvas.dataset.battleResourcePanelBranch,
       phase: canvas.dataset.battleResourcePanelPhase,
       cell: canvas.dataset.battleResourcePanelCell,
+      layout: {
+        header: canvas.dataset.battleResourcePanelHeaderOffsetY,
+        firstBar: canvas.dataset.battleResourcePanelFirstBarOffsetY,
+        secondBar: canvas.dataset.battleResourcePanelSecondBarOffsetY,
+        thirdBar: canvas.dataset.battleResourcePanelThirdBarOffsetY,
+        items: canvas.dataset.battleResourcePanelItemOffsetY,
+      },
     };
     return {
       serialBefore, serialAfter, initial, rolled, held, compact,
@@ -385,6 +399,9 @@ try {
   assert.equal(panelTimeline.initial.branch, 'detail');
   assert.equal(panelTimeline.initial.phase, 'static');
   assert.equal(panelTimeline.initial.status, String(panelTimeline.initial.experience));
+  assert.deepEqual(panelTimeline.initial.layout, {
+    header: '0', firstBar: '32', secondBar: '56', thirdBar: '80', items: '112',
+  });
   assert.equal(panelTimeline.rolled.phase, 'values');
   assert.ok(Number(panelTimeline.rolled.valueFrame) >= 0);
   assert.ok(['detail-hold', 'items', 'final-hold'].includes(panelTimeline.held.phase));
@@ -392,6 +409,9 @@ try {
   assert.equal(panelTimeline.compact.branch, 'compact');
   assert.equal(panelTimeline.compact.phase, 'static');
   assert.match(panelTimeline.compact.cell, /^\d+,\d+$/);
+  assert.deepEqual(panelTimeline.compact.layout, {
+    header: '8', firstBar: '40', secondBar: '64', thirdBar: '-1', items: '-1',
+  });
   assert.deepEqual(pageErrors, []);
   console.log(`PASS: native stat settlement ${JSON.stringify({
     ...result, panelTimeline,
