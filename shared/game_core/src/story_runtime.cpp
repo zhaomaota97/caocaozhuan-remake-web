@@ -6222,6 +6222,13 @@ void StoryRuntime::finish_ui_media() noexcept {
   }
 }
 
+bool StoryRuntime::request_ui_media_for_testing(std::int32_t mode) noexcept {
+  if (mode < 0 || mode >= 4) return false;
+  ui_media_mode_ = mode;
+  reset_battle_interaction();
+  return true;
+}
+
 void StoryRuntime::update_chapter_banner(std::uint32_t now_ms) noexcept {
   if (!chapter_banner_active()) return;
   if (static_cast<std::int32_t>(now_ms - chapter_banner_deadline_ms_) < 0) return;

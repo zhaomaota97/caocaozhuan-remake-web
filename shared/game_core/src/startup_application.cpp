@@ -3496,6 +3496,12 @@ Rect StartupApplication::active_video_rect() const noexcept {
   }
   if (story_.ui_media_active() && story_.ui_media_mode() >= 0 &&
       story_.ui_media_mode() < 4) {
+    // 0x41F2DA centers the decoded AVI window from its MCI status geometry.
+    // Mode three selects the 512x384 PRESS.AVI; the other story modes select
+    // the 320x240 LOGO/OPEN/END videos.
+    if (story_.ui_media_mode() == 3) {
+      return {64, 28, 512, 384};
+    }
     return {160, 100, 320, 240};
   }
   return {};

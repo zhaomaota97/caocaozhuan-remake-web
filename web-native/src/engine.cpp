@@ -2998,6 +2998,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_ui_media_mode() noexcept {
   return g_application.story().ui_media_mode();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_test_request_ui_media(std::int32_t mode) noexcept {
+  return g_application.story().request_ui_media_for_testing(mode) ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_scenario_runtime_option_203c() noexcept {
   return static_cast<std::int32_t>(g_application.story().scenario_runtime_option_203c());
 }

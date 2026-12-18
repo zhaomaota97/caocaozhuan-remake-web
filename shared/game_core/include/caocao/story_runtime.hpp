@@ -430,6 +430,7 @@ class StoryRuntime {
   std::int32_t ui_media_mode() const noexcept { return ui_media_mode_; }
   bool ui_media_active() const noexcept { return ui_media_mode_ >= 0; }
   void finish_ui_media() noexcept;
+  bool request_ui_media_for_testing(std::int32_t mode) noexcept;
   bool chapter_banner_active() const noexcept {
     return chapter_banner_phase_ >= 0;
   }
