@@ -147,6 +147,21 @@ class StartupApplication {
   Rect native_dialog_control_rect(std::int32_t control_id) const noexcept;
   std::int32_t native_dialog_control_state(std::int32_t control_id) const noexcept;
   bool native_dialog_control_default(std::int32_t control_id) const noexcept;
+
+  bool small_map_visible() const noexcept;
+  Rect small_map_window_rect() const noexcept;
+  Rect small_map_client_rect() const noexcept;
+  Rect small_map_viewport_rect() const noexcept;
+  Rect small_map_close_rect() const noexcept;
+  bool small_map_dragging() const noexcept { return small_map_dragging_; }
+  bool small_map_close_hovered() const noexcept {
+    return small_map_close_hovered_;
+  }
+  bool small_map_close_pressed() const noexcept {
+    return small_map_close_pressed_;
+  }
+  void set_small_map_pointer(std::int32_t window_x,
+                             std::int32_t window_y) noexcept;
   std::int32_t item_overview_tab() const noexcept {
     return item_overview_tab_;
   }
@@ -324,6 +339,7 @@ class StartupApplication {
   void activate_top_menu_item(std::int32_t root, std::int32_t index) noexcept;
   void open_native_dialog(std::int32_t resource) noexcept;
   void close_native_dialog() noexcept;
+  void close_small_map() noexcept;
   void close_native_top_dialog() noexcept;
   bool hit_test_native_dialog_close(std::int32_t x, std::int32_t y) const noexcept;
   std::int32_t hit_test_native_dialog_control(std::int32_t x,
@@ -413,6 +429,17 @@ class StartupApplication {
   std::int32_t native_dialog_pressed_control_{-1};
   bool native_dialog_close_hovered_{false};
   bool native_dialog_close_pressed_{false};
+  bool small_map_open_{false};
+  bool small_map_dragging_{false};
+  bool small_map_close_hovered_{false};
+  bool small_map_close_pressed_{false};
+  bool small_map_pointer_active_{false};
+  std::int32_t small_map_pointer_window_x_{-1};
+  std::int32_t small_map_pointer_window_y_{-1};
+  std::int32_t small_map_drag_pointer_x_{0};
+  std::int32_t small_map_drag_pointer_y_{0};
+  std::int32_t small_map_drag_viewport_x_{0};
+  std::int32_t small_map_drag_viewport_y_{0};
   std::int32_t save_dialog_selected_row_{-1};
   std::int32_t save_dialog_hovered_row_{-1};
   std::int32_t editor_selected_row_{-1};

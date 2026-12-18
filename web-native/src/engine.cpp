@@ -233,6 +233,91 @@ std::int32_t cc_engine_native_dialog_has_close_button() noexcept {
   return g_application.native_dialog_has_close_button() ? 1 : 0;
 }
 
+std::int32_t cc_engine_small_map_visible() noexcept {
+  return g_application.small_map_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_small_map_window_x() noexcept {
+  return g_application.small_map_window_rect().x;
+}
+
+std::int32_t cc_engine_small_map_window_y() noexcept {
+  return g_application.small_map_window_rect().y;
+}
+
+std::int32_t cc_engine_small_map_window_width() noexcept {
+  return g_application.small_map_window_rect().width;
+}
+
+std::int32_t cc_engine_small_map_window_height() noexcept {
+  return g_application.small_map_window_rect().height;
+}
+
+std::int32_t cc_engine_small_map_client_x() noexcept {
+  return g_application.small_map_client_rect().x;
+}
+
+std::int32_t cc_engine_small_map_client_y() noexcept {
+  return g_application.small_map_client_rect().y;
+}
+
+std::int32_t cc_engine_small_map_client_width() noexcept {
+  return g_application.small_map_client_rect().width;
+}
+
+std::int32_t cc_engine_small_map_client_height() noexcept {
+  return g_application.small_map_client_rect().height;
+}
+
+std::int32_t cc_engine_small_map_viewport_x() noexcept {
+  return g_application.small_map_viewport_rect().x;
+}
+
+std::int32_t cc_engine_small_map_viewport_y() noexcept {
+  return g_application.small_map_viewport_rect().y;
+}
+
+std::int32_t cc_engine_small_map_viewport_width() noexcept {
+  return g_application.small_map_viewport_rect().width;
+}
+
+std::int32_t cc_engine_small_map_viewport_height() noexcept {
+  return g_application.small_map_viewport_rect().height;
+}
+
+std::int32_t cc_engine_small_map_close_x() noexcept {
+  return g_application.small_map_close_rect().x;
+}
+
+std::int32_t cc_engine_small_map_close_y() noexcept {
+  return g_application.small_map_close_rect().y;
+}
+
+std::int32_t cc_engine_small_map_close_width() noexcept {
+  return g_application.small_map_close_rect().width;
+}
+
+std::int32_t cc_engine_small_map_close_height() noexcept {
+  return g_application.small_map_close_rect().height;
+}
+
+std::int32_t cc_engine_small_map_dragging() noexcept {
+  return g_application.small_map_dragging() ? 1 : 0;
+}
+
+std::int32_t cc_engine_small_map_close_hovered() noexcept {
+  return g_application.small_map_close_hovered() ? 1 : 0;
+}
+
+std::int32_t cc_engine_small_map_close_pressed() noexcept {
+  return g_application.small_map_close_pressed() ? 1 : 0;
+}
+
+void cc_engine_set_small_map_pointer(std::int32_t x,
+                                     std::int32_t y) noexcept {
+  g_application.set_small_map_pointer(x, y);
+}
+
 std::int32_t cc_engine_native_dialog_x() noexcept {
   return g_application.native_dialog_rect().x;
 }

@@ -10,6 +10,7 @@ import {
 import {
   drawNativeApplicationMenu,
   drawNativeDialog,
+  drawSmallMapWindow,
   nativePartySetupHitTest,
   drawNativeScene,
   loadNativeScene,
@@ -52,6 +53,7 @@ let battleEntryTransition = null;
 let battleEntrySound = null;
 let previousBattlePresentation = null;
 let engineModule = null;
+let smallMapPointerActive = false;
 
 window.addEventListener("focus", () => {
   windowFocused = true;
@@ -595,12 +597,18 @@ function drawNativeWindowCaption(loadedImages, width) {
 }
 
 function drawWindowFrame(engine, loadedImages) {
-  const width = canvas.width;
-  const height = canvas.height;
   const border = 3;
   const clientWidth = engine._cc_engine_client_width();
+  const clientHeight = engine._cc_engine_client_height();
   const clientY = engine._cc_engine_client_origin_y();
+  // SmallMap is a separate owned popup. The Web canvas is the composite of
+  // both native windows, so the main non-client frame must stop at its own
+  // 646-pixel width instead of stretching around the auxiliary popup.
+  const width = clientWidth + border * 2;
+  const height = clientY + clientHeight + border;
 
+  context.fillStyle = "#111";
+  context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = "#d4d0c8";
   context.fillRect(0, 0, width, height);
   context.fillStyle = "#000";
@@ -625,7 +633,7 @@ function drawWindowFrame(engine, loadedImages) {
   context.fillRect(border, menuY, clientWidth, menuBarHeight);
   context.fillStyle = "#a0a0a0";
   context.fillRect(border, menuY + menuBarHeight - 1, clientWidth, 1);
-  context.fillRect(border, clientY, clientWidth, engine._cc_engine_client_height());
+  context.fillRect(border, clientY, clientWidth, clientHeight);
 }
 
 function drawPresentation(engine, loadedImages, nativeScene) {
@@ -780,9 +788,34 @@ function canvasPointToClient(engine, event) {
   engine._cc_engine_set_screen_pointer(
     event.clientX, event.clientY,
   );
+  if (engine._cc_engine_small_map_visible() !== 0) {
+    const mapX = engine._cc_engine_small_map_window_x();
+    const mapY = engine._cc_engine_small_map_window_y();
+    const mapWidth = engine._cc_engine_small_map_window_width();
+    const mapHeight = engine._cc_engine_small_map_window_height();
+    if (windowPixelX >= mapX && windowPixelX < mapX + mapWidth &&
+        windowPixelY >= mapY && windowPixelY < mapY + mapHeight) {
+      engine._cc_engine_set_small_map_pointer(windowPixelX, windowPixelY);
+      smallMapPointerActive = true;
+      return {
+        x: windowPixelX,
+        y: windowPixelY,
+        windowX: windowPixelX,
+        windowY: windowPixelY,
+        smallMap: true,
+      };
+    }
+    if (engine._cc_engine_small_map_dragging() === 0) {
+      engine._cc_engine_set_small_map_pointer(-1, -1);
+    }
+  }
+  smallMapPointerActive = false;
   return {
     x: windowPixelX - engine._cc_engine_client_origin_x(),
     y: windowPixelY - engine._cc_engine_client_origin_y(),
+    windowX: windowPixelX,
+    windowY: windowPixelY,
+    smallMap: false,
   };
 }
 
@@ -1032,6 +1065,7 @@ async function start() {
       engine._cc_engine_pressed_menu(),
     );
     drawNativeDialog(context, engine, nativeScene, saveRows);
+    drawSmallMapWindow(context, engine, nativeScene);
     canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
     canvas.dataset.storyDialogue = String(engine._cc_engine_story_dialogue_visible());
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
@@ -1068,6 +1102,8 @@ async function start() {
     canvas.dataset.itemDetailDragging = itemDetailDragging ? '1' : '0';
     canvas.style.cursor = itemDetailDragging
       ? 'move'
+      : smallMapPointerActive
+      ? 'default'
       : engine._cc_engine_native_dialog_visible() !== 0 ||
       engine._cc_engine_story_party_selection_pending() !== 0
       ? "default"
@@ -1375,6 +1411,22 @@ async function start() {
   };
 
   canvas.addEventListener("pointermove", (event) => {
+    if (engine._cc_engine_small_map_visible() !== 0 ||
+        engine._cc_engine_small_map_dragging() !== 0) {
+      const mapPoint = canvasPointToClient(engine, event);
+      if (mapPoint.smallMap || engine._cc_engine_small_map_dragging() !== 0) {
+        if (!mapPoint.smallMap) {
+          engine._cc_engine_set_small_map_pointer(
+            mapPoint.windowX, mapPoint.windowY,
+          );
+        }
+        stopEdgeScroll();
+        canvas.dataset.clientX = String(mapPoint.x);
+        canvas.dataset.clientY = String(mapPoint.y);
+        render();
+        return;
+      }
+    }
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
       const point = canvasPointToClient(engine, event);
       stopEdgeScroll();
@@ -1422,6 +1474,24 @@ async function start() {
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) {
       return;
+    }
+    if (engine._cc_engine_small_map_visible() !== 0 ||
+        engine._cc_engine_small_map_dragging() !== 0 ||
+        engine._cc_engine_small_map_close_pressed() !== 0) {
+      const mapPoint = canvasPointToClient(engine, event);
+      if (mapPoint.smallMap ||
+          engine._cc_engine_small_map_dragging() !== 0 ||
+          engine._cc_engine_small_map_close_pressed() !== 0) {
+        engine._cc_engine_set_small_map_pointer(
+          mapPoint.windowX, mapPoint.windowY,
+        );
+        event.preventDefault();
+        unlockAudio();
+        canvas.setPointerCapture(event.pointerId);
+        engine._cc_engine_pointer_down();
+        render();
+        return;
+      }
     }
     if (engine._cc_engine_native_item_detail_visible() !== 0) {
       event.preventDefault();
@@ -1480,6 +1550,23 @@ async function start() {
   canvas.addEventListener("pointerup", async (event) => {
     if (event.button !== 0) {
       return;
+    }
+    if (engine._cc_engine_small_map_visible() !== 0 ||
+        engine._cc_engine_small_map_dragging() !== 0 ||
+        engine._cc_engine_small_map_close_pressed() !== 0) {
+      const mapPoint = canvasPointToClient(engine, event);
+      if (mapPoint.smallMap ||
+          engine._cc_engine_small_map_dragging() !== 0 ||
+          engine._cc_engine_small_map_close_pressed() !== 0) {
+        engine._cc_engine_set_small_map_pointer(
+          mapPoint.windowX, mapPoint.windowY,
+        );
+        event.preventDefault();
+        engine._cc_engine_pointer_up();
+        engine._cc_engine_take_command();
+        render();
+        return;
+      }
     }
     if (engine._cc_engine_native_item_detail_visible() !== 0) {
       event.preventDefault();
@@ -1553,6 +1640,7 @@ async function start() {
   const cancelActivePointerState = () => {
     playbackControlPressed = false;
     playbackControlHovered = false;
+    smallMapPointerActive = false;
     partySetupPointerDown = null;
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
       engine._cc_engine_story_party_set_pressed(-1);
@@ -1573,6 +1661,11 @@ async function start() {
     windowChromeHovered = false;
     playbackControlHovered = false;
     stopEdgeScroll();
+    if (engine._cc_engine_small_map_visible() !== 0 &&
+        engine._cc_engine_small_map_dragging() === 0) {
+      engine._cc_engine_set_small_map_pointer(-1, -1);
+      smallMapPointerActive = false;
+    }
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
       engine._cc_engine_story_party_set_hovered(-1);
       engine._cc_engine_story_party_set_pressed(-1);
@@ -1587,6 +1680,10 @@ async function start() {
   });
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();
+    if (engine._cc_engine_small_map_visible() !== 0) {
+      const mapPoint = canvasPointToClient(engine, event);
+      if (mapPoint.smallMap) return;
+    }
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
       engine._cc_engine_story_party_cancel_sort_capture();
       engine._cc_engine_story_party_cancel();

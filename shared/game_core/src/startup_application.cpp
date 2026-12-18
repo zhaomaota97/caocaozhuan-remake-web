@@ -16,6 +16,7 @@ constexpr Rect kApplicationMenuButtons[] = {
 constexpr std::int32_t kApplicationMenuCommands[] = {1027, 1028, 1058, 1059};
 constexpr std::int32_t kVersionInfoDialog = 348;
 constexpr std::int32_t kEnvironmentDialog = 107;
+constexpr std::int32_t kSmallMapCommand = 108;
 constexpr std::int32_t kLoadDialog = 337;
 constexpr std::int32_t kSaveDialog = 338;
 constexpr std::int32_t kSaveNoticeDialog = 339;
@@ -26,6 +27,17 @@ constexpr std::int32_t kTreasureCatalogDialog = 333;
 constexpr std::int32_t kRosterOverviewDialog = 186;
 constexpr std::int32_t kUnitInfoDialog = 166;
 constexpr std::int32_t kEditorDialog = 40152;
+// 0x44A971 creates the SmallMap popup with WS_POPUP|WS_CAPTION|WS_SYSMENU.
+// The captured Win32 geometry is client+6 by client+29, with a 3-pixel left
+// border and a 25-pixel caption/top border. Its client image is exactly six
+// pixels per battlefield cell; 0x461157 converts those pixels back to the
+// 48-pixel battle camera coordinate system by an 8:1 ratio.
+constexpr std::int32_t kSmallMapClientX = 3;
+constexpr std::int32_t kSmallMapClientY = 25;
+constexpr std::int32_t kSmallMapOuterExtraWidth = 6;
+constexpr std::int32_t kSmallMapOuterExtraHeight = 29;
+constexpr std::int32_t kSmallMapPixelsPerCell = 6;
+constexpr std::int32_t kSmallMapCameraScale = 8;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -428,6 +440,17 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   native_dialog_pressed_control_ = -1;
   native_dialog_close_hovered_ = false;
   native_dialog_close_pressed_ = false;
+  small_map_open_ = false;
+  small_map_dragging_ = false;
+  small_map_close_hovered_ = false;
+  small_map_close_pressed_ = false;
+  small_map_pointer_active_ = false;
+  small_map_pointer_window_x_ = -1;
+  small_map_pointer_window_y_ = -1;
+  small_map_drag_pointer_x_ = 0;
+  small_map_drag_pointer_y_ = 0;
+  small_map_drag_viewport_x_ = 0;
+  small_map_drag_viewport_y_ = 0;
   save_dialog_selected_row_ = -1;
   save_dialog_hovered_row_ = -1;
   editor_selected_row_ = -1;
@@ -497,6 +520,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
 
 void StartupApplication::update(std::uint32_t now_ms) noexcept {
   now_ms_ = now_ms;
+  if (small_map_open_ && story_.scene_mode() != 3) close_small_map();
   // 0x42B95E: PRESS.AVI, LOGO.E5[12], a three-second hold, LOGO.AVI and the
   // application-menu surface. Only the static third-wave frame is timed here;
   // the host reports decoder completion for the two video boundaries.
@@ -669,6 +693,9 @@ void StartupApplication::close_top_menu() noexcept {
 }
 
 void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
+  // 0x47C0E9 hides the auxiliary SmallMap popup before a native dialog owner
+  // is activated. Keep that window ordering in the shared state machine.
+  close_small_map();
   native_dialog_resource_ = resource;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
@@ -1355,6 +1382,17 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 40150) open_native_dialog(kTerrainOverviewDialog);
   if (command == 40151) open_native_dialog(kTreasureCatalogDialog);
   if (command == 105) open_native_dialog(kRosterOverviewDialog);
+  if (command == kSmallMapCommand) {
+    if (small_map_open_) {
+      close_small_map();
+    } else if (story_.scene_mode() == 3) {
+      small_map_open_ = true;
+      small_map_dragging_ = false;
+      small_map_pointer_active_ = false;
+      small_map_pointer_window_x_ = -1;
+      small_map_pointer_window_y_ = -1;
+    }
+  }
   if (command == kEditorCommand) open_native_dialog(kEditorDialog);
   if (command == 106 && story_.show_battle_condition()) queued_command_ = 0;
   if (command == 109) story_.end_player_turn();
@@ -1617,6 +1655,31 @@ Rect StartupApplication::native_item_detail_rect() const noexcept {
 }
 
 void StartupApplication::pointer_down() noexcept {
+  if (small_map_pointer_active_ && small_map_visible()) {
+    if (small_map_close_hovered_) {
+      small_map_close_pressed_ = true;
+      return;
+    }
+    const auto client = small_map_client_rect();
+    if (contains(client, small_map_pointer_window_x_,
+                 small_map_pointer_window_y_)) {
+      small_map_dragging_ = true;
+      small_map_drag_pointer_x_ = small_map_pointer_window_x_;
+      small_map_drag_pointer_y_ = small_map_pointer_window_y_;
+      small_map_drag_viewport_x_ =
+          std::clamp(story_.battle_camera_x() / kSmallMapCameraScale, 0,
+                     std::max(0, client.width -
+                                     std::min(client.width,
+                                              kStartupClientWidth /
+                                                  kSmallMapCameraScale)));
+      small_map_drag_viewport_y_ =
+          std::clamp(story_.battle_camera_y() / kSmallMapCameraScale, 0,
+                     std::max(0, client.height -
+                                     std::min(client.height,
+                                              400 / kSmallMapCameraScale)));
+    }
+    return;
+  }
   if (native_dialog_visible()) {
     if (native_item_detail_visible()) {
       const auto detail = native_item_detail_rect();
@@ -1712,6 +1775,15 @@ void StartupApplication::pointer_down() noexcept {
 }
 
 void StartupApplication::pointer_up() noexcept {
+  if (small_map_pointer_active_ || small_map_dragging_ ||
+      small_map_close_pressed_) {
+    const bool close =
+        small_map_close_pressed_ && small_map_close_hovered_;
+    small_map_dragging_ = false;
+    small_map_close_pressed_ = false;
+    if (close) close_small_map();
+    return;
+  }
   if (native_dialog_visible()) {
     if (native_item_detail_dragging_) {
       // 0x46E81F restores the previous cursor and releases mouse capture.
@@ -2379,6 +2451,9 @@ void StartupApplication::cancel_pointer() noexcept {
   native_item_detail_drag_offset_y_ = 0;
   native_dialog_pressed_control_ = -1;
   native_dialog_close_pressed_ = false;
+  small_map_dragging_ = false;
+  small_map_close_pressed_ = false;
+  small_map_pointer_active_ = false;
   unit_info_pressed_tab_ = -1;
   pressed_menu_ = -1;
   close_top_menu();
@@ -2745,11 +2820,18 @@ bool StartupApplication::take_audio(AudioCommand& command) noexcept {
 }
 
 std::int32_t StartupApplication::window_width() const noexcept {
-  return client_width() + kBorderWidth * 2;
+  const auto main_width = client_width() + kBorderWidth * 2;
+  if (!small_map_visible()) return main_width;
+  const auto map = small_map_window_rect();
+  return std::max(main_width, map.x + map.width);
 }
 
 std::int32_t StartupApplication::window_height() const noexcept {
-  return client_height() + kBorderWidth * 2 + kTitleHeight + kMenuBarHeight;
+  const auto main_height =
+      client_height() + kBorderWidth * 2 + kTitleHeight + kMenuBarHeight;
+  if (!small_map_visible()) return main_height;
+  const auto map = small_map_window_rect();
+  return std::max(main_height, map.y + map.height);
 }
 
 std::int32_t StartupApplication::client_origin_x() const noexcept { return kBorderWidth; }
@@ -2768,6 +2850,110 @@ std::int32_t StartupApplication::client_height() const noexcept {
   return story_.party_selection_pending()
              ? std::max(kStartupClientHeight, kPartySetupWindowHeight)
              : kStartupClientHeight;
+}
+
+bool StartupApplication::small_map_visible() const noexcept {
+  return small_map_open_ && story_.scene_mode() == 3 &&
+         story_.battle_width() > 0 && story_.battle_height() > 0;
+}
+
+Rect StartupApplication::small_map_window_rect() const noexcept {
+  if (!small_map_visible()) return {};
+  const auto map_width = story_.battle_width() * kSmallMapPixelsPerCell;
+  const auto map_height = story_.battle_height() * kSmallMapPixelsPerCell;
+  return {client_origin_x() + client_width(), client_origin_y(),
+          map_width + kSmallMapOuterExtraWidth,
+          map_height + kSmallMapOuterExtraHeight};
+}
+
+Rect StartupApplication::small_map_client_rect() const noexcept {
+  const auto window = small_map_window_rect();
+  if (window.width == 0 || window.height == 0) return {};
+  return {window.x + kSmallMapClientX, window.y + kSmallMapClientY,
+          window.width - kSmallMapOuterExtraWidth,
+          window.height - kSmallMapOuterExtraHeight};
+}
+
+Rect StartupApplication::small_map_viewport_rect() const noexcept {
+  const auto client = small_map_client_rect();
+  if (client.width == 0 || client.height == 0) return {};
+  const auto viewport_width =
+      std::min(client.width, kStartupClientWidth / kSmallMapCameraScale);
+  const auto viewport_height =
+      std::min(client.height, 400 / kSmallMapCameraScale);
+  const auto local_x = std::clamp(
+      story_.battle_camera_x() / kSmallMapCameraScale, 0,
+      std::max(0, client.width - viewport_width));
+  const auto local_y = std::clamp(
+      story_.battle_camera_y() / kSmallMapCameraScale, 0,
+      std::max(0, client.height - viewport_height));
+  return {client.x + local_x, client.y + local_y,
+          viewport_width, viewport_height};
+}
+
+Rect StartupApplication::small_map_close_rect() const noexcept {
+  const auto window = small_map_window_rect();
+  if (window.width == 0 || window.height == 0) return {};
+  return {window.x + window.width - 20, window.y + 5, 15, 14};
+}
+
+void StartupApplication::close_small_map() noexcept {
+  small_map_open_ = false;
+  small_map_dragging_ = false;
+  small_map_close_hovered_ = false;
+  small_map_close_pressed_ = false;
+  small_map_pointer_active_ = false;
+  small_map_pointer_window_x_ = -1;
+  small_map_pointer_window_y_ = -1;
+}
+
+void StartupApplication::set_small_map_pointer(
+    std::int32_t window_x, std::int32_t window_y) noexcept {
+  if (!small_map_visible()) {
+    close_small_map();
+    return;
+  }
+  small_map_pointer_window_x_ = window_x;
+  small_map_pointer_window_y_ = window_y;
+  small_map_pointer_active_ =
+      contains(small_map_window_rect(), window_x, window_y);
+  if (!small_map_pointer_active_) {
+    small_map_close_hovered_ = false;
+    small_map_close_pressed_ = false;
+    if (!small_map_dragging_) return;
+  }
+
+  if (small_map_dragging_) {
+    // 0x460EC2 snaps drag deltas to the six-pixel SmallMap cell grid before
+    // writing the viewport back through 0x461157.
+    const auto delta_x =
+        ((window_x - small_map_drag_pointer_x_) /
+         kSmallMapPixelsPerCell) *
+        kSmallMapPixelsPerCell;
+    const auto delta_y =
+        ((window_y - small_map_drag_pointer_y_) /
+         kSmallMapPixelsPerCell) *
+        kSmallMapPixelsPerCell;
+    const auto client = small_map_client_rect();
+    const auto viewport_width = std::min(
+        client.width, kStartupClientWidth / kSmallMapCameraScale);
+    const auto viewport_height = std::min(client.height, 400 / kSmallMapCameraScale);
+    const auto maximum_x = std::max(0, client.width - viewport_width);
+    const auto maximum_y = std::max(0, client.height - viewport_height);
+    const auto local_x =
+        std::clamp(small_map_drag_viewport_x_ + delta_x, 0, maximum_x);
+    const auto local_y =
+        std::clamp(small_map_drag_viewport_y_ + delta_y, 0, maximum_y);
+    story_.set_battle_camera(local_x * kSmallMapCameraScale,
+                             local_y * kSmallMapCameraScale);
+    return;
+  }
+
+  small_map_close_hovered_ =
+      contains(small_map_close_rect(), window_x, window_y);
+  if (small_map_close_pressed_ && !small_map_close_hovered_) {
+    small_map_close_pressed_ = false;
+  }
 }
 
 Rect StartupApplication::application_menu_rect() const noexcept { return kApplicationMenuWindow; }
@@ -2861,6 +3047,9 @@ std::int32_t StartupApplication::top_menu_item_state(
     return 1;
   }
   if (root == 2 && command == 106) return 0;
+  if (root == 2 && command == kSmallMapCommand) {
+    return runtime_mode_is_three ? 0 : 1;
+  }
   if (items[index].state != 0) return 1;
   return items[index].state;
 }

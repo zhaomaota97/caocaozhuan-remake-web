@@ -1679,6 +1679,23 @@ void StoryRuntime::update_battle_camera(std::uint8_t direction) noexcept {
   battle_camera_y_ = std::clamp(battle_camera_y_ + delta[1] * kTileSize, 0, max_y);
 }
 
+void StoryRuntime::set_battle_camera(std::int32_t x,
+                                     std::int32_t y) noexcept {
+  // 0x461157 writes the dragged SmallMap viewport back through 0x455DB9 and
+  // 0x455DE0. Keep the same pixel units and battlefield clamps in the shared
+  // controller; the SmallMap host supplies an already 6-pixel-snapped rect.
+  constexpr std::int32_t kTileSize = 0x30;
+  const auto max_x = std::max(
+      0, static_cast<std::int32_t>(battle_width_) * kTileSize - 640);
+  const auto max_y = std::max(
+      0, static_cast<std::int32_t>(battle_height_) * kTileSize - 400);
+  battle_camera_x_ = std::clamp(x, 0, max_x);
+  battle_camera_y_ = std::clamp(y, 0, max_y);
+  battle_camera_steps_.clear();
+  battle_camera_step_offset_ = 0;
+  battle_camera_motion_active_ = false;
+}
+
 std::vector<StoryBattleCameraStep> StoryRuntime::battle_camera_path(
     std::int32_t target_x, std::int32_t target_y, bool center) const noexcept {
   // 0x454F10 keeps the actor inside the viewport with the smallest possible

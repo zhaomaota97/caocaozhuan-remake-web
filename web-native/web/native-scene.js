@@ -5213,6 +5213,10 @@ export async function loadNativeScene(engine) {
   let battleMapPromise = null;
   let battleCommonPromise = null;
   let battleTerrain = null;
+  let smallMap = null;
+  let smallMapId = -1;
+  let smallMapRequestedId = -1;
+  let smallMapPromise = null;
   let nativeScenePalette = initialNativeScenePalette;
   const sceneResourceCache = new Map();
   let sceneBackgroundCanvas = tileMajorCanvas(mmap, 640, 400, activePalette);
@@ -5739,6 +5743,39 @@ export async function loadNativeScene(engine) {
     request.then(finishBattleMapRequest, finishBattleMapRequest);
     return request;
   };
+  const ensureSmallMap = (requestedMapId) => {
+    const mapId = Math.max(0, Math.trunc(requestedMapId));
+    if (smallMap && smallMapId === mapId) return Promise.resolve(true);
+    if (smallMapPromise && smallMapRequestedId === mapId) return smallMapPromise;
+    smallMapRequestedId = mapId;
+    smallMap = null;
+    smallMapId = -1;
+    const request = ensureBattleMap(mapId).then(async () => {
+      const suffix = String(mapId).padStart(2, '0');
+      const bytes = await loadBytes(`maps/minimap-${suffix}.png`);
+      const indexed = await decodeNativeIndexedPng(bytes);
+      const expectedWidth = battleTerrain.width * 6;
+      const expectedHeight = battleTerrain.height * 6;
+      if (indexed.width !== expectedWidth || indexed.height !== expectedHeight) {
+        throw new RangeError(
+          `Native SmallMap ${mapId} is ${indexed.width}x${indexed.height}; ` +
+          `terrain requires ${expectedWidth}x${expectedHeight}`,
+        );
+      }
+      if (smallMapRequestedId !== mapId) return false;
+      smallMap = indexedPngCanvas(indexed, battleTerrain.scenePalette);
+      smallMapId = mapId;
+      return true;
+    });
+    smallMapPromise = request;
+    const finishSmallMapRequest = () => {
+      if (smallMapPromise !== request) return;
+      smallMapPromise = null;
+      smallMapRequestedId = -1;
+    };
+    request.then(finishSmallMapRequest, finishSmallMapRequest);
+    return request;
+  };
   const ensureBattleResources = (mapId) => {
     if (battleMap && battleMapId === mapId && actionMenu) return Promise.resolve(true);
     return Promise.all([
@@ -6233,6 +6270,12 @@ export async function loadNativeScene(engine) {
     get battleTerrain() {
       return battleTerrain;
     },
+    get smallMap() {
+      return smallMap;
+    },
+    get smallMapId() {
+      return smallMapId;
+    },
     get battleMapNames() {
       return battleMapNames;
     },
@@ -6240,6 +6283,7 @@ export async function loadNativeScene(engine) {
       return nativePaletteRgb(activePalette, index);
     },
     strategyRangeFrame,
+    ensureSmallMap,
     get battlePhaseTransition() {
       return battlePhaseTransition;
     },
@@ -9778,6 +9822,132 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.partySetupConfirm = confirmEnabled ? '1' : '0';
   context.canvas.dataset.partySetupWindow = `${layout.windowWidth}x${layout.windowHeight}`;
   context.restore();
+  return true;
+}
+
+export function drawSmallMapWindow(context, engine, scene) {
+  const canvas = context.canvas;
+  const visible = engine._cc_engine_small_map_visible() !== 0;
+  if (!visible) {
+    delete canvas.dataset.smallMapVisible;
+    delete canvas.dataset.smallMapWindow;
+    delete canvas.dataset.smallMapViewport;
+    delete canvas.dataset.smallMapDragging;
+    return false;
+  }
+
+  const x = engine._cc_engine_small_map_window_x();
+  const y = engine._cc_engine_small_map_window_y();
+  const width = engine._cc_engine_small_map_window_width();
+  const height = engine._cc_engine_small_map_window_height();
+  const clientX = engine._cc_engine_small_map_client_x();
+  const clientY = engine._cc_engine_small_map_client_y();
+  const clientWidth = engine._cc_engine_small_map_client_width();
+  const clientHeight = engine._cc_engine_small_map_client_height();
+  const closeX = engine._cc_engine_small_map_close_x();
+  const closeY = engine._cc_engine_small_map_close_y();
+  const closeWidth = engine._cc_engine_small_map_close_width();
+  const closeHeight = engine._cc_engine_small_map_close_height();
+  const closeHovered = engine._cc_engine_small_map_close_hovered() !== 0;
+  const closePressed = engine._cc_engine_small_map_close_pressed() !== 0;
+
+  context.save();
+  context.fillStyle = '#d4d0c8';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#000000';
+  context.fillRect(x, y, width, 1);
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x, y, 1, height);
+  context.fillRect(x + width - 1, y, 1, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, width - 2, 1);
+  context.fillRect(x + 1, y + 1, 1, height - 2);
+  context.fillStyle = '#808080';
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillRect(x + width - 2, y + 1, 1, height - 2);
+
+  const caption = context.createLinearGradient(x + 3, y + 3, x + width - 3, y + 24);
+  caption.addColorStop(0, '#000080');
+  caption.addColorStop(1, '#1084d0');
+  context.fillStyle = caption;
+  context.fillRect(x + 3, y + 3, width - 6, 21);
+  drawGlyphBytes(
+    context,
+    scene.dialogFont,
+    encodeDialogText(scene, '战场缩小图'),
+    x + 5,
+    y + 5,
+    '#ffffff',
+    Math.max(0, width - closeWidth - 10),
+    scene.dialogFont.cellWidth,
+    16,
+  );
+
+  context.fillStyle = closePressed ? '#a0a0a0' : '#d4d0c8';
+  context.fillRect(closeX, closeY, closeWidth, closeHeight);
+  context.fillStyle = closeHovered ? '#ffffff' : '#000000';
+  context.fillRect(closeX, closeY, closeWidth, 1);
+  context.fillRect(closeX, closeY, 1, closeHeight);
+  context.fillStyle = closeHovered ? '#808080' : '#ffffff';
+  context.fillRect(closeX, closeY + closeHeight - 1, closeWidth, 1);
+  context.fillRect(closeX + closeWidth - 1, closeY, 1, closeHeight);
+  context.fillStyle = '#000000';
+  context.fillRect(closeX + 5, closeY + 4, 5, 1);
+  context.fillRect(closeX + 4, closeY + 5, 1, 1);
+  context.fillRect(closeX + 10, closeY + 5, 1, 1);
+  context.fillRect(closeX + 3, closeY + 6, 1, 1);
+  context.fillRect(closeX + 11, closeY + 6, 1, 1);
+  context.fillRect(closeX + 4, closeY + 7, 1, 1);
+  context.fillRect(closeX + 10, closeY + 7, 1, 1);
+  context.fillRect(closeX + 5, closeY + 8, 5, 1);
+
+  context.fillStyle = '#000000';
+  context.fillRect(clientX, clientY, clientWidth, clientHeight);
+  const mapId = Math.max(0, engine._cc_engine_story_pmap_resource());
+  if (scene.smallMapId !== mapId || !scene.smallMap) {
+    scene.ensureSmallMap(mapId).catch((error) => {
+      canvas.dataset.smallMapError = String(error);
+    });
+  }
+  if (scene.smallMap && scene.smallMapId === mapId) {
+    context.drawImage(
+      scene.smallMap,
+      clientX,
+      clientY,
+      scene.smallMap.width,
+      scene.smallMap.height,
+    );
+  }
+
+  const viewportX = engine._cc_engine_small_map_viewport_x();
+  const viewportY = engine._cc_engine_small_map_viewport_y();
+  const viewportWidth = engine._cc_engine_small_map_viewport_width();
+  const viewportHeight = engine._cc_engine_small_map_viewport_height();
+  context.save();
+  // 0x4611FA paints the draggable map viewport through a one-pixel inverse
+  // raster operation, so the marker remains legible over every map palette.
+  context.globalCompositeOperation = 'difference';
+  context.strokeStyle = '#ffffff';
+  context.lineWidth = 1;
+  context.strokeRect(
+    viewportX + 0.5,
+    viewportY + 0.5,
+    Math.max(1, viewportWidth - 1),
+    Math.max(1, viewportHeight - 1),
+  );
+  context.restore();
+  context.restore();
+
+  canvas.dataset.smallMapVisible = '1';
+  canvas.dataset.smallMapWindow = `${width}x${height}`;
+  canvas.dataset.smallMapClient = `${clientWidth}x${clientHeight}`;
+  canvas.dataset.smallMapViewport =
+    `${viewportX - clientX},${viewportY - clientY},${viewportWidth},${viewportHeight}`;
+  canvas.dataset.smallMapDragging =
+    engine._cc_engine_small_map_dragging() !== 0 ? '1' : '0';
+  canvas.dataset.smallMapCloseHovered = closeHovered ? '1' : '0';
+  canvas.dataset.smallMapReady =
+    scene.smallMap && scene.smallMapId === mapId ? '1' : '0';
   return true;
 }
 

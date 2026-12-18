@@ -732,6 +732,7 @@ class StoryRuntime {
   bool select_next_unacted_friendly() noexcept;
   std::int32_t battle_camera_x() const noexcept { return battle_camera_x_; }
   std::int32_t battle_camera_y() const noexcept { return battle_camera_y_; }
+  void set_battle_camera(std::int32_t x, std::int32_t y) noexcept;
   bool battle_camera_motion_active() const noexcept {
     return battle_camera_motion_active_;
   }
