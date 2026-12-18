@@ -526,8 +526,7 @@ void StartupApplication::media_finished(std::int32_t media, std::uint32_t now_ms
     enter_third_wave(now_ms);
   } else if (media == 1 && stage_ == Stage::logo_video) {
     enter_application_menu();
-  } else if (media >= 2 && media <= 5 &&
-             story_.ui_media_mode() == media - 2) {
+  } else if (story_.ui_media_completion_id() == media) {
     // 0x42F754 maps UI modes 0..3 to LOGO, OPEN, END and PRESS. Media ids
     // 0/1 remain the startup PRESS/LOGO boundaries, so UI modes start at 2.
     story_.update(now_ms);
