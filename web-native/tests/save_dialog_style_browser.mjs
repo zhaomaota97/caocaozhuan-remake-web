@@ -157,6 +157,50 @@ async function clientImageDiff(page, asset, width, height) {
   }, [asset, width, height]);
 }
 
+async function dialogRegionAssetDiff(
+  page, asset, sourceX, sourceY, destinationX, destinationY, width, height,
+) {
+  return page.evaluate(async ([
+    assetPath, sourceRectX, sourceRectY, destinationRectX, destinationRectY,
+    regionWidth, regionHeight,
+  ]) => {
+    const canvas = document.querySelector('#game-window');
+    const context = canvas.getContext('2d');
+    const dialogX = Number(canvas.dataset.nativeDialogX);
+    const dialogY = Number(canvas.dataset.nativeDialogY);
+    const actual = context.getImageData(
+      dialogX + destinationRectX,
+      dialogY + destinationRectY,
+      regionWidth,
+      regionHeight,
+    ).data;
+    const response = await fetch(assetPath);
+    if (!response.ok) throw new Error(`reference HTTP ${response.status}`);
+    const bitmap = await createImageBitmap(await response.blob());
+    const referenceCanvas = new OffscreenCanvas(regionWidth, regionHeight);
+    const referenceContext = referenceCanvas.getContext('2d');
+    referenceContext.drawImage(
+      bitmap,
+      sourceRectX, sourceRectY, regionWidth, regionHeight,
+      0, 0, regionWidth, regionHeight,
+    );
+    const expected = referenceContext.getImageData(
+      0, 0, regionWidth, regionHeight,
+    ).data;
+    let different = 0;
+    for (let offset = 0; offset < actual.length; offset += 4) {
+      if (actual[offset] !== expected[offset] ||
+          actual[offset + 1] !== expected[offset + 1] ||
+          actual[offset + 2] !== expected[offset + 2]) {
+        different += 1;
+      }
+    }
+    return different;
+  }, [
+    asset, sourceX, sourceY, destinationX, destinationY, width, height,
+  ]);
+}
+
 async function writeClientCapture(page, path, width, height) {
   const dataUrl = await page.evaluate(([imageWidth, imageHeight]) => {
     const canvas = document.querySelector('#game-window');
@@ -214,6 +258,23 @@ try {
     clientHeight: 200,
     selected: 0,
   });
+
+  const saveAsset = 'assets/native-scene/native-dialog/save-save.png';
+  assert.equal(
+    await dialogRegionAssetDiff(page, saveAsset, 5, 2, 0, 0, 362, 29),
+    0,
+    'save caption must come from the native dialog resource',
+  );
+  assert.equal(
+    await dialogRegionAssetDiff(page, saveAsset, 8, 31, 3, 29, 356, 23),
+    0,
+    'save prompt and client face must come from the native dialog resource',
+  );
+  assert.equal(
+    await dialogRegionAssetDiff(page, saveAsset, 283, 213, 278, 202, 75, 21),
+    0,
+    'save cancel button must use the live native dialog position and resource',
+  );
 
   const saveSelected = await rowColors(page, 0);
   const saveNormal = await rowColors(page, 1);
@@ -402,6 +463,22 @@ try {
   await page.mouse.click(loadItem.x, loadItem.y);
   await page.waitForFunction(
     () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '337',
+  );
+  const loadAsset = 'assets/native-scene/native-dialog/save-load.png';
+  assert.equal(
+    await dialogRegionAssetDiff(page, loadAsset, 5, 2, 0, 0, 362, 29),
+    0,
+    'load caption must come from the native dialog resource',
+  );
+  assert.equal(
+    await dialogRegionAssetDiff(page, loadAsset, 8, 31, 3, 29, 356, 23),
+    0,
+    'load prompt and client face must come from the native dialog resource',
+  );
+  assert.equal(
+    await dialogRegionAssetDiff(page, loadAsset, 283, 213, 278, 202, 75, 21),
+    0,
+    'load cancel button must use the live native dialog position and resource',
   );
   const loadSelected = await rowColors(page, 0);
   for (const color of ['18,113,170', '17,104,157', '16,96,144']) {

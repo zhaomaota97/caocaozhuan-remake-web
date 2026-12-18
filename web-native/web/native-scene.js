@@ -4313,7 +4313,9 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
       const image = resource === 337
         ? scene.nativeDialogs.saveLoad
         : scene.nativeDialogs.saveSave;
-      drawSaveDialogFrame(context, scene, image, x, y, width, height, resource);
+      drawNativeSaveDialogFrame(
+        context, scene, image, x, y, width, height,
+      );
       drawSaveSlotRows(context, engine, scene, x, y, resource, saveRows);
     } else if (resource === 340) {
       drawSmallDialogFrame(
@@ -4425,73 +4427,58 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   canvas.dataset.nativeDialogClientHeight = String(clientHeight);
 }
 
-function drawSaveDialogFrame(context, scene, image, x, y, width, height, resource) {
+function drawNativeSaveDialogFrame(context, scene, image, x, y, width, height) {
   context.save();
+  context.imageSmoothingEnabled = false;
   const closePressed =
     context.canvas.dataset.nativeDialogClosePressed === '1';
-  context.fillStyle = '#ffffff';
-  context.fillRect(x, y, width, height);
-  context.fillStyle = '#f3f3f3';
-  context.fillRect(x, y, width, 29);
-  context.fillStyle = '#f0f0f0';
-  context.fillRect(x + 3, y + 29, 356, 200);
-  context.fillStyle = '#000000';
-  context.fillRect(x, y + 29, 3, height - 29);
-  context.fillRect(x + width - 3, y + 29, 3, height - 29);
-  context.fillRect(x, y + height - 3, width, 3);
 
-  const title = encodeBattlePhaseGbkText(
-    resource === 338 ? '保存进度' : '读取进度',
-    scene.nativeDialogs.dialogGbkCodes,
+  // The hidden dialog template is 372x248, while the live native save window
+  // is 362x229 with its client at (3,29). The captured resource therefore has
+  // five redundant columns on each side and two hidden template rows above the
+  // live caption/client boundary.
+  const sourceX = 5;
+  const sourceY = 2;
+  context.drawImage(
+    image,
+    sourceX, sourceY, width, height,
+    x, y, width, height,
   );
-  context.save();
-  if (closePressed) context.globalAlpha = 0.4;
-  drawGlyphBytes(
-    context, scene.dialogFont, title, x + 20, y + 8,
-    '#6d6d6d', width - 40, scene.dialogFont.cellWidth, 16,
-  );
-  const closeX = x + width - 20;
-  const closeY = y + 9;
-  context.strokeStyle = '#8a8a8a';
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(closeX + 0.5, closeY + 0.5);
-  context.lineTo(closeX + 8.5, closeY + 8.5);
-  context.moveTo(closeX + 8.5, closeY + 0.5);
-  context.lineTo(closeX + 0.5, closeY + 8.5);
-  context.stroke();
-  context.restore();
+  if (closePressed) {
+    context.fillStyle = '#f3f3f3';
+    context.fillRect(x + 3, y, width - 6, 29);
+    context.globalAlpha = 0.4;
+    context.drawImage(
+      image,
+      sourceX + 3, sourceY, width - 6, 29,
+      x + 3, y, width - 6, 29,
+    );
+    context.globalAlpha = 1;
+  }
 
-  const prompt = encodeBattlePhaseGbkText(
-    resource === 338 ? '请选择保存哪个进度。' : '请选择读取哪个进度。',
-    scene.nativeDialogs.dialogGbkCodes,
-  );
-  drawGlyphBytes(
-    context, scene.dialogFont, prompt, x + 9, y + 35,
-    '#000000', 340, scene.dialogFont.cellWidth, 16,
-  );
-
+  // The live native window shortens the 153-pixel template list to 143 pixels
+  // and moves the cancel button up by nine client pixels. Preserve the original
+  // caption, prompt, frame and list top from the captured resource, then rebuild
+  // only the changed lower client area against the native face pattern.
   const listX = x + 9;
   const listY = y + 52;
   const listWidth = 343;
   const listHeight = 143;
+  const lowerClientY = listY + listHeight;
   fillNativePattern(
-    context, saveListSurface(scene, 'normalEven'),
-    listX + 1, listY + 1, listWidth - 2, listHeight - 2,
-    7, 24,
+    context,
+    saveListSurface(scene, 'dialogFace'),
+    x + 3,
+    lowerClientY,
+    width - 6,
+    height - (lowerClientY - y) - 3,
+    0,
+    lowerClientY - (y + 29),
   );
-  context.fillStyle = '#a0a0a0';
-  context.fillRect(listX, listY, listWidth, 1);
-  context.fillRect(listX, listY, 1, listHeight);
-  context.fillStyle = '#696969';
-  context.fillRect(listX + 1, listY + 1, listWidth - 1, 1);
-  context.fillRect(listX + 1, listY + 2, 1, listHeight - 2);
-  context.fillStyle = '#c0c0c0';
-  context.fillRect(listX + listWidth - 2, listY + 2, 1, listHeight - 3);
   context.fillStyle = '#e3e3e3';
   context.fillRect(listX + 1, listY + listHeight - 1, listWidth - 1, 1);
-  context.fillRect(listX + listWidth - 1, listY + 1, 1, listHeight - 1);
-
+  context.fillStyle = '#000000';
+  context.fillRect(x, y + height - 3, width, 3);
   context.drawImage(
     image, 283, 213, 75, 21,
     x + 278, y + 202, 75, 21,
