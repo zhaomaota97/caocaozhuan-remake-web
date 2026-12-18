@@ -6300,9 +6300,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   palette_fade_active_ = false;
   palette_fade_in_ = false;
   palette_brightness_ = 100;
-  palette_fade_next_tick_ms_ = 0;
   story_tick_wait_active_ = false;
-  story_tick_wait_deadline_ms_ = 0;
   pmap_resource_ = 0;
   gauge_ = 50;
   update_ms_ = 0;
@@ -6771,13 +6769,10 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     return;
   }
   if (story_tick_wait_active_) {
-    if (static_cast<std::int32_t>(now_ms - story_tick_wait_deadline_ms_) >= 0) {
-      story_tick_wait_active_ = false;
-      story_tick_wait_deadline_ms_ = 0;
-      if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
-          !party_selection_pending_ && unsupported_opcode_ < 0) {
-        run_until_block();
-      }
+    story_tick_wait_active_ = false;
+    if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+        !party_selection_pending_ && unsupported_opcode_ < 0) {
+      run_until_block();
     }
     return;
   }
@@ -10769,10 +10764,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       begin_story_palette_fade(false);
       return;
     case 30:
-      // 0x413EF1 returns interpreter status two. The current instruction is a
-      // one-native-tick yield before the following instruction can run.
+      // 0x413EF1 returns interpreter status two. The native interpreter
+      // resumes on its next scheduler dispatch, without a fixed 20 ms delay.
       story_tick_wait_active_ = true;
-      story_tick_wait_deadline_ms_ = update_ms_ + kNativeTickMs;
       return;
     case 52: {
       // 0x413567 -> 0x428B87. The wrapper validates the unit and subtype, then
@@ -12488,21 +12482,17 @@ void StoryRuntime::begin_story_palette_fade(bool fade_in) noexcept {
   palette_fade_active_ = true;
   palette_fade_in_ = fade_in;
   palette_brightness_ = fade_in ? 0 : 100;
-  palette_fade_next_tick_ms_ = update_ms_ + kNativeTickMs;
 }
 
 void StoryRuntime::update_story_palette_fade(std::uint32_t now_ms) noexcept {
+  (void)now_ms;
   if (!palette_fade_active_) return;
-  while (palette_fade_active_ &&
-         static_cast<std::int32_t>(now_ms - palette_fade_next_tick_ms_) >= 0) {
-    if (palette_fade_in_) {
-      palette_brightness_ = std::min(100, palette_brightness_ + 10);
-      if (palette_brightness_ >= 100) palette_fade_active_ = false;
-    } else {
-      palette_brightness_ = std::max(0, palette_brightness_ - 10);
-      if (palette_brightness_ <= 0) palette_fade_active_ = false;
-    }
-    palette_fade_next_tick_ms_ += kNativeTickMs;
+  if (palette_fade_in_) {
+    palette_brightness_ = std::min(100, palette_brightness_ + 10);
+    if (palette_brightness_ >= 100) palette_fade_active_ = false;
+  } else {
+    palette_brightness_ = std::max(0, palette_brightness_ - 10);
+    if (palette_brightness_ <= 0) palette_fade_active_ = false;
   }
   if (!palette_fade_active_ && !story_tick_wait_active_ && started_ &&
       !complete_ && !dialogue_visible_ && !choice_visible_ &&

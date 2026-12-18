@@ -571,6 +571,7 @@ class StoryRuntime {
   std::int32_t map_resource() const noexcept { return map_resource_; }
   std::int32_t palette_resource() const noexcept { return palette_resource_; }
   bool palette_fade_active() const noexcept { return palette_fade_active_; }
+  bool story_tick_wait_active() const noexcept { return story_tick_wait_active_; }
   std::int32_t palette_brightness() const noexcept {
     return palette_brightness_;
   }
@@ -1802,9 +1803,7 @@ class StoryRuntime {
   bool palette_fade_active_{false};
   bool palette_fade_in_{false};
   std::int32_t palette_brightness_{100};
-  std::uint32_t palette_fade_next_tick_ms_{0};
   bool story_tick_wait_active_{false};
-  std::uint32_t story_tick_wait_deadline_ms_{0};
   std::int32_t pmap_resource_{0};
   std::int32_t gauge_{50};
   std::uint32_t update_ms_{0};
