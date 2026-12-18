@@ -2296,6 +2296,42 @@ function drawNativePressedButtonFrame(context, x, y, width, height) {
   context.fillRect(x, y + height - 1, width, 1);
 }
 
+function drawNativeClassicButtonFace(
+  context,
+  scene,
+  x,
+  y,
+  width,
+  height,
+  pressed,
+  faceOriginX = x,
+  faceOriginY = y,
+) {
+  fillNativePattern(
+    context,
+    saveListSurface(scene, 'dialogFace'),
+    x,
+    y,
+    width,
+    height,
+    x - faceOriginX,
+    y - faceOriginY,
+  );
+  if (pressed) {
+    drawNativePressedButtonFrame(context, x, y, width, height);
+    return;
+  }
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y, width - 1, 1);
+  context.fillRect(x, y, 1, height - 1);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillRect(x + width - 2, y + 1, 1, height - 2);
+  context.fillStyle = '#696969';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+}
+
 function drawNativeDefaultButtonOuterFrame(context, x, y, width, height) {
   context.fillStyle = '#a0a0a0';
   context.fillRect(x + 2, y + height - 3, width - 4, 1);
@@ -2493,6 +2529,7 @@ function drawNativeTreasureCatalogFrame(context, scene, x, y, width, height) {
 
 function drawNativeTreasureButton(
   context, engine, scene, x, y, width, height, label = '\u786e\u5b9a',
+  faceOriginX = null, faceOriginY = null,
 ) {
   const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
     engine._cc_engine_native_dialog_hovered_control() === 2;
@@ -2507,19 +2544,17 @@ function drawNativeTreasureButton(
     );
     return;
   }
-  context.fillStyle = '#f0f0f0';
-  context.fillRect(x, y, width, height);
-  context.fillStyle = pressed ? '#696969' : '#ffffff';
-  context.fillRect(x, y, width - 1, 1);
-  context.fillStyle = pressed ? '#ffffff' : '#696969';
-  context.fillRect(x, y + height - 1, width, 1);
-  context.fillRect(x + width - 1, y, 1, height);
+  drawNativeClassicButtonFace(
+    context, scene, x, y, width, height, pressed,
+    faceOriginX ?? x, faceOriginY ?? y,
+  );
   const bytes = encodeNativeGbkText(label);
   const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  const offset = pressed ? 1 : 0;
   drawGlyphBytes(
     context, scene.dialogFont, bytes,
-    x + Math.trunc((width - textWidth) / 2),
-    y + Math.trunc((height - scene.dialogFont.height) / 2),
+    x + offset + Math.trunc((width - textWidth) / 2),
+    y + offset + Math.trunc((height - scene.dialogFont.height) / 2),
     '#000000', width - 8, scene.dialogFont.cellWidth, 16,
   );
   drawNativeDefaultButtonOuterFrame(context, x, y, width, height);
@@ -2731,6 +2766,7 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
     context, engine, scene,
     originX + confirm[0], originY + confirm[1], confirm[2], confirm[3],
     typeof confirmControl?.text === 'string' ? confirmControl.text : '\u786e\u8ba4',
+    originX + 2, originY + 2,
   );
 }
 
