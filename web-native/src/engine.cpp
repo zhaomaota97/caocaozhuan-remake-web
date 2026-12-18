@@ -1037,6 +1037,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_character_byte(
   return g_application.story().character_byte(identity, offset);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_character_gauge_max(
+    std::int32_t identity, std::int32_t attribute) noexcept {
+  return g_application.story().character_gauge_maximum(identity, attribute);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_count() noexcept {
   return g_application.story().party_selection_candidate_count();
 }

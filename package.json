@@ -44,6 +44,7 @@
     "test:item-overview": "node ./web-native/tests/item_overview_browser.mjs",
     "test:terrain-overview": "node ./web-native/tests/terrain_overview_browser.mjs",
     "test:treasure-catalog": "node ./web-native/tests/treasure_catalog_browser.mjs",
+    "test:unit-info-attributes": "node ./web-native/tests/unit_info_attributes.mjs",
     "test:roster-overview": "node ./web-native/tests/roster_overview_browser.mjs",
     "test:weather-strategy": "node ./web-native/tests/weather_strategy.mjs",
     "test:weather-browser": "node ./web-native/tests/weather_browser.mjs",

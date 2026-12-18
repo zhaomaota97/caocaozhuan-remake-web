@@ -9127,6 +9127,20 @@ std::int32_t StoryRuntime::character_byte(std::int32_t identity,
                     [static_cast<std::size_t>(offset)];
 }
 
+std::int32_t StoryRuntime::character_gauge_maximum(
+    std::int32_t identity, std::int32_t attribute) const noexcept {
+  if (identity < 0 || static_cast<std::size_t>(identity) >= characters_.size() ||
+      attribute < 0 || attribute > 4) {
+    return -1;
+  }
+  const auto& character = characters_[static_cast<std::size_t>(identity)];
+  const auto cap = attribute < 3 ? 400u : 300u;
+  const auto total = static_cast<std::uint32_t>(character[0x15 + attribute]) +
+                     character_equipment_attribute(
+                         character, static_cast<std::uint8_t>(attribute));
+  return static_cast<std::int32_t>(std::min<std::uint32_t>(cap, total));
+}
+
 std::int32_t StoryRuntime::party_candidate_visible_slot(
     std::int32_t candidate) const noexcept {
   if (candidate < 0) return -1;

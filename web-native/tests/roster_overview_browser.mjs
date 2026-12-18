@@ -99,6 +99,8 @@ try {
       y: engine._cc_engine_native_dialog_y(),
       width: engine._cc_engine_native_dialog_width(),
       height: engine._cc_engine_native_dialog_height(),
+      surfaceWidth: engine._cc_engine_client_width(),
+      surfaceHeight: engine._cc_engine_client_height(),
       clientWidth: engine._cc_engine_native_dialog_client_width(),
       clientHeight: engine._cc_engine_native_dialog_client_height(),
       friendly: engine._cc_engine_roster_overview_friendly(),
@@ -112,10 +114,12 @@ try {
   assert.deepEqual(opened, {
     command: 105,
     resource: 186,
-    x: 21,
-    y: 67,
+    x: Math.trunc((opened.surfaceWidth - opened.width) / 2),
+    y: Math.trunc((opened.surfaceHeight - opened.height) / 2),
     width: 597,
     height: 305,
+    surfaceWidth: opened.surfaceWidth,
+    surfaceHeight: opened.surfaceHeight,
     clientWidth: 581,
     clientHeight: 266,
     friendly: 1,
@@ -171,6 +175,14 @@ try {
       datasetResource: canvas.dataset.nativeDialogResource,
       datasetPage: canvas.dataset.unitInfoPage,
       datasetPageResource: canvas.dataset.unitInfoPageResource,
+      datasetGaugeMaximums: canvas.dataset.unitInfoGaugeMaximums,
+      datasetAbilityValues: canvas.dataset.unitInfoAbilityValues,
+      expectedGaugeMaximums: [0, 2, 1, 3, 4]
+        .map((attribute) =>
+          engine._cc_engine_story_character_gauge_max(
+            engine._cc_engine_unit_info_unit_id(), attribute,
+          ))
+        .join(','),
     };
   });
   if (pageErrors.length > 0) {
@@ -187,6 +199,9 @@ try {
     datasetResource: '166',
     datasetPage: '0',
     datasetPageResource: '178',
+    datasetGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
+    datasetAbilityValues: unitInfoOpened.expectedGaugeMaximums,
+    expectedGaugeMaximums: unitInfoOpened.expectedGaugeMaximums,
   });
   assert.ok(unitInfoOpened.unitId >= 0, 'unit info must select a live unit');
   assert.ok(unitInfoOpened.actorSlot >= 0, 'unit info must select a live actor');

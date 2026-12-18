@@ -236,6 +236,7 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\rules\class-attack-range
   '-Wl,--export=cc_engine_story_reset_class_attack_ranges' `
   '-Wl,--export=cc_engine_story_portrait_for_unit' `
   '-Wl,--export=cc_engine_story_character_byte' `
+  '-Wl,--export=cc_engine_story_character_gauge_max' `
   '-Wl,--export=cc_engine_story_test_set_character_byte' `
   '-Wl,--export=cc_engine_environment_auto_maximize_enabled' `
   '-Wl,--export=cc_engine_environment_auto_minimap_enabled' `

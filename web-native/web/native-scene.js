@@ -2949,20 +2949,6 @@ function nativeUnitInfoSnapshot(engine, scene) {
       effectText: item?.categoryLabel ?? '',
     };
   });
-  const characterRecord = new Uint8Array(0x48);
-  for (let offset = 0; offset < characterRecord.length; offset += 1) {
-    characterRecord[offset] = characterByte(offset) & 0xff;
-  }
-  const equipmentById = new Map(
-    equipment.filter((entry) => entry.item)
-      .map((entry) => [entry.itemId, entry.item]),
-  );
-  const equipmentMaximum = (attribute, cap) => Math.min(
-    cap,
-    characterRecord[
-      [0x15, 0x16, 0x17, 0x18, 0x19][attribute]
-    ] + partySetupEquipmentTotal(characterRecord, equipmentById, attribute),
-  );
   const rank = (index) => {
     const value = characterByte(0x21 + index) & 0xff;
     return value < 0x80 ? value * 2 : ((value - 0x100) * 2) & 0xff;
@@ -3019,13 +3005,8 @@ function nativeUnitInfoSnapshot(engine, scene) {
     defense: engine._cc_engine_story_battle_actor_defense(slot) & 0xffff,
     agility: engine._cc_engine_story_battle_actor_agility(slot) & 0xffff,
     luck: engine._cc_engine_story_battle_actor_luck(slot) & 0xffff,
-    gaugeMaximums: [
-      equipmentMaximum(0, 400),
-      equipmentMaximum(2, 400),
-      equipmentMaximum(1, 400),
-      equipmentMaximum(3, 300),
-      equipmentMaximum(4, 300),
-    ],
+    gaugeMaximums: [0, 2, 1, 3, 4].map((attribute) =>
+      engine._cc_engine_story_character_gauge_max(unitId, attribute)),
     gaugeTypes: [0x18, 0x1a, 0x19, 0x1b, 0x1c].map(
       (offset) => engine._cc_engine_story_battle_actor_native_byte(slot, offset) & 0xff,
     ),
@@ -3540,8 +3521,9 @@ function nativeUnitInfoDrawButton(
 function nativeUnitInfoPageValue(resource, controlId, view) {
   if (resource === 178) {
     return ({
-      1382: view.attack, 1383: view.spirit, 1384: view.defense,
-      1385: view.agility, 1386: view.luck,
+      1382: view.gaugeMaximums[0], 1383: view.gaugeMaximums[1],
+      1384: view.gaugeMaximums[2], 1385: view.gaugeMaximums[3],
+      1386: view.gaugeMaximums[4],
       1008: view.classTraits.move,
     })[controlId];
   }
@@ -3849,6 +3831,8 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
     engine._cc_engine_unit_info_item_detail_open(),
   );
   canvas.dataset.unitInfoStrategyCount = String(view.strategies.length);
+  canvas.dataset.unitInfoGaugeMaximums = view.gaugeMaximums.join(',');
+  canvas.dataset.unitInfoAbilityValues = view.gaugeMaximums.join(',');
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
   return true;
