@@ -4056,6 +4056,9 @@ function drawNativeEditorButton(context, engine, scene, controlId, label) {
 }
 
 function drawNativeEditorDialog(context, engine, scene) {
+  scene.ensureNativeClassNames().catch((error) => {
+    context.canvas.dataset.nativeClassNamesError = String(error);
+  });
   const originX = engine._cc_engine_client_origin_x();
   const originY = engine._cc_engine_client_origin_y();
   const x = originX + engine._cc_engine_native_dialog_x();
@@ -4879,14 +4882,27 @@ export async function loadNativeScene(engine) {
     JSON.parse(new TextDecoder().decode(await loadBytes('terrain-names.json')))
       .map((row) => [row.terrain, hexBytes(row.rawHex)]),
   );
-  // The class-name table is shared by party selection, unit information and
-  // the range editor. It is reverse-engineered data, not a UI resource, so
-  // load it once without pulling in the lazy party-selection assets.
-  const nativeClassNamesByRaw = new Map(
-    JSON.parse(new TextDecoder().decode(
-      await loadBytes('party-setup/class-names.json'),
-    )).rows.map((row) => [row.classId, hexBytes(row.rawHex)]),
-  );
+  // The class-name table is shared by party selection and the range editor,
+  // but neither view exists on startup. Keep it lazy with resource 236 and the
+  // editor so the menu/story path does not request party-setup assets early.
+  let nativeClassNamesByRaw = new Map();
+  let nativeClassNamesLoadPromise = null;
+  const ensureNativeClassNames = () => {
+    if (nativeClassNamesByRaw.size > 0) return Promise.resolve(nativeClassNamesByRaw);
+    if (nativeClassNamesLoadPromise) return nativeClassNamesLoadPromise;
+    nativeClassNamesLoadPromise = loadJsonAsset('party-setup/class-names.json')
+      .then((data) => {
+        nativeClassNamesByRaw = new Map(
+          data.rows.map((row) => [row.classId, hexBytes(row.rawHex)]),
+        );
+        return nativeClassNamesByRaw;
+      })
+      .catch((error) => {
+        nativeClassNamesLoadPromise = null;
+        throw error;
+      });
+    return nativeClassNamesLoadPromise;
+  };
   // Resource 236 opens only when a story opcode requests party selection.
   // Keep its controls and E5 resources out of startup and battle loading.
   let partySetupTemplate = PARTY_SETUP_DEFAULT_TEMPLATE;
@@ -4920,13 +4936,15 @@ export async function loadNativeScene(engine) {
     if (partySetupLoaded) return Promise.resolve();
     if (partySetupLoadPromise) return partySetupLoadPromise;
     partySetupLoadPromise = Promise.all([
+      ensureNativeClassNames(),
       loadJsonAsset('party-setup/template.json'),
       loadJsonAsset('party-setup/equipment-attributes.json'),
       loadJsonAsset('party-setup/class-movement.json'),
       loadJsonAsset('party-setup/dialog-gdi-glyphs.json'),
       loadJsonAsset('party-setup/progress-brushes.json'),
-      ...partySetupAssetNames.map(loadBytes),
+      ...partySetupAssetNames.map((name) => loadBytes(name)),
     ]).then(([
+      classNames,
       template,
       partyEquipmentAttributes,
       partyClassMovement,
@@ -4944,7 +4962,7 @@ export async function loadNativeScene(engine) {
       partyCardBytes = new Map(
         partySetupAssets.slice(6).map((bytes, index) => [index, bytes]),
       );
-      partyClassNamesByRaw = nativeClassNamesByRaw;
+      partyClassNamesByRaw = classNames;
       partyEquipmentById = new Map(
         partyEquipmentAttributes.map((row) => [row.id, row]),
       );
@@ -6646,6 +6664,7 @@ export async function loadNativeScene(engine) {
     get nativeClassNames() {
       return nativeClassNamesByRaw;
     },
+    ensureNativeClassNames,
     partySetup: {
       ensure: ensurePartySetup,
       ready() {
