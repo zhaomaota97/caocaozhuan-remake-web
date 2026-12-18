@@ -1175,6 +1175,8 @@ class StoryRuntime {
   }
   std::uint32_t party_selection_candidate_identity(
       std::int32_t index) const noexcept;
+  std::int32_t party_selection_candidate_record_index(
+      std::int32_t index) const noexcept;
   std::int32_t party_selection_candidate_portrait(
       std::int32_t index) const noexcept;
   bool party_selection_candidate_selected(std::int32_t index) const noexcept;
@@ -1182,6 +1184,8 @@ class StoryRuntime {
     return party_selected_count_;
   }
   std::uint32_t party_selection_selected_identity(
+      std::int32_t slot) const noexcept;
+  std::int32_t party_selection_selected_candidate(
       std::int32_t slot) const noexcept;
   std::int32_t party_selection_hovered() const noexcept {
     return party_selection_hovered_;

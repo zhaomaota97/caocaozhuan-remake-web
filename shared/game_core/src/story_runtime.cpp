@@ -13622,6 +13622,14 @@ std::uint32_t StoryRuntime::party_selection_candidate_identity(
   return party_candidates_[static_cast<std::size_t>(index)].identity;
 }
 
+std::int32_t StoryRuntime::party_selection_candidate_record_index(
+    std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(party_candidates_.size())) {
+    return -1;
+  }
+  return party_candidates_[static_cast<std::size_t>(index)].record_index;
+}
+
 std::int32_t StoryRuntime::party_selection_candidate_portrait(
     std::int32_t index) const noexcept {
   if (index < 0 || index >= static_cast<std::int32_t>(party_candidates_.size())) {
@@ -13653,6 +13661,20 @@ std::uint32_t StoryRuntime::party_selection_selected_identity(
     return 0xffffffffu;
   }
   return party_candidates_[candidate].identity;
+}
+
+std::int32_t StoryRuntime::party_selection_selected_candidate(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 ||
+      slot >= static_cast<std::int32_t>(party_selected_candidate_indexes_.size())) {
+    return -1;
+  }
+  const auto candidate = party_selected_candidate_indexes_[static_cast<std::size_t>(slot)];
+  if (candidate == 0xffff ||
+      candidate >= static_cast<std::uint16_t>(party_candidates_.size())) {
+    return -1;
+  }
+  return candidate;
 }
 
 std::int32_t StoryRuntime::dialogue_panel_x() const noexcept {

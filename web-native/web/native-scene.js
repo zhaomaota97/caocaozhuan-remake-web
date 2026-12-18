@@ -181,6 +181,14 @@ function partySetupCharacterRecord(engine, identity) {
   return record;
 }
 
+function partySetupCandidateRecord(engine, candidate) {
+  const recordIndex =
+    engine._cc_engine_story_party_candidate_record_index(candidate);
+  return recordIndex >= 0
+    ? partySetupCharacterRecord(engine, recordIndex)
+    : null;
+}
+
 function partySetupNameBytes(record) {
   let end = 8;
   while (end < record.length && record[end] !== 0) end += 1;
@@ -3623,7 +3631,7 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
     drawCentered(
       moveRect,
       scene.partySetup.ready()
-        ? scene.partySetup.movementFrame(engine, view.unitId, false)
+        ? scene.partySetup.unitMovementFrame(engine, view.unitId, false)
         : null,
     );
     drawCentered(rangeRect, scene.strategyRangeFrame('hit', view.attackRange));
@@ -5305,9 +5313,9 @@ export async function loadNativeScene(engine) {
     return canvas;
   };
   const partySetupCandidateSprite = (
-    engine, identity, visiblePosition, darkened, selected,
+    record, visiblePosition, darkened, selected,
   ) => {
-    const record = partySetupCharacterRecord(engine, identity);
+    if (!record) return null;
     const resource = partySetupMovementResource(record);
     if (resource >= partyMovementContainer.count) return null;
     const source = readE5Resource(partyMovementContainer, resource);
@@ -6761,18 +6769,20 @@ export async function loadNativeScene(engine) {
         const bytes = partyCardBytes.get(visiblePosition);
         return bytes ? partySetupCanvas(`card:${visiblePosition}`, bytes, 56, 64, -1) : null;
       },
-      record(engine, identity) {
-        return partySetupCharacterRecord(engine, identity);
+      candidateRecord(engine, candidate) {
+        return partySetupCandidateRecord(engine, candidate);
       },
-      movementFrame(engine, identity, darkened) {
+      movementFrame(record, darkened) {
+        return record ? partySetupMovementFrame(record, darkened) : null;
+      },
+      unitMovementFrame(engine, unitId, darkened) {
         return partySetupMovementFrame(
-          partySetupCharacterRecord(engine, identity),
-          darkened,
+          partySetupCharacterRecord(engine, unitId), darkened,
         );
       },
-      candidateSprite(engine, identity, visiblePosition, darkened, selected) {
+      candidateSprite(record, visiblePosition, darkened, selected) {
         return partySetupCandidateSprite(
-          engine, identity, visiblePosition, darkened, selected,
+          record, visiblePosition, darkened, selected,
         );
       },
       portrait(index) {
@@ -9671,32 +9681,33 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
   context.drawImage(assets.roster(), rosterX, rosterY);
 
   for (let candidate = 0; candidate < Math.min(candidateCount, 30); candidate += 1) {
-    const identity = engine._cc_engine_story_party_candidate_identity(candidate);
     const column = candidate % 7;
     const row = Math.trunc(candidate / 7);
     const x = rosterX + 8 + column * 56;
     const y = rosterY + 8 + row * 72;
     const card = assets.card(candidate);
-    const record = assets.record(engine, identity);
+    const record = assets.candidateRecord(engine, candidate);
     const selected = engine._cc_engine_story_party_candidate_selected(candidate) !== 0;
     const sprite = assets.candidateSprite(
-      engine, identity, candidate, candidate < required, selected,
+      record, candidate, candidate < required, selected,
     );
     if (card) context.drawImage(card, x, y);
     if (sprite) context.drawImage(sprite, x, y);
-    const level = `Lv. ${String(record[0x2c]).padStart(2, ' ')}`;
-    drawPartySetupText(
-      context, scene, level, x, y + 32,
-      nativeSceneTextColor(scene, 0x12), 56, 'left', {
-        shadowColor: nativeSceneTextColor(
-          scene, !selected ? 0x3a : candidate < required ? 0x28 : 0x1f,
-        ),
-      },
-    );
-    drawPartySetupText(
-      context, scene, partySetupNameBytes(record), x,
-      y + 48, nativeSceneTextColor(scene, 0x12), 56, 'center',
-    );
+    if (record) {
+      const level = `Lv. ${String(record[0x2c]).padStart(2, ' ')}`;
+      drawPartySetupText(
+        context, scene, level, x, y + 32,
+        nativeSceneTextColor(scene, 0x12), 56, 'left', {
+          shadowColor: nativeSceneTextColor(
+            scene, !selected ? 0x3a : candidate < required ? 0x28 : 0x1f,
+          ),
+        },
+      );
+      drawPartySetupText(
+        context, scene, partySetupNameBytes(record), x,
+        y + 48, nativeSceneTextColor(scene, 0x12), 56, 'center',
+      );
+    }
   }
 
   const selectedX = clientOriginX + layout.selectedRect[0];
@@ -9705,12 +9716,13 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
   for (let slot = 0; slot < Math.min(selectedLimit, 15); slot += 1) {
     const backgroundIndex = slot < required ? 2 : slot < threshold ? 1 : 0;
     const background = assets.slotBackground(backgroundIndex);
-    const identity = engine._cc_engine_story_party_selected_identity(slot);
+    const candidate = engine._cc_engine_story_party_selected_candidate(slot);
     const x = selectedX + (slot % 8) * 50;
     const y = selectedY + Math.trunc(slot / 8) * 64 + 13;
     if (background) context.drawImage(background, x, y);
-    if (identity >= 0 && identity < 512) {
-      const sprite = assets.movementFrame(engine, identity, slot < required);
+    if (candidate >= 0) {
+      const record = assets.candidateRecord(engine, candidate);
+      const sprite = assets.movementFrame(record, slot < required);
       if (sprite) context.drawImage(sprite, x + 1, y + 1);
     }
   }
@@ -9730,10 +9742,9 @@ export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
     );
   }
 
-  const hoveredIdentity = hovered >= 0 && hovered < candidateCount
-    ? engine._cc_engine_story_party_candidate_identity(hovered)
-    : -1;
-  const record = hoveredIdentity >= 0 ? assets.record(engine, hoveredIdentity) : null;
+  const record = hovered >= 0 && hovered < candidateCount
+    ? assets.candidateRecord(engine, hovered)
+    : null;
   const metrics = record ? assets.metrics(record) : null;
   const groupBoxes = layout.controlList.filter(
     (control) => ((control.style ?? 0) & 0xf) === 7,

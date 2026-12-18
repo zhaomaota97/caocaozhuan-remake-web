@@ -247,4 +247,32 @@ assert.equal(engine._cc_engine_story_party_cancel(), 1);
 assert.equal(engine._cc_engine_story_party_selection_pending(), 0);
 assert.equal(engine._cc_engine_story_party_identity(0), 0xffff);
 
+// 0x41856A stores the character record pointer separately from the low-12
+// identity used for party writeback. The Web candidate UI must read the exact
+// record rather than assuming identity === record index.
+configureAvailability([4]);
+assert.equal(engine._cc_engine_story_test_set_character_byte(4, 0, 0x23), 1);
+assert.equal(engine._cc_engine_story_test_set_character_byte(4, 1, 1), 1);
+assert.equal(engine._cc_engine_story_test_set_character_byte(4, 0x2c, 0x55), 1);
+configure(2, noForced, noExclusions);
+assert.equal(engine._cc_engine_story_party_test_select(), 1);
+const distinctIdentityCandidate = candidateIndex(0x123);
+assert.ok(distinctIdentityCandidate >= 0);
+const distinctCandidateIdentity =
+  engine._cc_engine_story_party_candidate_identity(distinctIdentityCandidate);
+const distinctCandidateRecord =
+  engine._cc_engine_story_party_candidate_record_index(distinctIdentityCandidate);
+assert.equal(distinctCandidateIdentity, 0x123);
+assert.equal(
+  distinctCandidateRecord, 4,
+);
+assert.notEqual(distinctCandidateIdentity, distinctCandidateRecord);
+assert.equal(
+  engine._cc_engine_story_character_byte(
+    distinctCandidateRecord, 0x2c,
+  ),
+  0x55,
+);
+assert.ok(engine._cc_engine_story_party_selected_candidate(0) >= 0);
+
 console.log("PASS: native party candidate collection, ordering, limits and writeback");

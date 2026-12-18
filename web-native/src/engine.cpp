@@ -1052,6 +1052,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_portrait(
   return g_application.story().party_selection_candidate_portrait(index);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_record_index(
+    std::int32_t index) noexcept {
+  return g_application.story().party_selection_candidate_record_index(index);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_selected(
     std::int32_t index) noexcept {
   return g_application.story().party_selection_candidate_selected(index) ? 1 : 0;
@@ -1065,6 +1070,11 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_selected_identity(
     std::int32_t slot) noexcept {
   return static_cast<std::int32_t>(
       g_application.story().party_selection_selected_identity(slot));
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_selected_candidate(
+    std::int32_t slot) noexcept {
+  return g_application.story().party_selection_selected_candidate(slot);
 }
 
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_hovered() noexcept {
