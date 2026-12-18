@@ -3015,8 +3015,8 @@ function nativeUnitInfoSnapshot(engine, scene) {
       weaponType: equipmentType(false),
       armorType: equipmentType(true),
       attackRank: tierLabel(0),
-      spiritRank: tierLabel(2),
-      defenseRank: tierLabel(1),
+      spiritRank: tierLabel(1),
+      defenseRank: tierLabel(2),
       agilityRank: tierLabel(3),
       luckRank: tierLabel(4),
       move: engine._cc_engine_story_class_movement(classId) & 0xff,
@@ -3844,6 +3844,14 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoClassRankBytes = [2, 4, 3, 5, 6]
     .map((offset) => engine._cc_engine_story_class_growth_byte(view.classId, offset))
     .join(',');
+  canvas.dataset.unitInfoClassMove = String(view.classTraits.move);
+  canvas.dataset.unitInfoClassRanks = [
+    view.classTraits.attackRank,
+    view.classTraits.spiritRank,
+    view.classTraits.defenseRank,
+    view.classTraits.agilityRank,
+    view.classTraits.luckRank,
+  ].join('|');
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
   return true;

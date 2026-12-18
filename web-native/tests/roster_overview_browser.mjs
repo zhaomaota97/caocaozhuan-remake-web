@@ -278,6 +278,33 @@ try {
     { page: 4, datasetPage: '4', datasetResource: '284' },
   ]);
 
+  const unitInfoClassPage = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    render();
+    const slot = engine._cc_engine_unit_info_actor_slot();
+    const classId = engine._cc_engine_story_battle_actor_class(slot) & 0xff;
+    const rankLabels = ['\u5730\u4e0b', 'C', 'B', 'A', 'S'];
+    return {
+      page: engine._cc_engine_unit_info_page(),
+      move: canvas.dataset.unitInfoClassMove,
+      expectedMove: String(engine._cc_engine_story_class_movement(classId)),
+      ranks: canvas.dataset.unitInfoClassRanks,
+      expectedRanks: [2, 4, 3, 5, 6]
+        .map((offset) => rankLabels[
+          engine._cc_engine_story_class_growth_byte(classId, offset)
+        ])
+        .join('|'),
+    };
+  });
+  assert.deepEqual(unitInfoClassPage, {
+    page: 4,
+    move: unitInfoClassPage.expectedMove,
+    expectedMove: unitInfoClassPage.expectedMove,
+    ranks: unitInfoClassPage.expectedRanks,
+    expectedRanks: unitInfoClassPage.expectedRanks,
+  });
+
   const unitInfoItemHover = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const canvas = document.querySelector('#game-window');
