@@ -3800,6 +3800,10 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
     template.title || '武将情报',
     nativeDialogFrameInsets(engine, width, height),
   );
+  const activeCaption = scene.nativeDialogs.unitInfoCaptionActive;
+  if (engine._cc_engine_focused() === 1 && activeCaption) {
+    context.drawImage(activeCaption, originX, originY);
+  }
   fillNativePattern(
     context, saveListSurface(scene, 'dialogFace'),
     clientX, clientY, clientWidth, clientHeight, 0, 0,
@@ -5172,7 +5176,7 @@ export async function loadNativeScene(engine) {
     disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
     versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
     environmentActive, environmentInactive, environmentClient,
-    environmentCheckboxUnchecked,
+    environmentCheckboxUnchecked, unitInfoCaptionActive,
     saveLoad, saveSave, saveConfirm, saveNotice,
     saveConfirmClient, saveNoticeClient, itemOverviewWindow,
     terrainOverviewWindow, treasureCatalogWindow, terrainMovement, terrainIcons,
@@ -5194,6 +5198,7 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/environment-settings-inactive.png'),
       loadImageAsset('native-dialog/environment-settings-client.png'),
       loadImageAsset('native-dialog/environment-checkbox-unchecked.png'),
+      loadImageAsset('native-dialog/unit-info-caption-active-285x26.png'),
       loadImageAsset('native-dialog/save-load.png'),
       loadImageAsset('native-dialog/save-save.png'),
       loadImageAsset('native-dialog/save-confirm.png'),
@@ -6356,6 +6361,7 @@ export async function loadNativeScene(engine) {
       environmentInactive,
       environmentClient,
       environmentCheckboxUnchecked,
+      unitInfoCaptionActive,
       environmentCheckboxDiff,
       environmentRadioDiff,
       saveLoad,

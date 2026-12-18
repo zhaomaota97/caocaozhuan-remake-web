@@ -255,28 +255,39 @@ try {
   assert.ok(unitInfoOpened.unitId >= 0, 'unit info must select a live unit');
   assert.ok(unitInfoOpened.actorSlot >= 0, 'unit info must select a live actor');
 
-  const unitInfoCaptionColors = await page.evaluate(() => {
+  const unitInfoCaptionDifference = await page.evaluate(async () => {
     const { engine } = window.caocaoWebTarget;
     const context = document.querySelector('#game-window').getContext('2d');
-    const x = engine._cc_engine_client_origin_x() +
-      engine._cc_engine_native_dialog_x() + 20;
-    const y = engine._cc_engine_client_origin_y() +
-      engine._cc_engine_native_dialog_y() + 8;
-    const width = engine._cc_engine_native_dialog_width() - 44;
-    const pixels = context.getImageData(x, y, width, 16).data;
-    const colors = new Set();
-    for (let index = 0; index < pixels.length; index += 4) {
-      colors.add(`${pixels[index]},${pixels[index + 1]},${pixels[index + 2]}`);
+    const image = new Image();
+    image.src = new URL(
+      'assets/native-scene/native-dialog/unit-info-caption-active-285x26.png',
+      location.href,
+    ).href;
+    await image.decode();
+    const expected = document.createElement('canvas');
+    expected.width = image.naturalWidth;
+    expected.height = image.naturalHeight;
+    const expectedContext = expected.getContext('2d');
+    expectedContext.drawImage(image, 0, 0);
+    const wanted = expectedContext.getImageData(
+      0, 0, expected.width, expected.height,
+    ).data;
+    const actual = context.getImageData(
+      engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_x(),
+      engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_y(),
+      expected.width,
+      expected.height,
+    ).data;
+    let difference = 0;
+    for (let index = 0; index < wanted.length; index += 1) {
+      if (wanted[index] !== actual[index]) difference += 1;
     }
-    return [...colors];
+    return difference;
   });
-  assert.ok(
-    unitInfoCaptionColors.includes('109,109,109'),
-    `native small-dialog titles use #6d6d6d: ${JSON.stringify(unitInfoCaptionColors)}`,
-  );
-  assert.ok(
-    !unitInfoCaptionColors.includes('0,0,0'),
-    'native small-dialog titles must not use pure black',
+  assert.equal(
+    unitInfoCaptionDifference,
+    0,
+    'unit-info caption must match the native active caption pixels',
   );
 
   const unitInfoPages = await page.evaluate(() => {
