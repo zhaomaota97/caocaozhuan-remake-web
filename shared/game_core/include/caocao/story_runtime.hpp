@@ -805,8 +805,15 @@ class StoryRuntime {
   std::uint8_t battle_actor_affiliation(std::int32_t slot) const noexcept;
   std::uint8_t battle_actor_terrain(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_experience(std::int32_t slot) const noexcept;
+  std::int32_t character_attribute_rank(std::int32_t identity,
+                                        std::int32_t attribute) const noexcept;
   std::int32_t class_growth_byte(std::int32_t class_id,
                                  std::int32_t offset) const noexcept;
+  std::int32_t class_attribute_rank_byte(std::int32_t class_id,
+                                         std::int32_t attribute) const noexcept;
+  std::int32_t class_movement(std::int32_t class_id) const noexcept;
+  std::int32_t class_equipment_index(std::int32_t class_id,
+                                     bool armor) const noexcept;
   std::int32_t class_attack_range(std::int32_t class_id) const noexcept;
   bool set_class_attack_range(std::int32_t class_id,
                               std::int32_t value) noexcept;

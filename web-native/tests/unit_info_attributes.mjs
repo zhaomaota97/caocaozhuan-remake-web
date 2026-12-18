@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import createEngineModule from '../dist/caocao_core.js';
 
 const engine = await createEngineModule();
+const battleData = await readFile(
+  new URL('../public/assets/native-scene/battle-data.bin', import.meta.url),
+);
+const battleDataPointer = engine._malloc(battleData.length);
+try {
+  engine.HEAPU8.set(battleData, battleDataPointer);
+  assert.equal(
+    engine._cc_engine_story_load_battle_data(battleDataPointer, battleData.length),
+    1,
+    engine.UTF8ToString(engine._cc_engine_story_error()),
+  );
+} finally {
+  engine._free(battleDataPointer);
+}
 const character = 0xf1;
 const item = 0x67;
 const characterOffsets = [
   0x15, 0x16, 0x17, 0x18, 0x19,
+  0x21, 0x23,
   0x2e, 0x2f, 0x30,
   0x31, 0x32, 0x33,
   0x34, 0x35, 0x36,
@@ -76,9 +92,28 @@ try {
   assert.equal(engine._cc_engine_story_character_gauge_max(-1, 0), -1);
   assert.equal(engine._cc_engine_story_character_gauge_max(0x200, 0), -1);
   assert.equal(engine._cc_engine_story_character_gauge_max(character, 5), -1);
+
+  // 0x40709A doubles the signed character byte and returns the wrapped char.
+  setCharacter(0x21, 0x40);
+  setCharacter(0x23, 0xff);
+  assert.equal(engine._cc_engine_story_character_attribute_rank(character, 0), 0x80);
+  assert.equal(engine._cc_engine_story_character_attribute_rank(character, 2), 0xfe);
+  assert.equal(engine._cc_engine_story_character_attribute_rank(-1, 0), -1);
+  assert.equal(engine._cc_engine_story_character_attribute_rank(character, 5), -1);
+
+  // 0x477B62 reads rank offsets 0,2,1,3,4 and equipment pairs 0..8.
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].map((attribute) =>
+      engine._cc_engine_story_class_attribute_rank_byte(3, attribute)),
+    [2, 3, 4, 2, 2],
+  );
+  assert.equal(engine._cc_engine_story_class_attribute_rank_byte(3, 5), -1);
+  assert.equal(engine._cc_engine_story_class_movement(0), 6);
+  assert.equal(engine._cc_engine_story_class_equipment_index(0, 0), 0);
+  assert.equal(engine._cc_engine_story_class_equipment_index(0, 1), 7);
 } finally {
   for (const [offset, value] of savedCharacter) setCharacter(offset, value);
   for (const [offset, value] of savedItem) setItem(offset, value);
 }
 
-console.log('unit information attribute maxima match native 0x407126..0x4071EA');
+console.log('unit information ranks and attribute maxima match native controllers');

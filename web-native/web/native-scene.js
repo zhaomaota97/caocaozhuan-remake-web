@@ -2951,28 +2951,14 @@ function nativeUnitInfoSnapshot(engine, scene) {
       effectText: detail?.effectText ?? '',
     };
   });
-  const rank = (index) => {
-    const value = characterByte(0x21 + index) & 0xff;
-    return value < 0x80 ? value * 2 : ((value - 0x100) * 2) & 0xff;
-  };
+  const rank = (index) =>
+    engine._cc_engine_story_character_attribute_rank(unitId, index);
   const tierLabel = (offset) => NATIVE_CLASS_ATTRIBUTE_LABELS[
-    engine._cc_engine_story_class_growth_byte(classId, offset + 2) & 0xff
+    engine._cc_engine_story_class_attribute_rank_byte(classId, offset) & 0xff
   ] ?? '';
-  const weaponType = () => {
-    for (let index = 0; index < 7; index += 1) {
-      if ((engine._cc_engine_story_class_growth_byte(classId, 9 + (index << 1)) ?? 0) !== 0) {
-        return NATIVE_CLASS_EQUIPMENT_LABELS[index] ?? '--';
-      }
-    }
-    return '--';
-  };
-  const armorType = () => {
-    for (let index = 7; index < 9; index += 1) {
-      if ((engine._cc_engine_story_class_growth_byte(classId, 9 + (index << 1)) ?? 0) !== 0) {
-        return NATIVE_CLASS_EQUIPMENT_LABELS[index] ?? '--';
-      }
-    }
-    return '--';
+  const equipmentType = (armor) => {
+    const index = engine._cc_engine_story_class_equipment_index(classId, armor ? 1 : 0);
+    return index < 0 ? '--' : NATIVE_CLASS_EQUIPMENT_LABELS[index] ?? '--';
   };
   const strategies = Array.from(
     { length: engine._cc_engine_unit_info_strategy_count(slot) },
@@ -3024,14 +3010,14 @@ function nativeUnitInfoSnapshot(engine, scene) {
         `撤退数 ${String(characterByte(0x29) & 0xff).padStart(2, ' ')}`
       : '',
     classTraits: {
-      weaponType: weaponType(),
-      armorType: armorType(),
+      weaponType: equipmentType(false),
+      armorType: equipmentType(true),
       attackRank: tierLabel(0),
       spiritRank: tierLabel(2),
       defenseRank: tierLabel(1),
       agilityRank: tierLabel(3),
       luckRank: tierLabel(4),
-      move: engine._cc_engine_story_class_growth_byte(classId, 0) & 0xff,
+      move: engine._cc_engine_story_class_movement(classId) & 0xff,
     },
     attackRange: engine._cc_engine_story_class_attack_range(classId),
   };

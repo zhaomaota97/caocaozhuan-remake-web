@@ -13566,6 +13566,47 @@ std::int32_t StoryRuntime::class_growth_byte(
                       [static_cast<std::size_t>(offset)];
 }
 
+std::int32_t StoryRuntime::character_attribute_rank(
+    std::int32_t identity, std::int32_t attribute) const noexcept {
+  if (identity < 0 || static_cast<std::size_t>(identity) >= characters_.size() ||
+      attribute < 0 || attribute > 4) {
+    return -1;
+  }
+  // 0x41DE30/70/B0/F30/F0 -> 0x40709A with the second argument set. The
+  // native return type is char, so the doubled byte wraps before SetDlgItemInt.
+  return static_cast<std::uint8_t>(
+      characters_[static_cast<std::size_t>(identity)]
+                 [static_cast<std::size_t>(0x21 + attribute)]
+      << 1);
+}
+
+std::int32_t StoryRuntime::class_attribute_rank_byte(
+    std::int32_t class_id, std::int32_t attribute) const noexcept {
+  static constexpr std::array<std::uint8_t, 5> kNativeOffsets{{2, 4, 3, 5, 6}};
+  if (attribute < 0 ||
+      attribute >= static_cast<std::int32_t>(kNativeOffsets.size())) {
+    return -1;
+  }
+  return class_growth_byte(class_id, kNativeOffsets[attribute]);
+}
+
+std::int32_t StoryRuntime::class_movement(std::int32_t class_id) const noexcept {
+  // 0x40727B -> 0x40B8B0 reads the class row's first byte.
+  return class_growth_byte(class_id, 0);
+}
+
+std::int32_t StoryRuntime::class_equipment_index(std::int32_t class_id,
+                                                 bool armor) const noexcept {
+  const auto first = armor ? 7 : 0;
+  const auto end = armor ? 9 : 7;
+  for (auto index = first; index < end; ++index) {
+    // 0x477B62 -> 0x4095C0 reads the two-byte equipment row selected by the
+    // category, then accepts the first non-zero flag.
+    if (class_growth_byte(class_id, 9 + (index << 1)) != 0) return index;
+  }
+  return -1;
+}
+
 std::int32_t StoryRuntime::class_attack_range(
     std::int32_t class_id) const noexcept {
   if (class_id < 0 ||

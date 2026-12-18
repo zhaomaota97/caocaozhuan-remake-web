@@ -1898,6 +1898,26 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_growth_byte(
   return g_application.story().class_growth_byte(class_id, offset);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_character_attribute_rank(
+    std::int32_t identity, std::int32_t attribute) noexcept {
+  return g_application.story().character_attribute_rank(identity, attribute);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_attribute_rank_byte(
+    std::int32_t class_id, std::int32_t attribute) noexcept {
+  return g_application.story().class_attribute_rank_byte(class_id, attribute);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_movement(
+    std::int32_t class_id) noexcept {
+  return g_application.story().class_movement(class_id);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_equipment_index(
+    std::int32_t class_id, std::int32_t armor) noexcept {
+  return g_application.story().class_equipment_index(class_id, armor != 0);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_editor_row_count() noexcept {
   return caocao::game::StartupApplication::kClassAttackRangeRowCount;
 }

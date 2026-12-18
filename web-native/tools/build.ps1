@@ -227,6 +227,10 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\rules\class-attack-range
   '-Wl,--export=cc_engine_unit_info_can_next' `
   '-Wl,--export=cc_engine_story_battle_actor_native_byte' `
   '-Wl,--export=cc_engine_story_class_growth_byte' `
+  '-Wl,--export=cc_engine_story_character_attribute_rank' `
+  '-Wl,--export=cc_engine_story_class_attribute_rank_byte' `
+  '-Wl,--export=cc_engine_story_class_movement' `
+  '-Wl,--export=cc_engine_story_class_equipment_index' `
   '-Wl,--export=cc_engine_editor_row_count' `
   '-Wl,--export=cc_engine_editor_selected_row' `
   '-Wl,--export=cc_engine_editor_hovered_row' `
