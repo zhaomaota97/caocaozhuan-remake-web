@@ -68,25 +68,14 @@ engine._cc_engine_set_pointer(
 engine._cc_engine_pointer_down();
 engine._cc_engine_pointer_up();
 
-let now = 12400;
-for (let step = 0; step < 5000 && !engine._cc_engine_story_complete(); step += 1) {
-  now += 50;
-  engine._cc_engine_update(now);
-  if (engine._cc_engine_story_dialogue_visible()) {
-    engine._cc_engine_story_advance();
-  }
-  if (engine._cc_engine_story_choice_visible()) {
-    now += 15 * 50;
-    engine._cc_engine_update(now);
-    engine._cc_engine_set_pointer(220, 204);
-    engine._cc_engine_pointer_down();
-    engine._cc_engine_pointer_up();
-    engine._cc_engine_update(now + 100);
-    now += 100;
-  }
-}
-
-assert.equal(engine._cc_engine_story_complete(), 1);
+// Exercise 0x42D5F1 while a scene record is live. Reading the effect table
+// after R_00 has handed off to battle would test a state the native lookup no
+// longer owns: 0x4289F8 resolves only the current DAT_0049CF68 scene records.
+assert.equal(engine._cc_engine_story_test_set_scene_mode(0), 1);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_map_scene_48(0, 60, 60, 2, 1),
+  1,
+);
 const upperEffect = Array.from(
   { length: engine._cc_engine_story_map_effect_count() },
   (_, index) => index,
