@@ -5,6 +5,7 @@ import {
   blendNativeMaskedIndexedPixels,
   nativePaletteRgb,
 } from './native-indexed-blend.js';
+import { registerNativeIndexedCanvas } from './native-palette-index.js';
 import { nativePlaybackNowMs } from './playback-clock.js';
 
 const ASSET_ROOT = "assets/native-scene/";
@@ -552,6 +553,8 @@ function indexedSpriteCanvas(
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, height);
   const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
+  const outputIndices = new Uint8Array(width * height);
+  const outputAlpha = new Uint8ClampedArray(width * height);
   for (let pixel = 0; pixel < width * height; pixel += 1) {
     let index = source[offset + pixel];
     for (const strength of flashStages) {
@@ -559,6 +562,8 @@ function indexedSpriteCanvas(
     }
     if (critical) index = statusPaletteIndex(index, palette, lookup);
     if (index === 0) continue;
+    outputIndices[pixel] = index;
+    outputAlpha[pixel] = 255;
     const target = pixel * 4;
     const color = colors[index];
     image.data[target] = color[0];
@@ -567,7 +572,9 @@ function indexedSpriteCanvas(
     image.data[target + 3] = 255;
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(
+    canvas, outputIndices, width, height, outputAlpha,
+  );
 }
 
 function indexedCanvas(pixels, width, height, palette, transparentIndex = -1) {
@@ -577,6 +584,7 @@ function indexedCanvas(pixels, width, height, palette, transparentIndex = -1) {
   const context = canvas.getContext("2d");
   const image = context.createImageData(width, height);
   const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
+  const alpha = new Uint8ClampedArray(width * height);
   for (let index = 0; index < pixels.length; index += 1) {
     const value = pixels[index];
     const target = index * 4;
@@ -585,9 +593,12 @@ function indexedCanvas(pixels, width, height, palette, transparentIndex = -1) {
     image.data[target + 1] = color[1];
     image.data[target + 2] = color[2];
     image.data[target + 3] = value === transparentIndex ? 0 : 255;
+    alpha[index] = image.data[target + 3];
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(
+    canvas, pixels, width, height, alpha,
+  );
 }
 
 function indexedRgbCanvas(pixels, width, height, paletteRgb, transparentIndex = -1) {
@@ -596,6 +607,7 @@ function indexedRgbCanvas(pixels, width, height, paletteRgb, transparentIndex = 
   canvas.height = height;
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, height);
+  const alpha = new Uint8ClampedArray(width * height);
   for (let index = 0; index < pixels.length; index += 1) {
     const value = pixels[index];
     const target = index * 4;
@@ -603,9 +615,12 @@ function indexedRgbCanvas(pixels, width, height, paletteRgb, transparentIndex = 
     image.data[target + 1] = paletteRgb[value * 3 + 1] ?? 0;
     image.data[target + 2] = paletteRgb[value * 3 + 2] ?? 0;
     image.data[target + 3] = value === transparentIndex ? 0 : 255;
+    alpha[index] = image.data[target + 3];
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(
+    canvas, pixels, width, height, alpha,
+  );
 }
 
 function nativeLogoDisplayPalette(nativePalette) {
@@ -631,7 +646,7 @@ function patternCanvas(source, width, height, palette) {
     image.data[target + 3] = 255;
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(canvas, source, width, height);
 }
 
 async function loadImageAsset(name, root = ASSET_ROOT) {
@@ -667,7 +682,9 @@ function indexedPngCanvas(indexed, palette) {
     image.data[target + 3] = 255;
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(
+    canvas, indexed.indices, indexed.width, indexed.height,
+  );
 }
 
 function indexedTile(source, offset, width, height, palette, transparentIndex = -1) {
@@ -687,6 +704,7 @@ function tileMajorCanvas(source, width, height, palette) {
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, height);
   const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
+  const outputIndices = new Uint8Array(width * height);
   const tileWidth = 8;
   const tileHeight = 8;
   let sourceOffset = 0;
@@ -697,6 +715,7 @@ function tileMajorCanvas(source, width, height, palette) {
           const value = source[sourceOffset];
           sourceOffset += 1;
           const target = ((tileY + row) * width + tileX + column) * 4;
+          outputIndices[(tileY + row) * width + tileX + column] = value;
           const color = colors[value];
           image.data[target] = color[0];
           image.data[target + 1] = color[1];
@@ -710,7 +729,7 @@ function tileMajorCanvas(source, width, height, palette) {
     throw new Error(`Unexpected tile-major map length: consumed ${sourceOffset}/${source.length}`);
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(canvas, outputIndices, width, height);
 }
 
 function linearCanvas(source, width, height, palette) {
@@ -732,7 +751,9 @@ function linearCanvas(source, width, height, palette) {
     image.data[target + 3] = 255;
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(
+    canvas, source.subarray(0, width * height), width, height,
+  );
 }
 
 function makeGlyphFont(data) {
@@ -4779,24 +4800,31 @@ function unitMovementFrames(bytes, palette) {
   });
 }
 
-function checkerHatch(rgb) {
+function checkerHatch(rgb, paletteIndex) {
   const canvas = document.createElement("canvas");
   canvas.width = BATTLE_TILE;
   canvas.height = BATTLE_TILE;
   const context = canvas.getContext("2d");
   const image = context.createImageData(BATTLE_TILE, BATTLE_TILE);
+  const indices = new Uint8Array(BATTLE_TILE * BATTLE_TILE);
+  const alpha = new Uint8ClampedArray(BATTLE_TILE * BATTLE_TILE);
   for (let y = 0; y < BATTLE_TILE; y += 1) {
     for (let x = 0; x < BATTLE_TILE; x += 1) {
       if (((x + y) & 1) !== 0) continue;
       const offset = (y * BATTLE_TILE + x) * 4;
+      const pixel = y * BATTLE_TILE + x;
       image.data[offset] = rgb[0];
       image.data[offset + 1] = rgb[1];
       image.data[offset + 2] = rgb[2];
       image.data[offset + 3] = 255;
+      indices[pixel] = paletteIndex;
+      alpha[pixel] = 255;
     }
   }
   context.putImageData(image, 0, 0);
-  return canvas;
+  return registerNativeIndexedCanvas(
+    canvas, indices, BATTLE_TILE, BATTLE_TILE, alpha,
+  );
 }
 
 function portraitCanvas(face, palette) {
@@ -5397,8 +5425,8 @@ export async function loadNativeScene(engine) {
       dialogueMarkerOther: indexedTile(mark, 0xa80, 24, 24, activePalette, 0),
       battleTextPointerHorizontal: indexedTile(mark, 0x196c0, 16, 16, activePalette, 0),
       battleTextPointerVertical: indexedTile(mark, 0x197c0, 16, 16, activePalette, 0),
-      moveHatch: checkerHatch(nativePaletteRgb(activePalette, 0x5a)),
-      scriptFlashHatch: checkerHatch(nativePaletteRgb(activePalette, 0x28)),
+      moveHatch: checkerHatch(nativePaletteRgb(activePalette, 0x5a), 0x5a),
+      scriptFlashHatch: checkerHatch(nativePaletteRgb(activePalette, 0x28), 0x28),
       attackCursor: indexedTile(mark, 0x0cc0, 48, 48, activePalette, 0),
       hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, activePalette, 0),
       targetPanelResources,

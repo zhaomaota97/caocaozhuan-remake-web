@@ -55,6 +55,8 @@
     "test:removal": "node ./web-native/tests/removal_browser.mjs",
     "test:removal-modes": "node ./web-native/tests/removal_modes_browser.mjs",
     "test:native-indexed-blend": "node ./web-native/tests/native_indexed_blend.mjs",
+    "test:palette-fade": "node ./web-native/tests/native_palette_fade.mjs",
+    "test:palette-fade-browser": "node ./web-native/tests/native_palette_fade_browser.mjs",
     "test:stat-settlement": "node ./web-native/tests/stat_settlement_browser.mjs",
     "test:victory-reward": "node ./web-native/tests/victory_reward.mjs",
     "test:victory-reward-browser": "node ./web-native/tests/victory_reward_browser.mjs",

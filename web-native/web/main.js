@@ -15,6 +15,10 @@ import {
   drawNativeScene,
   loadNativeScene,
 } from "./native-scene.js";
+import {
+  applyNativePaletteFade,
+  createNativePaletteIndexContext,
+} from "./native-palette-index.js";
 
 const STAGE_NAMES = [
   "press_video",
@@ -656,6 +660,8 @@ function drawPresentation(engine, loadedImages, nativeScene) {
   const clientHeight = engine._cc_engine_client_height();
   const stage = engine._cc_engine_stage();
   const presentationPath = engine.UTF8ToString(engine._cc_engine_presentation_asset());
+  const paletteBrightness = engine._cc_engine_story_palette_brightness();
+  let paletteIndexRecorder = null;
 
   context.save();
   context.beginPath();
@@ -697,17 +703,35 @@ function drawPresentation(engine, loadedImages, nativeScene) {
   }
   if (stage === 4 && nativeScene) {
     drawNativeScene(context, engine, nativeScene, clientX, clientY);
-  }
-
-  // 0x41E405 and 0x41E231 animate the indexed game palette, not the Win32
-  // non-client frame. Keep the caption, menu bar and application-menu popup
-  // outside this client-only black wash.
-  const paletteBrightness = engine._cc_engine_story_palette_brightness();
-  if (paletteBrightness < 100) {
-    context.fillStyle = `rgba(0, 0, 0, ${Math.max(0, 100 - paletteBrightness) / 100})`;
-    context.fillRect(clientX, clientY, clientWidth, clientHeight);
+    if (paletteBrightness < 100) {
+      paletteIndexRecorder = createNativePaletteIndexContext(
+        context, nativeScene.palette,
+      );
+      drawNativeScene(
+        paletteIndexRecorder.context, engine, nativeScene, clientX, clientY,
+      );
+    }
   }
   context.restore();
+
+  // 0x41E405/0x41E231 scale only palette entries 10..245. Fixed Windows
+  // system entries below and above that range stay at full intensity.
+  if (paletteBrightness < 100) {
+    if (paletteIndexRecorder) {
+      applyNativePaletteFade(
+        context,
+        paletteIndexRecorder.indices(),
+        clientX,
+        clientY,
+        clientWidth,
+        clientHeight,
+        paletteBrightness,
+      );
+    } else {
+      context.fillStyle = `rgba(0, 0, 0, ${Math.max(0, 100 - paletteBrightness) / 100})`;
+      context.fillRect(clientX, clientY, clientWidth, clientHeight);
+    }
+  }
 }
 
 function drawApplicationMenu(engine, loadedImages, pressed) {
