@@ -401,6 +401,18 @@ try {
     yesOffset: 10,
     noOffset: 96,
   });
+  const confirmAsset =
+    'assets/native-scene/native-dialog/save-confirm.png';
+  assert.equal(
+    await dialogRegionAssetDiff(page, confirmAsset, 0, 0, 0, 0, 198, 31),
+    0,
+    'save confirmation caption must use the native resource title and frame',
+  );
+  assert.equal(
+    await dialogRegionAssetDiff(page, confirmAsset, 0, 117, 0, 117, 198, 8),
+    0,
+    'save confirmation shell must use the native resource frame',
+  );
   const confirmDiff = await clientImageDiff(
     page,
     'assets/native-scene/native-dialog/save-confirm-client.png',

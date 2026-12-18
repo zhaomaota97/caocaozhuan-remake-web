@@ -4318,12 +4318,16 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
       );
       drawSaveSlotRows(context, engine, scene, x, y, resource, saveRows);
     } else if (resource === 340) {
-      drawSmallDialogFrame(
-        context, scene, x, y, width, height,
-        saveConfirmAction === 101 ? '保存' : '读取',
-      );
       const image = scene.nativeDialogs.saveConfirmClient;
       if (clientWidth === 182) {
+        // Resource 340 keeps the main application title. The full captured
+        // resource supplies the native caption, close-state layout and frame;
+        // the live client image is then overlaid with its recovered dynamic
+        // message and default-button state.
+        context.drawImage(
+          scene.nativeDialogs.saveConfirm,
+          x, y, width, height,
+        );
         context.drawImage(image, clientX, clientY, 182, 86);
         fillNativePattern(
           context,
@@ -4336,6 +4340,9 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
           0,
         );
       } else {
+        drawSmallDialogFrame(
+          context, scene, x, y, width, height, '三国志曹操传',
+        );
         fillNativePattern(
           context,
           saveListSurface(scene, 'dialogFace'),
