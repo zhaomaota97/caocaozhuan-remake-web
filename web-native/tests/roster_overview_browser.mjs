@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import {
+  nativeBattleUnitMovementResource,
+} from '../web/native-scene.js';
 
 const s00 = await readFile(new URL('../public/assets/native-scene/S_00.eex', import.meta.url));
 const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
@@ -277,6 +280,8 @@ try {
     { page: 3, datasetPage: '3', datasetResource: '205' },
     { page: 4, datasetPage: '4', datasetResource: '284' },
   ]);
+  await page.waitForFunction(() =>
+    window.caocaoWebTarget.scene.partySetup.ready());
 
   const unitInfoClassPage = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
@@ -288,6 +293,14 @@ try {
     return {
       page: engine._cc_engine_unit_info_page(),
       move: canvas.dataset.unitInfoClassMove,
+      movementResource: canvas.dataset.unitInfoMovementResource,
+      actorSlot: slot,
+      actorCategory: engine._cc_engine_story_battle_actor_native_byte(slot, 5),
+      unitId: engine._cc_engine_unit_info_unit_id(),
+      characterRecord: Array.from({ length: 0x48 }, (_, offset) =>
+        engine._cc_engine_story_character_byte(
+          engine._cc_engine_unit_info_unit_id(), offset,
+        ) & 0xff),
       expectedMove: String(engine._cc_engine_story_class_movement(classId)),
       ranks: canvas.dataset.unitInfoClassRanks,
       expectedRanks: [2, 4, 3, 5, 6]
@@ -300,6 +313,16 @@ try {
   assert.deepEqual(unitInfoClassPage, {
     page: 4,
     move: unitInfoClassPage.expectedMove,
+    movementResource: String(nativeBattleUnitMovementResource(
+      Uint8Array.from(unitInfoClassPage.characterRecord),
+      unitInfoClassPage.actorSlot,
+      unitInfoClassPage.actorCategory,
+      true,
+    )),
+    actorSlot: unitInfoClassPage.actorSlot,
+    actorCategory: unitInfoClassPage.actorCategory,
+    unitId: unitInfoClassPage.unitId,
+    characterRecord: unitInfoClassPage.characterRecord,
     expectedMove: unitInfoClassPage.expectedMove,
     ranks: unitInfoClassPage.expectedRanks,
     expectedRanks: unitInfoClassPage.expectedRanks,

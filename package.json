@@ -71,7 +71,8 @@
     "test:eex-predicates": "node ./web-native/tests/eex_predicates.mjs",
     "test:eex-execution": "node ./web-native/tests/eex_execution_opcodes.mjs",
     "test:eex-coverage": "node ./web-native/tests/eex_dispatch_coverage.mjs",
-    "test:audio-assets": "node ./web-native/tests/audio_assets.mjs"
+    "test:audio-assets": "node ./web-native/tests/audio_assets.mjs",
+    "test:unit-info-movement": "node ./web-native/tests/unit_info_movement_resource.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.1"

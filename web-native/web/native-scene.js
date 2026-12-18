@@ -231,6 +231,26 @@ function partySetupMovementResource(record) {
   }
 }
 
+// 0x477B62 applies a second resource-selection pass for the battle unit-info
+// dialog.  A base resource below 0x22 is expanded to three consecutive banks
+// and indexed by the live battle actor's +0x05 category; all other bases move
+// into the +0x44 bank.  This is separate from the resource-236 party setup,
+// which calls 0x406947 directly.
+export function nativeBattleUnitMovementResource(
+  record, actorSlot, actorCategory, battleMode,
+) {
+  const base = partySetupMovementResource(record);
+  if (base < 0x22) {
+    if (!battleMode || actorSlot < 0 || actorSlot > 0x72) {
+      return (base * 3) & 0xff;
+    }
+    // 0x43FC1A normalizes actor +5 to 0..3; 0x477B62 then clamps 3 to 2.
+    const normalized = (actorCategory & 0xff) < 4 ? actorCategory & 0xff : 0;
+    return (base * 3 + (normalized < 3 ? normalized : 2)) & 0xff;
+  }
+  return (base + 0x44) & 0xff;
+}
+
 function partySetupPrimaryAttribute(category) {
   if (category < 10 || category === 24) return 0;
   if (category < 14 || category === 25) return 2;
@@ -3580,6 +3600,7 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
   }
   if (resource === 284) {
     context.drawImage(assets.staticBackgrounds[1], x + 12, y + 154);
+    if (!scene.partySetup.ready()) void scene.partySetup.ensure();
     const move = template.controls.find((control) => control.id === 1018);
     const range = template.controls.find((control) => control.id === 1449);
     const drawOwnerBorder = (rect) => {
@@ -3609,10 +3630,14 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
     drawOwnerBorder(moveRect);
     drawOwnerBorder(rangeRect);
     drawCentered(moveRect, assets.movementBackground);
+    const movementResource = scene.partySetup.ready()
+      ? scene.partySetup.unitMovementResource(engine, view.unitId, view.slot)
+      : -1;
+    context.canvas.dataset.unitInfoMovementResource = String(movementResource);
     drawCentered(
       moveRect,
       scene.partySetup.ready()
-        ? scene.partySetup.unitMovementFrame(engine, view.unitId, false)
+        ? scene.partySetup.unitMovementFrame(engine, view.unitId, false, view.slot)
         : null,
     );
     drawCentered(rangeRect, scene.strategyRangeFrame('hit', view.attackRange));
@@ -5289,9 +5314,14 @@ export async function loadNativeScene(engine) {
     }
     return partySetupCanvasCache.get(key);
   };
-  const partySetupMovementFrame = (record, darkened) => {
+  const partySetupMovementFrame = (record, darkened, battleContext = null) => {
     if (!partyMovementContainer) return null;
-    const resource = partySetupMovementResource(record);
+    const resource = battleContext
+      ? nativeBattleUnitMovementResource(
+        record, battleContext.actorSlot, battleContext.actorCategory,
+        battleContext.battleMode,
+      )
+      : partySetupMovementResource(record);
     const key = `${resource}:${darkened ? 1 : 0}`;
     if (partySetupMovementCache.has(key)) return partySetupMovementCache.get(key);
     if (resource >= partyMovementContainer.count) return null;
@@ -6778,10 +6808,26 @@ export async function loadNativeScene(engine) {
       movementFrame(record, darkened) {
         return record ? partySetupMovementFrame(record, darkened) : null;
       },
-      unitMovementFrame(engine, unitId, darkened) {
-        return partySetupMovementFrame(
-          partySetupCharacterRecord(engine, unitId), darkened,
+      unitMovementResource(engine, unitId, actorSlot) {
+        const record = partySetupCharacterRecord(engine, unitId);
+        return nativeBattleUnitMovementResource(
+          record,
+          actorSlot,
+          actorSlot >= 0
+            ? engine._cc_engine_story_battle_actor_native_byte(actorSlot, 5)
+            : -1,
+          engine._cc_engine_story_scene_mode() === 3,
         );
+      },
+      unitMovementFrame(engine, unitId, darkened, actorSlot = -1) {
+        const record = partySetupCharacterRecord(engine, unitId);
+        return partySetupMovementFrame(record, darkened, {
+          actorSlot,
+          actorCategory: actorSlot >= 0
+            ? engine._cc_engine_story_battle_actor_native_byte(actorSlot, 5)
+            : -1,
+          battleMode: engine._cc_engine_story_scene_mode() === 3,
+        });
       },
       candidateSprite(record, visiblePosition, darkened, selected) {
         return partySetupCandidateSprite(
