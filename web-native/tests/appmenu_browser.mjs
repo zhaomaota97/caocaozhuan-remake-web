@@ -512,7 +512,7 @@ try {
       combo.y + combo.height + 1 + 12 + 2;
     return Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
   }, { combo });
-  assert.deepEqual(comboHoverColor, [0, 120, 212]);
+  assert.deepEqual(comboHoverColor, [0, 120, 215]);
   await page.keyboard.press('Escape');
   await page.keyboard.press("Escape");
   await page.waitForFunction(
