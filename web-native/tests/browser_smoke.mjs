@@ -181,7 +181,10 @@ try {
       ((y >> 3) * 80 + (x >> 3)) * 64 + (y & 7) * 8 + (x & 7)
     );
     const sample = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
-    const mapActual = sample(clientX + 100, clientY + 240);
+    const mapActual = sample(
+      clientX + 100,
+      clientY + engine._cc_engine_story_battle_view_top() + 200,
+    );
     const tailActual = sample(panelX + 336 + 2, panelY + 60);
     const rightPane = engine._cc_engine_story_dialogue_pane_right();
     const markerState = document.querySelector('#game-window').dataset.storyDialogueMarker;
@@ -235,8 +238,13 @@ try {
     });
     const rightBodyOrigin = document.querySelector('#game-window').dataset
       .storyDialogueTextOrigin;
-    engine._cc_engine_story_advance();
-    render();
+    for (let step = 0;
+      step < 8 && engine._cc_engine_story_dialogue_visible() &&
+      engine._cc_engine_story_dialogue_pane_right() !== 0;
+      step += 1) {
+      engine._cc_engine_story_advance();
+      render();
+    }
     const leftPanelX =
       engine._cc_engine_client_origin_x() + engine._cc_engine_story_dialogue_x();
     const leftPanelY =

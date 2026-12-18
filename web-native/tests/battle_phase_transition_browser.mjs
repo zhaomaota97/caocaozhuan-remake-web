@@ -212,18 +212,23 @@ try {
       aiSlotAfterHold,
       cameraBeforeWheel,
       cameraAfterWheel,
+      clientHeight: engine._cc_engine_client_height(),
     };
   });
 
   assert.deepEqual(phase.friendlyFirst, [0, 0, 1]);
-  assert.deepEqual(phase.friendlyRevealed, {
+  const {
+    clientHeight: friendlyRevealedClientHeight,
+    ...friendlyRevealedGeometry
+  } = phase.friendlyRevealed;
+  assert.deepEqual(friendlyRevealedGeometry, {
     spread: [0, 12, 13],
     showPhaseText: true,
     showTurnText: false,
     side: 0,
     phaseTextSize: 64,
-    clientHeight: 440,
   });
+  assert.equal(friendlyRevealedClientHeight, phase.clientHeight);
   assert.deepEqual(phase.friendlyTurnText, { showPhaseText: true, showTurnText: true });
   assert.equal(phase.friendlyClearing, true);
   assert.equal(phase.friendlyEnded, true);

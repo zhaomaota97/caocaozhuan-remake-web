@@ -35,6 +35,7 @@
     "test:playback-speed": "node ./web-native/tests/playback_speed_browser.mjs",
     "test:window-chrome": "node ./web-native/tests/window_chrome_browser.mjs",
     "test:cursor-wheel": "node ./web-native/tests/cursor_and_wheel_browser.mjs",
+    "test:viewport": "node ./web-native/tests/viewport_resize_browser.mjs",
     "test:action-menu": "node ./web-native/tests/action_menu_browser.mjs",
     "test:strategy-menu": "node ./web-native/tests/strategy_menu_browser.mjs",
     "test:item-menu": "node ./web-native/tests/item_menu_browser.mjs",

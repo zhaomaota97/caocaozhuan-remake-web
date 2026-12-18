@@ -234,6 +234,11 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\rules\class-attack-range
   '-Wl,--export=cc_engine_environment_keep_dialogue_open_enabled' `
   '-Wl,--export=cc_engine_environment_message_speed' `
   '-Wl,--export=cc_engine_environment_movement_speed' `
+  '-Wl,--export=cc_engine_set_host_viewport' `
+  '-Wl,--export=cc_engine_auto_maximized' `
+  '-Wl,--export=cc_engine_story_battle_view_width' `
+  '-Wl,--export=cc_engine_story_battle_view_height' `
+  '-Wl,--export=cc_engine_story_battle_view_top' `
   (Join-Path $sharedCore 'src\startup_application.cpp') `
   (Join-Path $sharedCore 'src\story_runtime.cpp') `
   (Join-Path $sharedCore 'src\story_runtime_state.cpp') `

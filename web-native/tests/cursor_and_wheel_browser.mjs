@@ -129,8 +129,10 @@ try {
     }
     const actor = active[0];
     if (!actor) throw new Error("Expected an interior active unit");
-    const maxCameraX = Math.max(0, engine._cc_engine_story_battle_width() * 48 - 640);
-    const maxCameraY = Math.max(0, engine._cc_engine_story_battle_height() * 48 - 400);
+    const viewWidth = engine._cc_engine_story_battle_view_width();
+    const viewHeight = engine._cc_engine_story_battle_view_height();
+    const maxCameraX = Math.max(0, engine._cc_engine_story_battle_width() * 48 - viewWidth);
+    const maxCameraY = Math.max(0, engine._cc_engine_story_battle_height() * 48 - viewHeight);
     const targetX = Math.max(0, Math.min(maxCameraX, (actor.x - 6) * 48));
     const targetY = Math.max(0, Math.min(maxCameraY, (actor.y - 4) * 48));
     for (let step = 0; step < 40 && engine._cc_engine_story_battle_camera_x() > targetX; step += 1) {
@@ -146,7 +148,8 @@ try {
       engine._cc_engine_story_scroll_battlefield(0, 1);
     }
     const clientX = actor.x * 48 - engine._cc_engine_story_battle_camera_x() + 24;
-    const clientY = 40 + actor.y * 48 - engine._cc_engine_story_battle_camera_y() + 24;
+    const clientY = engine._cc_engine_story_battle_view_top() +
+      actor.y * 48 - engine._cc_engine_story_battle_camera_y() + 24;
     engine._cc_engine_set_pointer(clientX, clientY);
     return {
       ...actor,
@@ -166,12 +169,18 @@ try {
     const cameraY = engine._cc_engine_story_battle_camera_y();
     const relativeX = (actor.x - Math.trunc(cameraX / 48)) & 0xff;
     const relativeY = (actor.y - Math.trunc(cameraY / 48)) & 0xff;
+    const viewWidth = engine._cc_engine_story_battle_view_width();
+    const viewHeight = engine._cc_engine_story_battle_view_height();
+    const halfWidth = Math.trunc(viewWidth / 0x60) & 0xff;
+    const halfHeight = Math.trunc(viewHeight / 0x60) & 0xff;
+    // The hover panel is the native two-cell default info panel.
+    const frameHeight = 2;
     return {
       hoverSlot: document.querySelector("#game-window").dataset.battleHoverPanel,
       cell: document.querySelector("#game-window").dataset.battleResourcePanelCell,
       expectedCell: `${
-        (relativeX + (relativeX < 6 ? 1 : -4)) & 0xff
-      },${(relativeY + (relativeY < 4 ? 0 : -1)) & 0xff}`,
+        (relativeX + (relativeX < halfWidth ? 1 : -4)) & 0xff
+      },${(relativeY + (relativeY < halfHeight ? 0 : -(frameHeight - 1))) & 0xff}`,
     };
   }, unitPoint);
   assert.equal(unitPanel.hoverSlot, String(unitPoint.slot));
@@ -191,9 +200,11 @@ try {
     const canvas = document.querySelector("#game-window");
     const engine = window.caocaoWebTarget.engine;
     const bounds = canvas.getBoundingClientRect();
+    const edgeX = engine._cc_engine_story_battle_view_width() - 8;
     return {
-      x: bounds.left + (engine._cc_engine_client_origin_x() + 632) * bounds.width / canvas.width,
+      x: bounds.left + (engine._cc_engine_client_origin_x() + edgeX) * bounds.width / canvas.width,
       y: bounds.top + (engine._cc_engine_client_origin_y() + 240) * bounds.height / canvas.height,
+      edgeX,
     };
   });
   await page.mouse.move(rightEdge.x, rightEdge.y);
@@ -208,7 +219,7 @@ try {
   });
   assert.equal(edgeFirst.mode, 2);
   assert.equal(edgeFirst.cameraX, 48);
-  assert.equal(edgeFirst.hoverX, Math.floor((632 + edgeFirst.cameraX) / 48));
+  assert.equal(edgeFirst.hoverX, Math.floor((rightEdge.edgeX + edgeFirst.cameraX) / 48));
 
   await page.waitForTimeout(240);
   const edgeRepeated = await page.evaluate(() => {
@@ -222,11 +233,14 @@ try {
   assert.equal(edgeRepeated.mode, 2);
   assert.ok(edgeRepeated.cameraX >= 144, `edge timer stopped at ${edgeRepeated.cameraX}`);
   assert.equal(edgeRepeated.cameraX % 48, 0);
-  assert.equal(edgeRepeated.hoverX, Math.floor((632 + edgeRepeated.cameraX) / 48));
+  assert.equal(edgeRepeated.hoverX, Math.floor((rightEdge.edgeX + edgeRepeated.cameraX) / 48));
 
   await page.mouse.move(rightEdge.x - 300, rightEdge.y);
   const directions = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
+    const viewWidth = engine._cc_engine_story_battle_view_width();
+    const viewHeight = engine._cc_engine_story_battle_view_height();
+    const viewTop = engine._cc_engine_story_battle_view_top();
     const sample = () => ({
       mode: engine._cc_engine_story_cursor_mode(),
       cameraX: engine._cc_engine_story_battle_camera_x(),
@@ -239,33 +253,47 @@ try {
     const left = sample();
     engine._cc_engine_set_pointer(320, 240);
     engine._cc_engine_story_scroll_battlefield(0, 1);
-    engine._cc_engine_set_pointer(320, 44);
+    engine._cc_engine_set_pointer(320, viewTop + 4);
     const top = sample();
     engine._cc_engine_set_pointer(320, 240);
     engine._cc_engine_story_scroll_battlefield(0, 1);
-    engine._cc_engine_set_pointer(320, 436);
+    engine._cc_engine_set_pointer(320, viewTop + viewHeight - 4);
     const bottom = sample();
     engine._cc_engine_set_pointer(320, 240);
     engine._cc_engine_story_scroll_battlefield(-1, -1);
-    engine._cc_engine_set_pointer(636, 436);
+    engine._cc_engine_set_pointer(viewWidth - 4, viewTop + viewHeight - 4);
     const bottomRight = sample();
     render();
-    return { left, top, bottom, bottomRight };
+    return { left, top, bottom, bottomRight, viewTop };
   });
   assert.equal(directions.left.mode, 6);
   assert.equal(directions.left.hoverX, Math.floor((4 + directions.left.cameraX) / 48));
   assert.equal(directions.top.mode, 4);
-  assert.equal(directions.top.hoverY, Math.floor((44 - 40 + directions.top.cameraY) / 48));
+  assert.equal(
+    directions.top.hoverY,
+    Math.floor((4 + directions.top.cameraY) / 48),
+  );
   assert.equal(directions.bottom.mode, 8);
-  assert.equal(directions.bottom.hoverY, Math.floor((436 - 40 + directions.bottom.cameraY) / 48));
+  assert.equal(
+    directions.bottom.hoverY,
+    Math.floor(
+      (await page.evaluate(
+        () => window.caocaoWebTarget.engine._cc_engine_story_battle_view_height(),
+      ) - 4 + directions.bottom.cameraY) / 48,
+    ),
+  );
   assert.equal(directions.bottomRight.mode, 9);
   assert.equal(
     directions.bottomRight.hoverX,
-    Math.floor((636 + directions.bottomRight.cameraX) / 48),
+    Math.floor((await page.evaluate(
+      () => window.caocaoWebTarget.engine._cc_engine_story_battle_view_width(),
+    ) - 4 + directions.bottomRight.cameraX) / 48),
   );
   assert.equal(
     directions.bottomRight.hoverY,
-    Math.floor((436 - 40 + directions.bottomRight.cameraY) / 48),
+    Math.floor((await page.evaluate(
+      () => window.caocaoWebTarget.engine._cc_engine_story_battle_view_height(),
+    ) - 4 + directions.bottomRight.cameraY) / 48),
   );
 
   const wheelPoint = { x: rightEdge.x - 300, y: rightEdge.y };
@@ -274,7 +302,11 @@ try {
     const engine = window.caocaoWebTarget.engine;
     return {
       cameraY: engine._cc_engine_story_battle_camera_y(),
-      maxY: Math.max(0, engine._cc_engine_story_battle_height() * 48 - 400),
+      maxY: Math.max(
+        0,
+        engine._cc_engine_story_battle_height() * 48 -
+          engine._cc_engine_story_battle_view_height(),
+      ),
     };
   });
   if (beforeWheel.cameraY === beforeWheel.maxY) {
@@ -290,10 +322,14 @@ try {
     return {
       cameraY: engine._cc_engine_story_battle_camera_y(),
       hoverY: engine._cc_engine_story_battle_hover_y(),
+      viewTop: engine._cc_engine_story_battle_view_top(),
     };
   });
   assert.equal(wheelAfter.cameraY, wheelBefore + 48);
-  assert.equal(wheelAfter.hoverY, Math.floor((200 + wheelAfter.cameraY) / 48));
+  assert.equal(
+    wheelAfter.hoverY,
+    Math.floor((240 - wheelAfter.viewTop + wheelAfter.cameraY) / 48),
+  );
 
   await page.keyboard.press("F10");
   await page.waitForFunction(

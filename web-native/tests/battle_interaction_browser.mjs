@@ -222,9 +222,9 @@ try {
     }
     const expected = {
       panelX,
-      panelY: panelY + 40,
+      panelY: panelY + engine._cc_engine_story_battle_view_top(),
       captureX,
-      captureY: captureY + 40,
+      captureY: captureY + engine._cc_engine_story_battle_view_top(),
       orientation,
     };
     const panel = canvas.dataset.storyDialoguePanel.split(',').map(Number);
@@ -313,10 +313,11 @@ try {
   assert.equal(battleText.layout, 'battle-text');
   assert.deepEqual(battleText.actual, battleText.expected);
   assert.ok(
-    battleText.actual.panelX >= 0 && battleText.actual.panelY >= 40 &&
-      battleText.actual.panelX + 432 <= 640 &&
-      battleText.actual.panelY + 96 <= 440,
-    `0x42CB6D panel must lie inside the 640x400 battlefield ${JSON.stringify(battleText)}`,
+    battleText.actual.panelX >= 0 && battleText.actual.panelY >= 56 &&
+      battleText.actual.panelX + 432 <=
+        await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_story_battle_view_width()) &&
+      battleText.actual.panelY + 96 <= 601,
+    `0x42CB6D panel must lie inside the resized battlefield ${JSON.stringify(battleText)}`,
   );
   assert.equal(
     battleText.actualSurface.join(','),
@@ -343,8 +344,11 @@ try {
       engine._cc_engine_story_test_begin_battle_message(pointer, unit, unit);
       render();
       const panel = canvas.dataset.storyDialoguePanel?.split(',').map(Number);
+      const viewTop = engine._cc_engine_story_battle_view_top();
+      const viewWidth = engine._cc_engine_story_battle_view_width();
+      const viewHeight = engine._cc_engine_story_battle_view_height();
       const visible = panel && panel[0] >= 0 && panel[1] >= 0 &&
-        panel[0] + 432 <= 640 && panel[1] + 96 <= 440;
+        panel[0] + 432 <= viewWidth && panel[1] + 96 <= viewTop + viewHeight;
       if (engine._cc_engine_story_dialogue_pane_right() === targetPaneRight && visible) break;
     }
     engine._free(pointer);
@@ -401,20 +405,22 @@ try {
       break;
     }
     if (slot >= 0) {
-      const maxCameraX = Math.max(0, engine._cc_engine_story_battle_width() * 48 - 640);
-      const maxCameraY = Math.max(0, engine._cc_engine_story_battle_height() * 48 - 400);
+      const viewWidth = engine._cc_engine_story_battle_view_width();
+      const viewHeight = engine._cc_engine_story_battle_view_height();
+      const maxCameraX = Math.max(0, engine._cc_engine_story_battle_width() * 48 - viewWidth);
+      const maxCameraY = Math.max(0, engine._cc_engine_story_battle_height() * 48 - viewHeight);
       const targetCameraX = Math.max(0, Math.min(maxCameraX, (worldX - 6) * 48));
       const targetCameraY = Math.max(0, Math.min(maxCameraY, (worldY - 4) * 48));
-      while (engine._cc_engine_story_battle_camera_x() > targetCameraX) {
+      for (let step = 0; step < 100 && engine._cc_engine_story_battle_camera_x() > targetCameraX; step += 1) {
         engine._cc_engine_story_scroll_battlefield(-1, 0);
       }
-      while (engine._cc_engine_story_battle_camera_x() < targetCameraX) {
+      for (let step = 0; step < 100 && engine._cc_engine_story_battle_camera_x() < targetCameraX; step += 1) {
         engine._cc_engine_story_scroll_battlefield(1, 0);
       }
-      while (engine._cc_engine_story_battle_camera_y() > targetCameraY) {
+      for (let step = 0; step < 100 && engine._cc_engine_story_battle_camera_y() > targetCameraY; step += 1) {
         engine._cc_engine_story_scroll_battlefield(0, -1);
       }
-      while (engine._cc_engine_story_battle_camera_y() < targetCameraY) {
+      for (let step = 0; step < 100 && engine._cc_engine_story_battle_camera_y() < targetCameraY; step += 1) {
         engine._cc_engine_story_scroll_battlefield(0, 1);
       }
     }
@@ -427,7 +433,8 @@ try {
       ) * bounds.width / canvas.width,
       y: bounds.top + (
         y * 48 - engine._cc_engine_story_battle_camera_y() +
-        engine._cc_engine_client_origin_y() + 40 + 24
+        engine._cc_engine_client_origin_y() +
+        engine._cc_engine_story_battle_view_top() + 24
       ) * bounds.height / canvas.height,
     });
     return { slot, worldX, worldY, point: point(worldX, worldY) };
@@ -492,6 +499,9 @@ try {
     const originY = engine._cc_engine_story_battle_actor_y(slot);
     let result = null;
     let bestDistance = -1;
+    const viewWidth = engine._cc_engine_story_battle_view_width();
+    const viewHeight = engine._cc_engine_story_battle_view_height();
+    const viewTop = engine._cc_engine_story_battle_view_top();
     for (let index = 0; index < width * height; index += 1) {
       if (engine._cc_engine_story_battle_move_cell(index) === 0) continue;
       const x = index % width;
@@ -499,7 +509,7 @@ try {
       if (x === originX && y === originY) continue;
       const viewX = x * 48 - engine._cc_engine_story_battle_camera_x();
       const viewY = y * 48 - engine._cc_engine_story_battle_camera_y();
-      if (viewX < 0 || viewX >= 640 || viewY < 0 || viewY >= 400) continue;
+      if (viewX < 0 || viewX >= viewWidth || viewY < 0 || viewY >= viewHeight) continue;
       const distance = Math.abs(x - originX) + Math.abs(y - originY);
       if (distance <= bestDistance) continue;
       bestDistance = distance;
@@ -516,7 +526,7 @@ try {
         ) * bounds.width / canvas.width,
         y: bounds.top + (
           viewY +
-          engine._cc_engine_client_origin_y() + 40 + 24
+          engine._cc_engine_client_origin_y() + viewTop + 24
         ) * bounds.height / canvas.height,
       };
     }

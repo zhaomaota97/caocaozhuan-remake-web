@@ -1040,6 +1040,7 @@ async function start() {
   };
 
   const render = () => {
+    engine._cc_engine_set_host_viewport(window.innerWidth, window.innerHeight);
     syncCanvasGeometry();
     syncVideo();
     pollAudio(engine);
@@ -1385,6 +1386,7 @@ async function start() {
   };
 
   const frame = (time) => {
+    engine._cc_engine_set_host_viewport(window.innerWidth, window.innerHeight);
     const now = nativePlaybackNowMs(time);
     if (battleEntryTransition) {
       canvas.dataset.battleEntryTransition = '1';

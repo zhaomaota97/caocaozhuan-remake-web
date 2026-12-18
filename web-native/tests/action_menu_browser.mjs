@@ -101,7 +101,8 @@ async function selectFirstActor(page) {
       return {
         slot, worldX: x, worldY: y,
         clientX: x * 48 - engine._cc_engine_story_battle_camera_x() + 24,
-        clientY: y * 48 - engine._cc_engine_story_battle_camera_y() + 64,
+        clientY: y * 48 - engine._cc_engine_story_battle_camera_y() +
+          engine._cc_engine_story_battle_view_top() + 24,
       };
     }
     return null;
@@ -160,9 +161,12 @@ try {
   assert.equal(opened.phase, 3);
   assert.equal(opened.visible, 1);
   assert.equal(opened.moveCells, 0);
-  const expectedX = selected.worldX * 48 -
-    (await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_story_battle_camera_x())) +
-    (selected.worldX * 48 - (await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_story_battle_camera_x())) < 320 ? 64 : -105);
+  const menuPlacement = await page.evaluate((worldX) => ({
+    cameraX: window.caocaoWebTarget.engine._cc_engine_story_battle_camera_x(),
+    viewWidth: window.caocaoWebTarget.engine._cc_engine_story_battle_view_width(),
+  }), selected.worldX);
+  const relativeX = selected.worldX * 48 - menuPlacement.cameraX;
+  const expectedX = relativeX + (relativeX < menuPlacement.viewWidth / 2 ? 64 : -105);
   assert.equal(opened.x, expectedX);
 
   const beforeHover = await page.evaluate(() => {

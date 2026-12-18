@@ -961,6 +961,39 @@ void StoryRuntime::set_environment_behavior(
   movement_speed_ = std::clamp(movement_speed, 0, 2);
 }
 
+void StoryRuntime::set_client_size(std::int32_t width,
+                                   std::int32_t height) noexcept {
+  const auto bounded_width = std::max(kClientWidth, width);
+  const auto bounded_height = std::max(kClientHeight, height);
+  const auto view_width = bounded_width - kBattleViewportRightInset;
+  const auto view_height = bounded_height - kBattleViewportTop;
+  if (view_width == battle_view_width_ && view_height == battle_view_height_ &&
+      bounded_width == client_width_ && bounded_height == client_height_) {
+    return;
+  }
+  client_width_ = bounded_width;
+  client_height_ = bounded_height;
+  battle_view_width_ = view_width;
+  battle_view_height_ = view_height;
+  // 0x47BF83 resizes the parent surface and then commits the clamped camera
+  // through 0x454B7E. Hover state outside the resized map viewport is stale.
+  battle_camera_x_ = std::clamp(
+      battle_camera_x_, 0,
+      std::max(0, static_cast<std::int32_t>(battle_width_) * 0x30 -
+                      battle_view_width_));
+  battle_camera_y_ = std::clamp(
+      battle_camera_y_, 0,
+      std::max(0, static_cast<std::int32_t>(battle_height_) * 0x30 -
+                      battle_view_height_));
+  if (pointer_x_ < 0 || pointer_x_ >= battle_view_width_ ||
+      pointer_y_ < kBattleViewportTop ||
+      pointer_y_ >= kBattleViewportTop + battle_view_height_) {
+    battle_hover_x_ = -1;
+    battle_hover_y_ = -1;
+    battle_hover_slot_ = -1;
+  }
+}
+
 void StoryRuntime::set_battle_map(std::uint16_t width,
                                   std::uint16_t height) noexcept {
   battle_width_ = width;
@@ -1652,13 +1685,15 @@ void StoryRuntime::initialize_battle_camera() noexcept {
   if (focus.first < 0) focus = scan(0x23, 0x73);
   if (focus.first < 0) return;
   constexpr int kTileSize = 0x30;
-  constexpr int kVisibleColumns = 640 / kTileSize;
-  constexpr int kVisibleRows = 400 / kTileSize;
-  const auto max_x = std::max(0, static_cast<int>(battle_width_) * kTileSize - 640);
-  const auto max_y = std::max(0, static_cast<int>(battle_height_) * kTileSize - 400);
-  battle_camera_x_ = std::clamp((focus.first - kVisibleColumns / 2) * kTileSize,
+  const auto visible_columns = battle_view_width_ / kTileSize;
+  const auto visible_rows = battle_view_height_ / kTileSize;
+  const auto max_x = std::max(
+      0, static_cast<int>(battle_width_) * kTileSize - battle_view_width_);
+  const auto max_y = std::max(
+      0, static_cast<int>(battle_height_) * kTileSize - battle_view_height_);
+  battle_camera_x_ = std::clamp((focus.first - visible_columns / 2) * kTileSize,
                                 0, max_x);
-  battle_camera_y_ = std::clamp((focus.second - kVisibleRows / 2) * kTileSize,
+  battle_camera_y_ = std::clamp((focus.second - visible_rows / 2) * kTileSize,
                                 0, max_y);
 }
 
@@ -1696,8 +1731,10 @@ void StoryRuntime::update_battle_camera(std::uint8_t direction) noexcept {
       {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
   const auto delta = kDirections[direction & 3];
   constexpr int kTileSize = 0x30;
-  const auto max_x = std::max(0, static_cast<int>(battle_width_) * kTileSize - 640);
-  const auto max_y = std::max(0, static_cast<int>(battle_height_) * kTileSize - 400);
+  const auto max_x = std::max(
+      0, static_cast<int>(battle_width_) * kTileSize - battle_view_width_);
+  const auto max_y = std::max(
+      0, static_cast<int>(battle_height_) * kTileSize - battle_view_height_);
   battle_camera_x_ = std::clamp(battle_camera_x_ + delta[0] * kTileSize, 0, max_x);
   battle_camera_y_ = std::clamp(battle_camera_y_ + delta[1] * kTileSize, 0, max_y);
 }
@@ -1709,9 +1746,11 @@ void StoryRuntime::set_battle_camera(std::int32_t x,
   // controller; the SmallMap host supplies an already 6-pixel-snapped rect.
   constexpr std::int32_t kTileSize = 0x30;
   const auto max_x = std::max(
-      0, static_cast<std::int32_t>(battle_width_) * kTileSize - 640);
+      0, static_cast<std::int32_t>(battle_width_) * kTileSize -
+             battle_view_width_);
   const auto max_y = std::max(
-      0, static_cast<std::int32_t>(battle_height_) * kTileSize - 400);
+      0, static_cast<std::int32_t>(battle_height_) * kTileSize -
+             battle_view_height_);
   battle_camera_x_ = std::clamp(x, 0, max_x);
   battle_camera_y_ = std::clamp(y, 0, max_y);
   battle_camera_steps_.clear();
@@ -1725,8 +1764,8 @@ std::vector<StoryBattleCameraStep> StoryRuntime::battle_camera_path(
   // shift. 0x45503F instead centers the target and clamps the viewport to the
   // battlefield. Both call 0x454CEF, whose commit steps are at most four cells.
   constexpr std::int32_t kTileSize = 0x30;
-  constexpr std::int32_t kColumns = kClientWidth / kTileSize;
-  constexpr std::int32_t kRows = 400 / kTileSize;
+  const auto columns = battle_view_width_ / kTileSize;
+  const auto rows = battle_view_height_ / kTileSize;
   std::vector<StoryBattleCameraStep> steps;
   if (battle_width_ == 0 || battle_height_ == 0) return steps;
 
@@ -1735,19 +1774,19 @@ std::vector<StoryBattleCameraStep> StoryRuntime::battle_camera_path(
   std::int32_t destination_x = current_x;
   std::int32_t destination_y = current_y;
   if (center) {
-    destination_x = std::max(0, target_x - kColumns / 2);
-    destination_y = std::max(0, target_y - kRows / 2);
-    if (destination_x + kColumns > battle_width_) {
-      destination_x = std::max(0, static_cast<int>(battle_width_) - kColumns);
+    destination_x = std::max(0, target_x - columns / 2);
+    destination_y = std::max(0, target_y - rows / 2);
+    if (destination_x + columns > battle_width_) {
+      destination_x = std::max(0, static_cast<int>(battle_width_) - columns);
     }
-    if (destination_y + kRows > battle_height_) {
-      destination_y = std::max(0, static_cast<int>(battle_height_) - kRows);
+    if (destination_y + rows > battle_height_) {
+      destination_y = std::max(0, static_cast<int>(battle_height_) - rows);
     }
   } else {
     while (target_x < destination_x) --destination_x;
-    while (destination_x + kColumns <= target_x) ++destination_x;
+    while (destination_x + columns <= target_x) ++destination_x;
     while (target_y < destination_y) --destination_y;
-    while (destination_y + kRows <= target_y) ++destination_y;
+    while (destination_y + rows <= target_y) ++destination_y;
   }
 
   auto step_x = current_x;
@@ -3844,15 +3883,15 @@ void StoryRuntime::open_battle_strategy_menu() noexcept {
 void StoryRuntime::layout_battle_strategy_menu() noexcept {
   constexpr std::int32_t kItemHeight = 17;
   constexpr std::int32_t kItemTop = 18;
-  constexpr std::int32_t kMaximumRows = 400 / kItemHeight;
+  const auto maximum_rows = battle_view_height_ / kItemHeight;
   constexpr std::int32_t kBaseListWidth = 239;
   constexpr std::int32_t kBaseListHeight = 240;
   constexpr std::int32_t kBaseWindowWidth = 248;
   constexpr std::int32_t kBaseWindowHeight = 293;
   const auto requested_rows = battle_strategy_menu_count();
-  auto rows = std::min(requested_rows, kMaximumRows);
+  auto rows = std::min(requested_rows, maximum_rows);
   rows = std::max(rows, 5);
-  const bool scroll = requested_rows > kMaximumRows;
+  const bool scroll = requested_rows > maximum_rows;
   const auto client_width = kBaseListWidth - 2;
   const auto client_height = kBaseListHeight - 2;
   const auto delta_x = scroll ? -0x10 : 0;
@@ -3870,16 +3909,16 @@ void StoryRuntime::layout_battle_strategy_menu() noexcept {
   const auto projected_y = static_cast<std::int32_t>(actor.y) * 0x30 -
                            battle_camera_y_;
   battle_strategy_menu_x_ =
-      projected_x < kClientWidth / 2
+      projected_x < battle_view_width_ / 2
           ? projected_x + 0x40
           : projected_x - battle_strategy_menu_width_ - 0x10;
   auto local_y = projected_y -
                  (battle_strategy_menu_height_ - 0x30) / 2;
-  if (local_y + battle_strategy_menu_height_ > 400) {
-    local_y = 400 - battle_strategy_menu_height_;
+  if (local_y + battle_strategy_menu_height_ > battle_view_height_) {
+    local_y = battle_view_height_ - battle_strategy_menu_height_;
   }
   local_y = std::max(local_y, 0);
-  battle_strategy_menu_y_ = 40 + local_y;
+  battle_strategy_menu_y_ = kBattleViewportTop + local_y;
 }
 
 void StoryRuntime::close_battle_strategy_menu(bool restore_action_menu) noexcept {
@@ -3915,9 +3954,9 @@ void StoryRuntime::open_battle_strategy_detail(std::int32_t client_x,
   // 0x46F9BA selects the cursor side, subtracts a vertically proportional
   // amount and clamps only the vertical position to the 640x440 client.
   battle_strategy_detail_x_ =
-      client_x >= kClientWidth / 2 ? client_x - kWindowWidth : client_x;
-  auto detail_y = client_y - client_y * kWindowHeight / kClientHeight;
-  detail_y = std::clamp(detail_y, 0, kClientHeight - kWindowHeight);
+      client_x >= client_width_ / 2 ? client_x - kWindowWidth : client_x;
+  auto detail_y = client_y - client_y * kWindowHeight / client_height_;
+  detail_y = std::clamp(detail_y, 0, client_height_ - kWindowHeight);
   battle_strategy_detail_y_ = detail_y;
   battle_strategy_detail_visible_ = true;
   battle_strategy_detail_confirm_hovered_ = false;
@@ -4025,9 +4064,9 @@ void StoryRuntime::update_battle_strategy_target_hover(
   battle_hover_y_ = -1;
   battle_hover_slot_ = -1;
   cursor_mode_ = battle_strategy_target_shape_ & 0x7f;
-  const auto battlefield_y = client_y - 40;
-  if (client_x < 0 || client_x >= 640 || battlefield_y < 0 ||
-      battlefield_y >= 400) {
+  const auto battlefield_y = client_y - kBattleViewportTop;
+  if (client_x < 0 || client_x >= battle_view_width_ || battlefield_y < 0 ||
+      battlefield_y >= battle_view_height_) {
     return;
   }
   const auto world_x = (client_x + battle_camera_x_) / 0x30;
@@ -4878,17 +4917,19 @@ void StoryRuntime::prepare_battle_action_menu() noexcept {
   auto menu_x = static_cast<std::int32_t>(actor.x) * 0x30 - battle_camera_x_;
   // 0x45B9BB anchors on opposite sides of the viewport's horizontal midpoint.
   constexpr std::int32_t kMenuWindowWidth = 89;
-  if (menu_x < kClientWidth / 2) menu_x += 0x40;
+  if (menu_x < battle_view_width_ / 2) menu_x += 0x40;
   else menu_x -= kMenuWindowWidth + 0x10;
   auto menu_y = static_cast<std::int32_t>(actor.y) * 0x30 - battle_camera_y_;
   // The recovered parent-client coordinate subtracts half the 122-pixel window
   // after accounting for the selected 48-pixel cell.
   constexpr std::int32_t kMenuWindowHeight = 122;
   menu_y -= (kMenuWindowHeight - 0x30) / 2;
-  if (menu_y + kMenuWindowHeight > 400) menu_y = 400 - kMenuWindowHeight;
+  if (menu_y + kMenuWindowHeight > battle_view_height_) {
+    menu_y = battle_view_height_ - kMenuWindowHeight;
+  }
   if (menu_y < 0) menu_y = 0;
   battle_action_menu_x_ = menu_x;
-  battle_action_menu_y_ = 40 + menu_y;
+  battle_action_menu_y_ = kBattleViewportTop + menu_y;
   battle_action_menu_hovered_ = -1;
   battle_action_menu_pressed_ = -1;
   battle_action_menu_visible_ = true;
@@ -4967,9 +5008,13 @@ void StoryRuntime::finish_battle_movement_step() noexcept {
   battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] =
       static_cast<std::uint8_t>(battle_selected_slot_);
   if (actor.x * 0x30 < battle_camera_x_) update_battle_camera(3);
-  if ((actor.x + 1) * 0x30 > battle_camera_x_ + 640) update_battle_camera(1);
+  if ((actor.x + 1) * 0x30 > battle_camera_x_ + battle_view_width_) {
+    update_battle_camera(1);
+  }
   if (actor.y * 0x30 < battle_camera_y_) update_battle_camera(0);
-  if ((actor.y + 1) * 0x30 > battle_camera_y_ + 400) update_battle_camera(2);
+  if ((actor.y + 1) * 0x30 > battle_camera_y_ + battle_view_height_) {
+    update_battle_camera(2);
+  }
   battle_actor_draw_x_ = actor.x * 0x30;
   battle_actor_draw_y_ = actor.y * 0x30;
   ++battle_path_offset_;
@@ -6697,9 +6742,9 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
       battle_action_menu_hovered_ = -1;
       battle_strategy_menu_hovered_row_ = -1;
       battle_strategy_menu_cancel_hovered_ = false;
-      const auto battlefield_y = client_y - 40;
-      if (client_x >= 0 && client_x < 640 && battlefield_y >= 0 &&
-          battlefield_y < 400) {
+      const auto battlefield_y = client_y - kBattleViewportTop;
+      if (client_x >= 0 && client_x < battle_view_width_ && battlefield_y >= 0 &&
+          battlefield_y < battle_view_height_) {
         const auto world_x = (client_x + battle_camera_x_) / 0x30;
         const auto world_y = (battlefield_y + battle_camera_y_) / 0x30;
         if (world_x >= 0 && world_y >= 0 && world_x < battle_width_ &&
@@ -6791,8 +6836,9 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
       }
       return;
     }
-    const auto battlefield_y = client_y - 40;
-    if (client_x >= 0 && client_x < 640 && battlefield_y >= 0 && battlefield_y < 400) {
+    const auto battlefield_y = client_y - kBattleViewportTop;
+    if (client_x >= 0 && client_x < battle_view_width_ &&
+        battlefield_y >= 0 && battlefield_y < battle_view_height_) {
       // 0x454709 derives the four edge bands before 0x454003 materializes the
       // hover cache. Compute the edge mode from the current camera, commit at
       // most one camera cell, then derive the cell from the committed camera so
@@ -6800,13 +6846,15 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
       std::int32_t vertical = 0;
       std::int32_t horizontal = 0;
       if (client_x < 0x30 && battle_camera_x_ > 0) vertical = 6;
-      if (client_x >= 640 - 0x30 &&
-          battle_camera_x_ < std::max(0, battle_width_ * 0x30 - 640)) {
+      if (client_x >= battle_view_width_ - 0x30 &&
+          battle_camera_x_ <
+              std::max(0, battle_width_ * 0x30 - battle_view_width_)) {
         vertical = 2;
       }
       if (battlefield_y < 0x30 && battle_camera_y_ > 0) horizontal = 4;
-      if (battlefield_y >= 400 - 0x30 &&
-          battle_camera_y_ < std::max(0, battle_height_ * 0x30 - 400)) {
+      if (battlefield_y >= battle_view_height_ - 0x30 &&
+          battle_camera_y_ <
+              std::max(0, battle_height_ * 0x30 - battle_view_height_)) {
         horizontal = 8;
       }
       if (vertical != 0 && horizontal != 0) {
@@ -6841,10 +6889,10 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
   }
   choice_hovered_ = -1;
   if (!choice_visible_ || choice_pending_ >= 0 || choice_reveal_stage() != 0) return;
-  constexpr std::int32_t panel_x = (kClientWidth >> 1) - 0xd8;
-  constexpr std::int32_t panel_y = (kClientHeight >> 1) - 0x30;
-  constexpr std::int32_t text_x = ((panel_x + 0x70) >> 3) << 3;
-  constexpr std::int32_t text_y = panel_y + 0x1d;
+  const auto panel_x = (client_width_ >> 1) - 0xd8;
+  const auto panel_y = (client_height_ >> 1) - 0x30;
+  const std::int32_t text_x = ((panel_x + 0x70) >> 3) << 3;
+  const std::int32_t text_y = panel_y + 0x1d;
   constexpr std::int32_t text_width = 0x120;
   constexpr std::int32_t row_height = 0x12;
   constexpr std::int32_t row_advance = 0x14;
@@ -11751,11 +11799,13 @@ void StoryRuntime::advance_motion_tick() noexcept {
       motion_.segment_progress = 0;
       motion_.segment_active = true;
       if (motion_.segment_target_x < battle_camera_x_) update_battle_camera(3);
-      if (motion_.segment_target_x + 0x30 > battle_camera_x_ + 640) {
+      if (motion_.segment_target_x + 0x30 >
+          battle_camera_x_ + battle_view_width_) {
         update_battle_camera(1);
       }
       if (motion_.segment_target_y < battle_camera_y_) update_battle_camera(0);
-      if (motion_.segment_target_y + 0x30 > battle_camera_y_ + 400) {
+      if (motion_.segment_target_y + 0x30 >
+          battle_camera_y_ + battle_view_height_) {
         update_battle_camera(2);
       }
     }
@@ -13104,13 +13154,13 @@ std::uint32_t StoryRuntime::party_selection_selected_identity(
 std::int32_t StoryRuntime::dialogue_panel_x() const noexcept {
   // 0x42D5F1 places the 432-pixel active-character panel at +0x10 when the
   // left pane owns the portrait, otherwise at client-width - 0x1C0.
-  if (!dialogue_character_active_) return (kClientWidth >> 1) - 0xa0;
-  return dialogue_left_pane_ ? 0x10 : kClientWidth - 0x1c0;
+  if (!dialogue_character_active_) return (client_width_ >> 1) - 0xa0;
+  return dialogue_left_pane_ ? 0x10 : client_width_ - 0x1c0;
 }
 
 std::int32_t StoryRuntime::dialogue_panel_y() const noexcept {
   if (!dialogue_character_active_) {
-    return ((kClientHeight - 0x5a) >> 1) - 0x10;
+    return ((client_height_ - 0x5a) >> 1) - 0x10;
   }
   // 0x42D5F1 resolves the active character through 0x4289F8 and reads the
   // matched MARK record's signed screen Y at +0x20. When that actor lies below
@@ -13119,11 +13169,11 @@ std::int32_t StoryRuntime::dialogue_panel_y() const noexcept {
       static_cast<std::uint16_t>(dialogue_character_unit_ | 0x1000u);
   for (const auto& effect : story_map_effects_) {
     if (effect.active && effect.identity == identity) {
-      if (((kClientHeight - 0x28) >> 1) < effect.screen_y) return 0x38;
+      if (((client_height_ - 0x28) >> 1) < effect.screen_y) return 0x38;
       break;
     }
   }
-  return kClientHeight - 0x70;
+  return client_height_ - 0x70;
 }
 
 std::int32_t StoryRuntime::dialogue_panel_width() const noexcept {

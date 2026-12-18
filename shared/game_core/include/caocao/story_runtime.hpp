@@ -222,6 +222,11 @@ class StoryRuntime {
   static constexpr std::size_t kItemDiscoveryCount = 0x6c;
   static constexpr std::int32_t kClientWidth = 640;
   static constexpr std::int32_t kClientHeight = 440;
+  // 0x451AB5 initializes the battlefield viewport at (0, 0x38) with the
+  // size passed by the surface owner. At the native 640x440 client that is
+  // 624x384; WM_SIZE replaces these two dimensions with the resized client.
+  static constexpr std::int32_t kBattleViewportTop = 0x38;
+  static constexpr std::int32_t kBattleViewportRightInset = 0x10;
 
   bool load(const std::uint8_t* data, std::size_t size, std::string* error = nullptr);
   bool load_scenario_targets(const std::uint8_t* data, std::size_t size,
@@ -237,6 +242,11 @@ class StoryRuntime {
   void set_environment_behavior(bool keep_dialogue_open,
                                 std::int32_t message_speed,
                                 std::int32_t movement_speed) noexcept;
+  void set_client_size(std::int32_t width, std::int32_t height) noexcept;
+  std::int32_t client_width() const noexcept { return client_width_; }
+  std::int32_t client_height() const noexcept { return client_height_; }
+  std::int32_t battle_view_width() const noexcept { return battle_view_width_; }
+  std::int32_t battle_view_height() const noexcept { return battle_view_height_; }
   bool keep_dialogue_open() const noexcept { return keep_dialogue_open_; }
   std::int32_t message_speed() const noexcept { return message_speed_; }
   std::int32_t movement_speed() const noexcept { return movement_speed_; }
@@ -1978,6 +1988,10 @@ class StoryRuntime {
   std::uint32_t battle_attack_rng_state_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};
+  std::int32_t client_width_{kClientWidth};
+  std::int32_t client_height_{kClientHeight};
+  std::int32_t battle_view_width_{kClientWidth - kBattleViewportRightInset};
+  std::int32_t battle_view_height_{kClientHeight - kBattleViewportTop};
   bool battle_data_loaded_{false};
   std::vector<std::uint8_t> combat_data_;
   bool combat_data_loaded_{false};

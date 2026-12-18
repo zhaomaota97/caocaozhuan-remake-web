@@ -48,6 +48,27 @@ std::int32_t cc_engine_client_origin_x() noexcept { return g_application.client_
 
 std::int32_t cc_engine_client_origin_y() noexcept { return g_application.client_origin_y(); }
 
+EMSCRIPTEN_KEEPALIVE void cc_engine_set_host_viewport(
+    std::int32_t width, std::int32_t height) noexcept {
+  g_application.set_host_viewport(width, height);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_auto_maximized() noexcept {
+  return g_application.auto_maximized() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_view_width() noexcept {
+  return g_application.story().battle_view_width();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_view_height() noexcept {
+  return g_application.story().battle_view_height();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_view_top() noexcept {
+  return caocao::game::StoryRuntime::kBattleViewportTop;
+}
+
 std::int32_t cc_engine_menu_x() noexcept { return g_application.application_menu_rect().x; }
 
 std::int32_t cc_engine_menu_y() noexcept { return g_application.application_menu_rect().y; }

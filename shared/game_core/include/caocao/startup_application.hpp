@@ -65,6 +65,7 @@ class StartupApplication {
   void set_screen_metrics(std::int32_t width, std::int32_t height,
                           std::int32_t window_x,
                           std::int32_t window_y) noexcept;
+  void set_host_viewport(std::int32_t width, std::int32_t height) noexcept;
   void pointer_down() noexcept;
   void pointer_up() noexcept;
   void pointer_double_click() noexcept;
@@ -305,6 +306,7 @@ class StartupApplication {
   bool environment_auto_maximize_enabled() const noexcept {
     return environment_settings_.auto_maximize;
   }
+  bool auto_maximized() const noexcept { return auto_maximized_; }
   bool environment_auto_minimap_enabled() const noexcept {
     return environment_settings_.auto_minimap;
   }
@@ -406,6 +408,7 @@ class StartupApplication {
   void keep_editor_selection_visible() noexcept;
   void adjust_editor_attack_range(std::int32_t delta) noexcept;
   void reset_editor_attack_ranges() noexcept;
+  void sync_client_surface() noexcept;
 
   struct EnvironmentSettings {
     bool music{true};
@@ -439,6 +442,11 @@ class StartupApplication {
   std::int32_t screen_height_{0};
   std::int32_t screen_window_x_{0};
   std::int32_t screen_window_y_{0};
+  std::int32_t host_viewport_width_{0};
+  std::int32_t host_viewport_height_{0};
+  std::int32_t client_width_{kStartupClientWidth};
+  std::int32_t client_height_{kStartupClientHeight};
+  bool auto_maximized_{false};
   std::int32_t native_dialog_resource_{0};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};

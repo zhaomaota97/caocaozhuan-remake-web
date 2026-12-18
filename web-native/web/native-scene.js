@@ -17,9 +17,15 @@ const ACTOR_RESOURCES = new Map([
 ]);
 
 const BATTLE_TILE = 48;
-const BATTLE_VIEW_WIDTH = 640;
-const BATTLE_VIEW_HEIGHT = 400;
-const BATTLE_VIEW_TOP = 40;
+function battleViewWidth(engine) {
+  return engine._cc_engine_story_battle_view_width?.() ?? 624;
+}
+function battleViewHeight(engine) {
+  return engine._cc_engine_story_battle_view_height?.() ?? 384;
+}
+function battleViewTop(engine) {
+  return engine._cc_engine_story_battle_view_top?.() ?? 0x38;
+}
 const BATTLE_PHASE_HATCH_CACHE = new Map();
 const BATTLE_CONDITION_PATTERN_CACHE = new Map();
 const NATIVE_BATTLE_END_GBK = Uint8Array.from([
@@ -5916,14 +5922,14 @@ export async function loadNativeScene(engine) {
     const pixelCount = layout.width * layout.height;
     if (imageOffset === undefined || imageOffset + pixelCount > raw.length) return false;
     const primary = raw.subarray(imageOffset, imageOffset + pixelCount);
-    const left = clientX + Math.trunc((BATTLE_VIEW_WIDTH - layout.width) / 2 + event.x);
-    const top = clientY + BATTLE_VIEW_TOP +
-      Math.trunc((BATTLE_VIEW_HEIGHT - layout.height) / 2 + event.y);
+    const left = clientX + Math.trunc((battleViewWidth(engine) - layout.width) / 2 + event.x);
+    const top = clientY + battleViewTop(engine) +
+      Math.trunc((battleViewHeight(engine) - layout.height) / 2 + event.y);
     const clipLeft = Math.max(clientX, left);
-    const clipTop = Math.max(clientY + BATTLE_VIEW_TOP, top);
-    const clipRight = Math.min(clientX + BATTLE_VIEW_WIDTH, left + layout.width);
+    const clipTop = Math.max(clientY + battleViewTop(engine), top);
+    const clipRight = Math.min(clientX + battleViewWidth(engine), left + layout.width);
     const clipBottom = Math.min(
-      clientY + BATTLE_VIEW_TOP + BATTLE_VIEW_HEIGHT,
+      clientY + battleViewTop(engine) + battleViewHeight(engine),
       top + layout.height,
     );
     const clipWidth = clipRight - clipLeft;
@@ -6043,13 +6049,13 @@ export async function loadNativeScene(engine) {
     const left = clientX + Math.trunc(centerX - layout.width / 2 + event.x);
     const top = clientY + Math.trunc(centerY - layout.height / 2 + event.y);
     const clipLeft = Math.max(clientX, left);
-    const clipTop = Math.max(clientY + BATTLE_VIEW_TOP, top);
+    const clipTop = Math.max(clientY + battleViewTop(engine), top);
     const clipRight = Math.min(
-      clientX + BATTLE_VIEW_WIDTH,
+      clientX + battleViewWidth(engine),
       left + layout.width,
     );
     const clipBottom = Math.min(
-      clientY + BATTLE_VIEW_TOP + BATTLE_VIEW_HEIGHT,
+      clientY + battleViewTop(engine) + battleViewHeight(engine),
       top + layout.height,
     );
     const clipWidth = clipRight - clipLeft;
@@ -6148,7 +6154,7 @@ export async function loadNativeScene(engine) {
     if (!raw || !layout) return false;
     const centerX = request.x * BATTLE_TILE -
       engine._cc_engine_story_battle_camera_x() + BATTLE_TILE / 2;
-    const centerY = BATTLE_VIEW_TOP + request.y * BATTLE_TILE -
+    const centerY = battleViewTop(engine) + request.y * BATTLE_TILE -
       engine._cc_engine_story_battle_camera_y() + BATTLE_TILE / 2;
     let previousTick = Math.trunc(nativePlaybackNowMs() / 50);
     try {
@@ -6354,16 +6360,16 @@ export async function loadNativeScene(engine) {
       const size = engine._cc_engine_story_battle_opening_text_size();
       const raw = engine.HEAPU8.slice(pointer, pointer + size);
       const viewX = clientX;
-      const viewY = clientY + 40;
+      const viewY = clientY + battleViewTop(engine);
       context.save();
       context.beginPath();
-      context.rect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+      context.rect(viewX, viewY, battleViewWidth(engine), battleViewHeight(engine));
       context.clip();
       // 0x451CEA installs the native alternating 0x1F overlay before the
       // paired edge columns and final top-to-bottom rows reveal the view.
       const overlay = nativePaletteRgb(activePalette, 0x1f);
       context.fillStyle = battleConditionPattern(context, overlay);
-      context.fillRect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+      context.fillRect(viewX, viewY, battleViewWidth(engine), battleViewHeight(engine));
 
       // 0x41ECF8 advances the shared client rectangle by 2 then 1 pixels for
       // the 0x18/0x15 passes. The final 0x41E9B4 bitmap starts at (3,3).
@@ -6374,8 +6380,8 @@ export async function loadNativeScene(engine) {
         mask.cacheKey = cacheKey;
         battleOpeningMaskCache.set(cacheKey, mask);
       }
-      const x = viewX + Math.trunc((BATTLE_VIEW_WIDTH - mask.width) / 2);
-      const y = viewY + Math.trunc((BATTLE_VIEW_HEIGHT - mask.height) / 2);
+      const x = viewX + Math.trunc((battleViewWidth(engine) - mask.width) / 2);
+      const y = viewY + Math.trunc((battleViewHeight(engine) - mask.height) / 2);
       for (const [paletteIndex, offset] of [[0x18, 2], [0x15, 3], [0x12, 3]]) {
         const rgb = nativePaletteRgb(activePalette, paletteIndex);
         context.drawImage(
@@ -6404,9 +6410,9 @@ export async function loadNativeScene(engine) {
       );
       const textOffset = remainder === 0 ? 0x18 : remainder === 1 ? 0x10 : 0x20;
       const panelWidth = groups * 0x30;
-      const originY = clientY + 40;
-      const panelX = clientX + Math.trunc((BATTLE_VIEW_WIDTH - panelWidth) / 2);
-      const panelY = originY + Math.trunc(BATTLE_VIEW_HEIGHT / 2 - 0x30);
+      const originY = clientY + battleViewTop(engine);
+      const panelX = clientX + Math.trunc((battleViewWidth(engine) - panelWidth) / 2);
+      const panelY = originY + Math.trunc(battleViewHeight(engine) / 2 - 0x30);
       drawPanel(context, this, panelX, panelY, panelWidth, 0x30);
 
       const font = conditionFonts.get(32);
@@ -6427,7 +6433,7 @@ export async function loadNativeScene(engine) {
       const viewWidth = Math.max(0, engine._cc_engine_story_battle_width() * BATTLE_TILE) || 640;
       const viewHeight = Math.max(0, engine._cc_engine_story_battle_height() * BATTLE_TILE) || 400;
       const left = clientX + Math.trunc(viewWidth / 2) - 0x138;
-      const top = clientY + 40 + Math.trunc(viewHeight / 2) - 0x88;
+      const top = clientY + battleViewTop(engine) + Math.trunc(viewHeight / 2) - 0x88;
       const right = left + 0x270;
       const bottom = top + 0x180;
       const phase = engine._cc_engine_story_duel_phase();
@@ -6553,7 +6559,7 @@ export async function loadNativeScene(engine) {
       }
       context.restore();
       context.canvas.dataset.storyDuelWindow = [
-        left - clientX, top - clientY - 40, 0x270, 0x180,
+        left - clientX, top - clientY - battleViewTop(engine), 0x270, 0x180,
       ].join(',');
       context.canvas.dataset.storyDuelPhase = String(phase);
       context.canvas.dataset.storyDuelLogo = logo ? '1' : duelLogoIndices === null ? 'pending' : '0';
@@ -6592,8 +6598,9 @@ export async function loadNativeScene(engine) {
       const mask = makeBattlePhaseTextMask(
         text, 0x40, phaseFonts, titleFont, phaseGbkCodes,
       );
-      const x = clientX + Math.trunc((640 - mask.width) / 2);
-      const y = clientY + Math.trunc((40 + 440 - mask.height) / 2);
+      const x = clientX + Math.trunc((battleViewWidth(engine) - mask.width) / 2);
+      const y = clientY + battleViewTop(engine) +
+        Math.trunc((battleViewHeight(engine) - mask.height) / 2);
       // 0x40B940 draws the same 64-pixel mask with native palette entries
       // 0x18/0x15/0x12 at offsets 2/1/0. NativePaletteRgb retains the exact
       // Pmpalet order instead of approximating the banner colours in CSS.
@@ -6612,16 +6619,16 @@ export async function loadNativeScene(engine) {
     drawBattleCondition(context, engine, clientX, clientY) {
       if (!engine._cc_engine_story_battle_condition_visible()) return false;
       const viewX = clientX;
-      const viewY = clientY + 40;
+      const viewY = clientY + battleViewTop(engine);
       context.save();
       context.beginPath();
-      context.rect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+      context.rect(viewX, viewY, battleViewWidth(engine), battleViewHeight(engine));
       context.clip();
       // 0x451CEA installs the 48x48 alternating 0x1F mask used by the native
       // victory-condition panel before the battlefield strips are redrawn.
       const overlay = nativePaletteRgb(activePalette, 0x1f);
       context.fillStyle = battleConditionPattern(context, overlay);
-      context.fillRect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+      context.fillRect(viewX, viewY, battleViewWidth(engine), battleViewHeight(engine));
 
       const rowCount = engine._cc_engine_story_battle_condition_row_count();
       for (let index = 0; index < rowCount; index += 1) {
@@ -6899,20 +6906,20 @@ function drawBattlePhaseTransition(
   const width = (last - first + 1) * BATTLE_TILE;
   context.save();
   context.beginPath();
-  context.rect(left, clientY + 40, width, transition.rows * BATTLE_TILE);
+  context.rect(left, clientY + battleViewTop(engine), width, transition.rows * BATTLE_TILE);
   context.clip();
   if (!transition.clearing) {
     context.fillStyle = battlePhaseHatch(
       context,
       paletteColor(scene, transition.hatchColor),
     );
-    context.fillRect(left, clientY + 40, width, transition.rows * BATTLE_TILE);
+    context.fillRect(left, clientY + battleViewTop(engine), width, transition.rows * BATTLE_TILE);
   }
   if (transition.showPhaseText) {
     const phaseLabel = transition.side === 1 ? '敌方行动' : '我方行动';
     const phaseHeight = transition.phaseTextSize ?? 48;
-    const clientHeight = transition.clientHeight ?? BATTLE_VIEW_HEIGHT;
-    const phaseX = (BATTLE_VIEW_WIDTH - scene.battlePhaseTextMask(
+    const clientHeight = transition.clientHeight ?? battleViewHeight(engine);
+    const phaseX = (battleViewWidth(engine) - scene.battlePhaseTextMask(
       phaseLabel, phaseHeight,
     ).width) / 2;
     // 0x41E9B4 centers the phase mask in the complete client rectangle.
@@ -6935,7 +6942,7 @@ function drawBattlePhaseTransition(
       // before centering the turn label in the remaining full-client rect.
       const turnTop = 0x10 + phaseHeight * 2;
       const turnMask = scene.battlePhaseTextMask(turnLabel, phaseHeight);
-      const turnX = (BATTLE_VIEW_WIDTH - turnMask.width) / 2;
+      const turnX = (battleViewWidth(engine) - turnMask.width) / 2;
       const turnY = (turnTop + clientHeight - phaseHeight) / 2;
       for (const [colorIndex, offset] of [[0x1f, 2], [0x18, 1], [0x12, 0]]) {
         drawBattlePhaseText(
@@ -7003,10 +7010,10 @@ function rewardItemNameBytes(engine, itemId) {
 function drawBattleRewardItemCard(
   context, engine, scene, clientX, clientY, itemId, top,
 ) {
-  const half = Math.trunc(BATTLE_VIEW_WIDTH / 2);
+  const half = Math.trunc(battleViewWidth(engine) / 2);
   const left = half - 0x78;
   const right = half + 0x78;
-  const originY = clientY + 40;
+  const originY = clientY + battleViewTop(engine);
   for (let tile = 0; tile < 5; tile += 1) {
     context.drawImage(scene.panelTile, clientX + left + tile * 0x30, originY + top);
   }
@@ -7040,7 +7047,7 @@ function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
   const itemIds = [0, 1, 2]
     .map((index) => engine._cc_engine_story_victory_reward_item_id(index))
     .filter((itemId) => itemId !== 0xff);
-  const originY = clientY + 40;
+  const originY = clientY + battleViewTop(engine);
   const revealDuration = 220;
   const restoreDuration = 140;
   const stageElapsed = Math.max(0, elapsed - revealDuration);
@@ -7048,7 +7055,7 @@ function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
 
   context.save();
   context.beginPath();
-  context.rect(clientX, originY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.rect(clientX, originY, battleViewWidth(engine), battleViewHeight(engine));
   context.clip();
   context.imageSmoothingEnabled = false;
 
@@ -7065,7 +7072,7 @@ function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
       }
       if (!visible) {
         context.fillRect(
-          clientX + column * BATTLE_TILE, originY, BATTLE_TILE, BATTLE_VIEW_HEIGHT,
+          clientX + column * BATTLE_TILE, originY, BATTLE_TILE, battleViewHeight(engine),
         );
       }
     }
@@ -7075,13 +7082,13 @@ function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
     const title = fullCampaign ? NATIVE_CAMPAIGN_END_GBK : NATIVE_BATTLE_END_GBK;
     drawBattleGbkText(
       context, scene, title, 48, clientX, originY,
-      BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT,
+      battleViewWidth(engine), battleViewHeight(engine),
       [[0x18, 2], [0x15, 1], [0x12, 0]],
     );
     if (stageElapsed >= 1000) {
       drawBattleGbkText(
         context, scene, nativeRewardAmountBytes(amount), 48,
-        clientX, originY + 192, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT - 192,
+        clientX, originY + 192, battleViewWidth(engine), battleViewHeight(engine) - 192,
         [[0xad, 2], [0x25, 1], [0x43, 0]],
       );
     }
@@ -7090,7 +7097,7 @@ function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
   if (!fullCampaign && itemIds.length > 0 && stageElapsed >= 5000) {
     drawBattleGbkText(
       context, scene, NATIVE_WAR_REWARDS_GBK, 48,
-      clientX, originY, BATTLE_VIEW_WIDTH, 208,
+      clientX, originY, battleViewWidth(engine), 208,
       [[0x3a, 2], [0x37, 1], [0x12, 0]],
     );
     const firstTop = itemIds.length < 3 ? 248 : 152;
@@ -7113,7 +7120,7 @@ function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
     context.fillStyle = battlePhaseHatch(context, paletteColor(scene, 0x1f));
     if (restoredRows < rows) {
       context.fillRect(
-        clientX, originY, BATTLE_VIEW_WIDTH,
+        clientX, originY, battleViewWidth(engine),
         (rows - restoredRows) * BATTLE_TILE,
       );
     }
@@ -7148,12 +7155,13 @@ function drawStoryHeaderLabel(context, scene, engine, x, y, width, pointer, leng
 
 function drawStoryToolbar(context, engine, scene, x, y) {
   const toolbar = scene.toolbar;
+  const toolbarWidth = engine._cc_engine_client_width();
   context.fillStyle = '#f0f0f0';
-  context.fillRect(x, y, 640, 40);
+  context.fillRect(x, y, toolbarWidth, 40);
   context.fillStyle = '#a0a0a0';
-  context.fillRect(x, y, 640, 1);
+  context.fillRect(x, y, toolbarWidth, 1);
   context.fillStyle = '#ffffff';
-  context.fillRect(x, y + 1, 640, 1);
+  context.fillRect(x, y + 1, toolbarWidth, 1);
   context.fillRect(x, y + 4, 1, 1);
   context.fillStyle = '#a0a0a0';
   context.fillRect(x + 270, y + 4, 1, 18);
@@ -7350,7 +7358,7 @@ function battleDialogueLayout(engine, paneRight) {
   // 0x42CB6D's live actor branch subtracts the native camera cell at view
   // +0x04/+0x08, then translates the result by the battlefield client origin
   // at +0x3C/+0x40. In the browser that client origin is the game client at
-  // (0, BATTLE_VIEW_TOP), not the camera itself.
+  // (0, battleViewTop(engine)), not the camera itself.
   const columns = engine._cc_engine_story_battle_width() & 0xff;
   const rows = engine._cc_engine_story_battle_height() & 0xff;
   const halfColumns = Math.trunc(columns / 2) & 0xff;
@@ -7401,9 +7409,9 @@ function battleDialogueLayout(engine, paneRight) {
   return {
     slot,
     panelX,
-    panelY: panelY + BATTLE_VIEW_TOP,
+    panelY: panelY + battleViewTop(engine),
     captureX,
-    captureY: captureY + BATTLE_VIEW_TOP,
+    captureY: captureY + battleViewTop(engine),
     horizontal: paneRight ? 0 : 0x50,
     orientation,
   };
@@ -7613,8 +7621,8 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
 
 function drawChoice(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_choice_visible()) return;
-  const panelX = clientX + (640 >> 1) - 0xd8;
-  const panelY = clientY + (440 >> 1) - 0x30;
+  const panelX = clientX + (engine._cc_engine_client_width() >> 1) - 0xd8;
+  const panelY = clientY + (engine._cc_engine_client_height() >> 1) - 0x30;
   // 0x42DE12 passes ((centerX - 0x68) >> 3) to 0x42C8B0. That routine
   // converts the cell coordinate back with input.x * 8, so the first glyph is
   // at the aligned text-surface origin and receives no extra eight-pixel inset.
@@ -7750,7 +7758,7 @@ function drawScriptBattleRectangleFlash(context, engine, scene, clientX, clientY
       context.drawImage(
         scene.scriptFlashHatch,
         clientX + x * BATTLE_TILE - camera.x,
-        clientY + 40 + y * BATTLE_TILE - camera.y,
+        clientY + battleViewTop(engine) + y * BATTLE_TILE - camera.y,
       );
     }
   }
@@ -7763,19 +7771,25 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   };
   context.save();
   context.beginPath();
-  context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.rect(
+    clientX, clientY + battleViewTop(engine),
+    battleViewWidth(engine), battleViewHeight(engine),
+  );
   context.clip();
   if (scene.battleMap) {
     context.drawImage(
       scene.battleMap,
       clientX - camera.x,
-      clientY + 40 - camera.y,
+      clientY + battleViewTop(engine) - camera.y,
       scene.battleMap.width,
       scene.battleMap.height,
     );
   } else {
     context.fillStyle = '#000';
-    context.fillRect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+    context.fillRect(
+      clientX, clientY + battleViewTop(engine),
+      battleViewWidth(engine), battleViewHeight(engine),
+    );
   }
 
   const battlePhase = engine._cc_engine_story_battle_phase();
@@ -7799,7 +7813,7 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
         context.drawImage(
           scene.scriptFlashHatch,
           clientX + x * BATTLE_TILE - camera.x,
-          clientY + 40 + y * BATTLE_TILE - camera.y,
+          clientY + battleViewTop(engine) + y * BATTLE_TILE - camera.y,
         );
       }
     }
@@ -7809,7 +7823,7 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
       for (let x = 0; x < battleWidth; x += 1) {
         const index = y * battleWidth + x;
         const drawX = clientX + x * BATTLE_TILE - camera.x;
-        const drawY = clientY + 40 + y * BATTLE_TILE - camera.y;
+        const drawY = clientY + battleViewTop(engine) + y * BATTLE_TILE - camera.y;
         if (engine._cc_engine_story_battle_move_cell(index) !== 0) {
           context.drawImage(scene.moveHatch, drawX, drawY);
         }
@@ -7822,7 +7836,7 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
         const index = y * battleWidth + x;
         if (engine._cc_engine_story_battle_attack_cell(index) === 0) continue;
         const drawX = clientX + x * BATTLE_TILE - camera.x;
-        const drawY = clientY + 40 + y * BATTLE_TILE - camera.y;
+        const drawY = clientY + battleViewTop(engine) + y * BATTLE_TILE - camera.y;
         context.drawImage(scene.attackCursor, drawX, drawY);
       }
     }
@@ -7834,7 +7848,7 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
     context.drawImage(
       scene.hoverCursor,
       clientX + hoverX * BATTLE_TILE - camera.x,
-      clientY + 40 + hoverY * BATTLE_TILE - camera.y,
+      clientY + battleViewTop(engine) + hoverY * BATTLE_TILE - camera.y,
     );
   }
   context.restore();
@@ -7922,7 +7936,8 @@ function drawBattleIdleActor(context, engine, scene, slot, clientX, clientY, cam
   const image = frames[frame];
   if (!image) return false;
   const x = clientX + engine._cc_engine_story_battle_actor_x(slot) * BATTLE_TILE - cameraX;
-  const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(slot) * BATTLE_TILE - cameraY;
+  const y = clientY + battleViewTop(engine) +
+    engine._cc_engine_story_battle_actor_y(slot) * BATTLE_TILE - cameraY;
   const flags = engine._cc_engine_story_battle_actor_flags(slot);
   if ((flags & 8) !== 0 && [4, 5, 8].includes(frame)) {
     drawMirroredImage(context, image, x, y, BATTLE_TILE, BATTLE_TILE);
@@ -7950,7 +7965,10 @@ function drawBattleAttackPresentation(context, engine, scene, clientX, clientY) 
   const attackerVisual = engine._cc_engine_story_battle_attack_attacker_visual();
   context.save();
   context.beginPath();
-  context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.rect(
+    clientX, clientY + battleViewTop(engine),
+    battleViewWidth(engine), battleViewHeight(engine),
+  );
   context.clip();
   context.imageSmoothingEnabled = false;
   let frameReady = 0;
@@ -7971,7 +7989,8 @@ function drawBattleAttackPresentation(context, engine, scene, clientX, clientY) 
     if (image) {
       const x = clientX + engine._cc_engine_story_battle_actor_x(defenderSlot) * BATTLE_TILE - cameraX +
         engine._cc_engine_story_battle_attack_defender_offset_x();
-      const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(defenderSlot) * BATTLE_TILE - cameraY +
+      const y = clientY + battleViewTop(engine) +
+        engine._cc_engine_story_battle_actor_y(defenderSlot) * BATTLE_TILE - cameraY +
         engine._cc_engine_story_battle_attack_defender_offset_y();
       if (defenderDirection === 1) {
         drawMirroredImage(context, image, x, y, BATTLE_TILE, BATTLE_TILE);
@@ -7992,7 +8011,8 @@ function drawBattleAttackPresentation(context, engine, scene, clientX, clientY) 
     const frame = engine._cc_engine_story_battle_attack_attacker_frame();
     if (frames?.[frame]) {
       const x = clientX + engine._cc_engine_story_battle_actor_x(attackerSlot) * BATTLE_TILE - cameraX;
-      const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(attackerSlot) * BATTLE_TILE - cameraY;
+      const y = clientY + battleViewTop(engine) +
+        engine._cc_engine_story_battle_actor_y(attackerSlot) * BATTLE_TILE - cameraY;
       context.drawImage(frames[frame], x, y);
       frameReady |= 4;
     }
@@ -8007,7 +8027,8 @@ function drawBattleAttackPresentation(context, engine, scene, clientX, clientY) 
     );
     if (image) {
       const x = clientX + engine._cc_engine_story_battle_actor_x(attackerSlot) * BATTLE_TILE - cameraX - 8;
-      const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(attackerSlot) * BATTLE_TILE - cameraY - 8;
+      const y = clientY + battleViewTop(engine) +
+        engine._cc_engine_story_battle_actor_y(attackerSlot) * BATTLE_TILE - cameraY - 8;
       if (attackerDirection === 1) {
         drawMirroredImage(context, image, x, y, 64, 64);
       } else {
@@ -8091,10 +8112,14 @@ function drawBattleRemoval(context, engine, scene, clientX, clientY) {
   const cameraX = engine._cc_engine_story_battle_camera_x();
   const cameraY = engine._cc_engine_story_battle_camera_y();
   const x = clientX + engine._cc_engine_story_battle_actor_x(slot) * BATTLE_TILE - cameraX;
-  const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(slot) * BATTLE_TILE - cameraY;
+  const y = clientY + battleViewTop(engine) +
+    engine._cc_engine_story_battle_actor_y(slot) * BATTLE_TILE - cameraY;
   context.save();
   context.beginPath();
-  context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.rect(
+    clientX, clientY + battleViewTop(engine),
+    battleViewWidth(engine), battleViewHeight(engine),
+  );
   context.clip();
   context.imageSmoothingEnabled = false;
   let ready = 0;
@@ -8931,7 +8956,7 @@ function nativeTargetPanelItemValue(
 
 function nativeProjectBattleViewportCoordinate(
   sourceX, sourceY, width, height, objectX, objectY, objectId,
-  cameraX, cameraY,
+  cameraX, cameraY, viewWidth, viewHeight,
 ) {
   const cameraCellX = Math.trunc(cameraX / BATTLE_TILE);
   const cameraCellY = Math.trunc(cameraY / BATTLE_TILE);
@@ -8939,8 +8964,8 @@ function nativeProjectBattleViewportCoordinate(
   let y = (((sourceY & 0xff) - cameraCellY) & 0xff);
   const oldX = x;
   const oldY = y;
-  const halfWidth = Math.trunc(BATTLE_VIEW_WIDTH / 0x60) & 0xff;
-  const halfHeight = Math.trunc(BATTLE_VIEW_HEIGHT / 0x60) & 0xff;
+  const halfWidth = Math.trunc(viewWidth / 0x60) & 0xff;
+  const halfHeight = Math.trunc(viewHeight / 0x60) & 0xff;
   const step = (width & 0xff) > 0x7f ? (width & 0xff) - 0x100 : width & 0xff;
   if ((objectId & 0xff) === 0xff) {
     x = (x + (x < halfWidth ? 1 : -step)) & 0xff;
@@ -8960,7 +8985,7 @@ function nativeProjectBattleViewportCoordinate(
       x = (x - (step + 1)) & 0xff;
     } else if (
       halfWidth <= oldX &&
-      width < Math.trunc(BATTLE_VIEW_WIDTH / BATTLE_TILE) - oldX
+      width < Math.trunc(viewWidth / BATTLE_TILE) - oldX
     ) {
       x = (x + step + 1) & 0xff;
     }
@@ -8972,7 +8997,7 @@ function nativeProjectBattleViewportCoordinate(
         ) break coordinateLoop;
         if (halfHeight <= oldY) break;
         y = (y + 1) & 0xff;
-        if (Math.trunc(BATTLE_VIEW_HEIGHT / BATTLE_TILE) <= y + height) {
+        if (Math.trunc(viewHeight / BATTLE_TILE) <= y + height) {
           break coordinateLoop;
         }
       }
@@ -9018,9 +9043,10 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
     targetX, targetY, 4, frameHeight,
     targetX, targetY, objectSelector,
     cameraX, cameraY,
+    battleViewWidth(engine), battleViewHeight(engine),
   );
   const frameX = clientX + frameCellX * BATTLE_TILE;
-  const frameY = clientY + 40 + frameCellY * BATTLE_TILE;
+  const frameY = clientY + battleViewTop(engine) + frameCellY * BATTLE_TILE;
   const frameWidth = 4 * BATTLE_TILE;
   const framePixelHeight = frameHeight * BATTLE_TILE;
   const key = `${panelKey}:${frameCellX}:${frameCellY}:${frameHeight}:${framePhase}`;
@@ -9958,7 +9984,10 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   const battleMode = sceneMode === 3;
   if (battleMode && (scene.battleEntryTitlePending || scene.battleEntryTitle)) {
     context.fillStyle = '#f0f0f0';
-    context.fillRect(clientX, clientY, 640, 440);
+    context.fillRect(
+      clientX, clientY,
+      engine._cc_engine_client_width(), engine._cc_engine_client_height(),
+    );
     if (scene.battleEntryTitle) {
       context.drawImage(scene.battleEntryTitle, clientX, clientY);
     }
@@ -9986,7 +10015,9 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     ).catch((error) => {
       context.canvas.dataset.sceneBackgroundError = String(error);
     });
-    if (scene.background) context.drawImage(scene.background, clientX, clientY + 40);
+    if (scene.background) {
+      context.drawImage(scene.background, clientX, clientY + battleViewTop(engine));
+    }
   }
   const actors = [];
   for (let index = 0; index < 16; index += 1) {
@@ -10032,7 +10063,10 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   actors.sort((left, right) => left.x + left.y - (right.x + right.y));
   context.save();
   context.beginPath();
-  context.rect(clientX, clientY + 40, 640, 400);
+  context.rect(
+    clientX, clientY + battleViewTop(engine),
+    battleViewWidth(engine), battleViewHeight(engine),
+  );
   context.clip();
   for (const actor of actors) {
     const bank = scene.getActorBank(actor.unit, actor.direction);
@@ -10117,12 +10151,17 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     const mirrored = (actor.flags & 8) !== 0 && [4, 5, 8].includes(frameIndex);
     if (mirrored) {
       context.save();
-      context.translate(clientX + actor.x + BATTLE_TILE, clientY + 40 + actor.y);
+      context.translate(
+        clientX + actor.x + BATTLE_TILE,
+        clientY + battleViewTop(engine) + actor.y,
+      );
       context.scale(-1, 1);
       context.drawImage(frame, 0, 0);
       context.restore();
     } else {
-      context.drawImage(frame, clientX + actor.x, clientY + 40 + actor.y);
+      context.drawImage(
+        frame, clientX + actor.x, clientY + battleViewTop(engine) + actor.y,
+      );
     }
   }
   drawScriptBattleRectangleFlash(

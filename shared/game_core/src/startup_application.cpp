@@ -508,6 +508,11 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   environment_combo_hovered_option_ = -1;
   environment_settings_ = {};
   environment_draft_ = environment_settings_;
+  client_width_ = kStartupClientWidth;
+  client_height_ = kStartupClientHeight;
+  host_viewport_width_ = 0;
+  host_viewport_height_ = 0;
+  auto_maximized_ = false;
   queued_command_ = 0;
   audio_head_ = 0;
   audio_count_ = 0;
@@ -515,6 +520,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   story_.set_environment_behavior(environment_settings_.keep_dialogue_open,
                                   environment_settings_.message_speed,
                                   environment_settings_.movement_speed);
+  story_.set_client_size(client_width_, client_height_);
   story_selector_ = 0;
   queued_story_selector_ = -1;
   story_completion_handled_ = false;
@@ -560,6 +566,7 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
       queue_completed_story();
     }
   }
+  sync_client_surface();
 }
 
 void StartupApplication::media_finished(std::int32_t media, std::uint32_t now_ms) noexcept {
@@ -1566,6 +1573,13 @@ void StartupApplication::set_screen_metrics(std::int32_t width,
   screen_height_ = std::max(1, height);
   screen_window_x_ = window_x;
   screen_window_y_ = window_y;
+}
+
+void StartupApplication::set_host_viewport(std::int32_t width,
+                                           std::int32_t height) noexcept {
+  host_viewport_width_ = std::max(0, width);
+  host_viewport_height_ = std::max(0, height);
+  sync_client_surface();
 }
 
 void StartupApplication::place_native_item_detail_at_pointer() noexcept {
@@ -2863,16 +2877,48 @@ std::int32_t StartupApplication::client_origin_y() const noexcept {
   return kBorderWidth + kTitleHeight + kMenuBarHeight;
 }
 
-std::int32_t StartupApplication::client_width() const noexcept { return kStartupClientWidth; }
+std::int32_t StartupApplication::client_width() const noexcept {
+  return client_width_;
+}
 
 std::int32_t StartupApplication::client_height() const noexcept {
-  // The resource-236 party setup transaction grows the native top-level window
-  // to 615x494 before its 599x455 client is centered. The startup and battle
-  // clients remain 640x440; only an open party dialog needs the taller surface.
   constexpr std::int32_t kPartySetupWindowHeight = 494;
-  return story_.party_selection_pending()
-             ? std::max(kStartupClientHeight, kPartySetupWindowHeight)
-             : kStartupClientHeight;
+  const auto party_height = story_.party_selection_pending()
+                                ? std::max(kStartupClientHeight,
+                                           kPartySetupWindowHeight)
+                                : kStartupClientHeight;
+  return std::max(party_height, client_height_);
+}
+
+void StartupApplication::sync_client_surface() noexcept {
+  const bool battle_surface =
+      stage_ == Stage::opening_scene && story_.scene_mode() == 3 &&
+      story_.battle_width() > 0 && story_.battle_height() > 0;
+  const bool should_maximize =
+      battle_surface && environment_settings_.auto_maximize &&
+      host_viewport_width_ > 0 && host_viewport_height_ > 0;
+
+  auto next_width = kStartupClientWidth;
+  auto next_height = kStartupClientHeight;
+  if (should_maximize) {
+    // 0x47BC6B calls ShowWindow(SW_MAXIMIZE); WM_MOVE derives the client from
+    // the window rectangle. The Web host uses the same arithmetic: remove the
+    // reconstructed border, title and menu bar from its available viewport.
+    next_width = std::max(
+        kStartupClientWidth,
+        host_viewport_width_ - kBorderWidth * 2);
+    next_height = std::max(
+        kStartupClientHeight,
+        host_viewport_height_ - kBorderWidth * 2 - kTitleHeight -
+            kMenuBarHeight);
+  }
+  auto_maximized_ = should_maximize;
+  if (next_width == client_width_ && next_height == client_height_) return;
+  // 0x47BDE5 pushes the new client rectangle into 0x4B4250. The shared story
+  // surface consumes the same dimensions for camera, hover and menu geometry.
+  client_width_ = next_width;
+  client_height_ = next_height;
+  story_.set_client_size(client_width_, client_height_);
 }
 
 bool StartupApplication::small_map_visible() const noexcept {

@@ -53,13 +53,14 @@ try {
       window: canvas.dataset.smallMapWindow,
       viewport: canvas.dataset.smallMapViewport,
       width: canvas.width,
+      expectedWidth: engine._cc_engine_window_width(),
     };
   });
   assert.equal(rendered.visible, '1');
   assert.equal(rendered.window, `${state.width}x${state.height}`);
   assert.ok(rendered.nonBlack > rendered.pixels / 4, 'SmallMap image must render');
   assert.match(rendered.viewport, /^[0-9-]+,[0-9-]+,80,50$/);
-  assert.equal(rendered.width, 646 + state.width - 3);
+  assert.equal(rendered.width, rendered.expectedWidth);
 
   await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
@@ -76,8 +77,11 @@ try {
     0,
   );
   assert.equal(
-    await page.locator('#game-window').evaluate((canvas) => canvas.width),
-    646,
+    await page.locator('#game-window').evaluate((canvas) => ({
+      actual: canvas.width,
+      expected: window.caocaoWebTarget.engine._cc_engine_window_width(),
+    })).then(({ actual, expected }) => actual === expected),
+    true,
   );
 } finally {
   await browser.close();
